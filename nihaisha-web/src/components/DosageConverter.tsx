@@ -1,6 +1,62 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { PageHeader } from './PageHeader';
-import { Scale, ArrowRightLeft, Sparkles, Info, CheckCircle2, ListOrdered, Check } from 'lucide-react';
+import { ExportCardModal } from './ExportCardModal';
+import { ReferenceTarget } from './ReferenceDrawer';
+import { formulasData } from '../data/formulas';
+import { checkHerbConflicts } from '../utils/herbSafetyEngine';
+import {
+  Scale,
+  ArrowRightLeft,
+  Sparkles,
+  Info,
+  CheckCircle2,
+  ListOrdered,
+  Check,
+  Plus,
+  Trash2,
+  Printer,
+  Combine,
+  Droplets,
+  RotateCcw,
+  ShieldAlert,
+  ArrowUpRight,
+} from 'lucide-react';
+
+type DecoctionPrep = '常规同煎' | '先煎1~2小时' | '先煎30分' | '先煮去沫' | '后下5分' | '冲服/烊化' | '包煎';
+
+interface CompoundHerbItem {
+  id: string;
+  herb: string;
+  grams: number;
+  prep: DecoctionPrep;
+  sourceTag: string;
+}
+
+const inferDefaultPrep = (herbName: string): DecoctionPrep => {
+  if (/附子|乌头/.test(herbName)) return '先煎1~2小时';
+  if (/麻黄/.test(herbName)) return '先煮去沫';
+  if (/石膏|牡蛎|龙骨|代赭石|滑石/.test(herbName)) return '先煎30分';
+  if (/芒硝|阿胶|饴糖|蜂蜜/.test(herbName)) return '冲服/烊化';
+  if (/大黄|薄荷|砂仁|豆蔻/.test(herbName)) return '后下5分';
+  if (/旋覆花|车前子|葶苈子/.test(herbName)) return '包煎';
+  return '常规同煎';
+};
+
+const normalizeHerbKey = (name: string): string =>
+  name
+    .replace(/（.*?）|\(.*?\)/g, '')
+    .replace(/^(生|炒|炙|制|炮|法|姜|淡)/, (m) => (name === '生姜' || name === '炙甘草' || name === '生石膏' || name === '生附子' ? m : ''))
+    .trim();
+
+const DECOCTION_PREPS: DecoctionPrep[] = [
+  '常规同煎',
+  '先煎1~2小时',
+  '先煎30分',
+  '先煮去沫',
+  '后下5分',
+  '冲服/烊化',
+  '包煎',
+];
 
 interface ClassicalFormulaDosage {
   name: string;
@@ -661,12 +717,269 @@ const presetFullFormulas: ClassicalFormulaDosage[] = [
   }
 ];
 
-export const DosageConverter: React.FC = () => {
+interface DosageConverterProps {
+  onOpenReference?: (target: ReferenceTarget) => void;
+  onOpenSafetyModal?: () => void;
+}
+
+export const DosageConverter: React.FC<DosageConverterProps> = ({
+  onOpenReference,
+  onOpenSafetyModal,
+}) => {
   const [inputValue, setInputValue] = useState<number>(3);
   const [selectedUnit, setSelectedUnit] = useState<string>('liang');
   const [mode, setMode] = useState<'clinical' | 'archaeological'>('clinical');
   const [selectedFullFormula, setSelectedFullFormula] = useState<ClassicalFormulaDosage>(presetFullFormulas[0]);
   const [copiedRecipe, setCopiedRecipe] = useState(false);
+
+  // Feature 3: Classical Formula Compounding & Modification Bench (自由合方与加减配伍台)
+  const buildMergedItems = (
+    primaryIdx: number,
+    secondaryIdx: number | null,
+    scale: number
+  ): CompoundHerbItem[] => {
+    const map = new Map<string, CompoundHerbItem>();
+    const addFormula = (idx: number, tag: string) => {
+      const f = presetFullFormulas[idx];
+      if (!f) return;
+      for (const it of f.items) {
+        const key = normalizeHerbKey(it.herb);
+        const scaledGrams = Math.max(1, Math.round(it.clinicalGrams * scale));
+        const existing = map.get(key);
+        if (existing) {
+          existing.grams += scaledGrams;
+          existing.sourceTag = `${existing.sourceTag} + ${tag}（累加）`;
+        } else {
+          map.set(key, {
+            id: `${key}-${idx}`,
+            herb: it.herb,
+            grams: scaledGrams,
+            prep: inferDefaultPrep(it.herb),
+            sourceTag: tag,
+          });
+        }
+      }
+    };
+
+    const primaryShort = presetFullFormulas[primaryIdx]?.name.split(' (')[0] || '主方';
+    addFormula(primaryIdx, primaryShort);
+    if (secondaryIdx !== null && secondaryIdx !== primaryIdx) {
+      const secondaryShort = presetFullFormulas[secondaryIdx]?.name.split(' (')[0] || '合方';
+      addFormula(secondaryIdx, secondaryShort);
+    }
+    return Array.from(map.values());
+  };
+
+  const [primaryFormulaIdx, setPrimaryFormulaIdx] = useState<number>(4); // 小柴胡汤
+  const [secondaryFormulaIdx, setSecondaryFormulaIdx] = useState<number | null>(0); // + 桂枝汤 = 柴胡桂枝汤
+  const [doseScale, setDoseScale] = useState<number>(1);
+  const [packetCount, setPacketCount] = useState<number>(3);
+  const [compoundItems, setCompoundItems] = useState<CompoundHerbItem[]>(() =>
+    buildMergedItems(4, 0, 1)
+  );
+  const [customTitle, setCustomTitle] = useState<string>('柴胡桂枝汤（合方配伍）');
+  const [newHerbName, setNewHerbName] = useState<string>('');
+  const [newHerbGrams, setNewHerbGrams] = useState<string>('9');
+  const [newHerbPrep, setNewHerbPrep] = useState<DecoctionPrep>('常规同煎');
+  const [copiedCompound, setCopiedCompound] = useState<boolean>(false);
+  const [exportPayload, setExportPayload] = useState<{
+    title: string;
+    subtitle: string;
+    source: string;
+    content: string;
+    tags: string[];
+  } | null>(null);
+
+  const applyFormulaPair = (
+    pIdx: number,
+    sIdx: number | null,
+    scale: number,
+    presetTitle?: string
+  ) => {
+    setPrimaryFormulaIdx(pIdx);
+    setSecondaryFormulaIdx(sIdx);
+    setDoseScale(scale);
+    setCompoundItems(buildMergedItems(pIdx, sIdx, scale));
+    if (presetTitle) {
+      setCustomTitle(presetTitle);
+    } else {
+      const pName = presetFullFormulas[pIdx].name.split(' (')[0];
+      const sName = sIdx !== null && sIdx !== pIdx ? presetFullFormulas[sIdx].name.split(' (')[0] : null;
+      setCustomTitle(sName ? `${pName}合${sName}` : `${pName}（加减方）`);
+    }
+  };
+
+  const handleScaleChange = (newScale: number) => {
+    if (newScale === doseScale) return;
+    const ratio = newScale / doseScale;
+    setDoseScale(newScale);
+    setCompoundItems(prev =>
+      prev.map(it => ({
+        ...it,
+        grams: Math.max(1, Math.round(it.grams * ratio)),
+      }))
+    );
+  };
+
+  const handleAddHerb = (herb = newHerbName.trim(), gramsNum = parseFloat(newHerbGrams), prep = newHerbPrep) => {
+    if (!herb || isNaN(gramsNum) || gramsNum <= 0) return;
+    const cleanGrams = Math.round(gramsNum);
+    setCompoundItems(prev => {
+      const key = normalizeHerbKey(herb);
+      const existingIdx = prev.findIndex(item => normalizeHerbKey(item.herb) === key);
+      if (existingIdx >= 0) {
+        const next = [...prev];
+        next[existingIdx] = {
+          ...next[existingIdx],
+          grams: next[existingIdx].grams + cleanGrams,
+          sourceTag: `${next[existingIdx].sourceTag} + 临证加味`,
+        };
+        return next;
+      }
+      return [
+        ...prev,
+        {
+          id: `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          herb,
+          grams: cleanGrams,
+          prep: prep === '常规同煎' ? inferDefaultPrep(herb) : prep,
+          sourceTag: '临证加味',
+        },
+      ];
+    });
+    if (herb === newHerbName.trim()) {
+      setNewHerbName('');
+      setNewHerbGrams('9');
+      setNewHerbPrep('常规同煎');
+    }
+  };
+
+  const compoundSummary = useMemo(() => {
+    const singleDoseGrams = compoundItems.reduce((sum, it) => sum + it.grams, 0);
+    const totalPacketsGrams = singleDoseGrams * packetCount;
+    let waterBowls = '6 碗（约 1200ml）';
+    let yieldBowls = '2 碗（约 400ml）';
+    let intakeNote = '早晚饭前各温服一碗，服后避风寒生冷。';
+    if (singleDoseGrams > 110) {
+      waterBowls = '10~12 碗（约 2000~2400ml）';
+      yieldBowls = '3 碗（约 600ml）';
+      intakeNote = '早、中、晚三餐前各温服一碗；药重势峻，中病即止。';
+    } else if (singleDoseGrams > 60) {
+      waterBowls = '8~9 碗（约 1600~1800ml）';
+      yieldBowls = '3 碗（约 600ml）';
+      intakeNote = '分早、中、晚三次温服（每服约 200ml）。';
+    }
+
+    const specialNotices: string[] = [];
+    const preLong = compoundItems.filter(it => it.prep === '先煎1~2小时');
+    const preHalf = compoundItems.filter(it => it.prep === '先煎30分');
+    const preFoam = compoundItems.filter(it => it.prep === '先煮去沫');
+    const postAdd = compoundItems.filter(it => it.prep === '后下5分');
+    const meltIn = compoundItems.filter(it => it.prep === '冲服/烊化');
+    const bagWrap = compoundItems.filter(it => it.prep === '包煎');
+
+    if (preLong.length > 0) {
+      specialNotices.push(
+        `【毒性先煎】${preLong.map(i => i.herb).join('、')} 须另包冷水先煎 1~2 小时，尝药汁无口舌麻木感后再入余药。`
+      );
+    }
+    if (preFoam.length > 0) {
+      specialNotices.push(
+        `【先煮去沫】${preFoam.map(i => i.herb).join('、')} 宜先煮沸 10 分钟撇去上沫，再纳余药同煎以减发烦之弊。`
+      );
+    }
+    if (preHalf.length > 0) {
+      specialNotices.push(
+        `【矿贝先煎】${preHalf.map(i => i.herb).join('、')} 宜打碎先煎 25~30 分钟，再入草木诸药。`
+      );
+    }
+    if (postAdd.length > 0) {
+      specialNotices.push(
+        `【气味后下】${postAdd.map(i => i.herb).join('、')} 须待起锅前 5 分钟投入，勿久煎失其峻利清透之气。`
+      );
+    }
+    if (meltIn.length > 0) {
+      specialNotices.push(
+        `【冲服/烊化】${meltIn.map(i => i.herb).join('、')} 勿入锅同煎，待药汁滤出趁热融化冲服。`
+      );
+    }
+    if (bagWrap.length > 0) {
+      specialNotices.push(
+        `【纱布包煎】${bagWrap.map(i => i.herb).join('、')} 须以洁净纱布包裹入煎，防绒毛刺喉或糊锅。`
+      );
+    }
+
+    return {
+      singleDoseGrams,
+      totalPacketsGrams,
+      waterBowls,
+      yieldBowls,
+      intakeNote,
+      specialNotices,
+    };
+  }, [compoundItems, packetCount]);
+
+  const herbConflicts = useMemo(
+    () => checkHerbConflicts(compoundItems.map(it => it.herb)),
+    [compoundItems]
+  );
+
+  const matchedFormulaRefId = useMemo(() => {
+    const shortName = selectedFullFormula.name.split(' (')[0].trim();
+    const matched = formulasData.find(
+      f => f.name === shortName || f.name.includes(shortName) || shortName.includes(f.name)
+    );
+    return matched?.id || null;
+  }, [selectedFullFormula]);
+
+  const formatCompoundText = () => {
+    const herbLines = compoundItems
+      .map(
+        (it, idx) =>
+          `${String(idx + 1).padStart(2, '0')}. ${it.herb}  ${it.grams}克${it.prep !== '常规同煎' ? `（${it.prep}）` : ''}  [${it.sourceTag}]`
+      )
+      .join('\n');
+    const noticeBlock =
+      compoundSummary.specialNotices.length > 0
+        ? `\n【特殊煎法嘱托】\n${compoundSummary.specialNotices.join('\n')}\n`
+        : '';
+    return `【处方组成（单贴 ${compoundSummary.singleDoseGrams}g × ${packetCount} 贴 = 共 ${compoundSummary.totalPacketsGrams}g）】\n${herbLines}\n\n【煎煮水量与服法参考】\n• 浸泡加水：${compoundSummary.waterBowls}（冷水浸泡约 30 分钟）\n• 煎取药汁：大火煮沸转中微火，煎取 ${compoundSummary.yieldBowls}\n• 分服医嘱：${compoundSummary.intakeNote}${noticeBlock}\n※ 仅供经方研习与度量衡折算参考，临床用药请遵执业中医师面诊辨证。`;
+  };
+
+  const handleCopyCompound = () => {
+    navigator.clipboard.writeText(`【${customTitle}】\n${formatCompoundText()}`);
+    setCopiedCompound(true);
+    setTimeout(() => setCopiedCompound(false), 2000);
+  };
+
+  const handleOpenCompoundPrint = () => {
+    setExportPayload({
+      title: customTitle || '经方合方配伍笺',
+      subtitle: `共 ${compoundItems.length} 味 · 单贴 ${compoundSummary.singleDoseGrams}g · 拟抓 ${packetCount} 贴（倍率 ${doseScale}×）`,
+      source: '汉唐经方权衡案台 · 临证合方配伍',
+      content: formatCompoundText(),
+      tags: ['经方合方', `${compoundItems.length}味`, `单贴${compoundSummary.singleDoseGrams}g`, `${packetCount}贴`],
+    });
+  };
+
+  const handleOpenSingleFormulaPrint = () => {
+    const singleWeight = selectedFullFormula.items.reduce((acc, item) => acc + item.clinicalGrams, 0);
+    const body = `【仲景原方】\n${selectedFullFormula.originalText}\n\n【现代公制抓药清单（单贴 ${singleWeight}g）】\n${selectedFullFormula.items
+      .map(
+        (it, i) =>
+          `${String(i + 1).padStart(2, '0')}. ${it.herb}  ${it.clinicalGrams}克（仲景原量：${it.ancientAmount}${it.notes ? ` · ${it.notes}` : ''}）`
+      )
+      .join('\n')}\n\n【原版煎服法与医嘱】\n${selectedFullFormula.instructions}`;
+    setExportPayload({
+      title: selectedFullFormula.name.split(' (')[0],
+      subtitle: selectedFullFormula.name.includes('(')
+        ? selectedFullFormula.name.slice(selectedFullFormula.name.indexOf('(') + 1, selectedFullFormula.name.lastIndexOf(')'))
+        : selectedFullFormula.source,
+      source: selectedFullFormula.source,
+      content: body,
+      tags: ['经方原方', `${selectedFullFormula.items.length}味`, `${singleWeight}g/剂`],
+    });
+  };
 
   const handleCopyFormulaRecipe = () => {
     const text = `【${selectedFullFormula.name}】出处：${selectedFullFormula.source}\n仲景原方：${selectedFullFormula.originalText}\n\n【倪师现代抓药克数清单】\n${selectedFullFormula.items.map(it => `• ${it.herb}：${it.clinicalGrams}克 (原量:${it.ancientAmount}${it.notes ? '，' + it.notes : ''})`).join('\n')}\n\n【原版煎服法】${selectedFullFormula.instructions}`;
@@ -689,11 +1002,11 @@ export const DosageConverter: React.FC = () => {
     if (isNaN(val) || val <= 0) return 0;
     if (currentMode === 'clinical') {
       switch (unit) {
-        case 'liang': return val * 3; // 倪师临床：古方一两换算为现代一钱(3克)
+        case 'liang': return val * 3;
         case 'qian': return val * 3;
         case 'fen': return +(val * 0.3).toFixed(2);
         case 'zhu': return +(val * (3 / 24)).toFixed(2);
-        case 'sheng': return val * 20; // 约20克
+        case 'sheng': return val * 20;
         case 'dou': return val * 200;
         case 'mei': return val * 3;
         default: return val * 3;
@@ -716,70 +1029,80 @@ export const DosageConverter: React.FC = () => {
   const comparisonGrams = calculateGrams(inputValue, selectedUnit, mode === 'clinical' ? 'archaeological' : 'clinical');
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       <PageHeader
         icon={Scale}
-        badgeText="经方计量学"
-        badgeSubtext="倪师临床直换法则 · 汉制度量衡 · 整方公制折算清单"
-        title="张仲景经方度量衡与现代剂量换算器"
-        description="精准换算东汉《伤寒论》《金匮要略》古代度量衡（两/升/铢/分）为现代临床公制克数，对比倪师实战直换铁律与汉代考古学术换算双轨标准，支持经典全方一键批量折算。"
+        badgeText="临证案台 · 经方权衡"
+        badgeSubtext="倪师临床直换法则 · 东汉度量衡 · 整方公制折算"
+        title="张仲景经方度量衡与现代剂量换算"
+        description="精准换算东汉《伤寒论》《金匮要略》古代度量衡（两/升/铢/分）为现代临床公制克数，对比倪师实战直换铁律与汉代考古学术双轨标准，支持十五首核心经方整方折算。"
       />
 
-      {/* Mode Toggle Banner */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        <div 
+      {/* Dual Standard Hairlined Selector */}
+      <div className="grid grid-cols-1 md:grid-cols-2 border border-[#D8C6A8] divide-y md:divide-y-0 md:divide-x divide-[#D8C6A8] mb-8 bg-[#FBF6EB]">
+        <button
+          type="button"
           onClick={() => setMode('clinical')}
-          className={`p-5 rounded-3xl border-2 cursor-pointer transition-all ${
+          className={`text-left p-5 sm:p-6 transition-colors border-t-2 ${
             mode === 'clinical'
-              ? 'bg-white border-[#b9382c] shadow-md ring-2 ring-[#b9382c]/20'
-              : 'bg-white/80 border-[#E5DCD0] hover:bg-white'
+              ? 'border-t-[#A6281D] bg-[#F4EBD9]/75'
+              : 'border-t-transparent hover:bg-[#F4EBD9]/50'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-[#b9382c] border border-rose-200">
-              ⭐ 倪师临床实战直换法（推荐）
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">临床推荐</span>
+              <span className="text-xs font-serif font-bold text-[#A6281D]">倪师实战直换法</span>
             </span>
-            <span className="text-xs font-mono text-[#7A6E65]">1两 = 1钱 = 3克</span>
+            <span className="text-xs font-mono tabular-nums text-[#6B5644]">1两 = 1钱 = 3g</span>
           </div>
-          <h4 className="font-serif font-bold text-lg text-[#2A2421] mt-2">
-            古方一两 直换 临床一钱 (3g)
+          <h4 className="font-serif font-bold text-lg text-[#2A2016] mt-2.5">
+            古方一两 直换 临床一钱 (3克)
           </h4>
-          <p className="text-xs text-[#5A4F46] mt-1.5 leading-relaxed">
+          <p className="text-xs text-[#6B5644] mt-1.5 leading-relaxed">
             倪海厦师承铁律：日常开方将古方一两直接换算为现代一钱（3克）；君臣佐使比例完全锁定，安全有效。重症心衰或阴实危候时，生附子可由三钱逐渐加至一两（30g）。
           </p>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           onClick={() => setMode('archaeological')}
-          className={`p-5 rounded-3xl border-2 cursor-pointer transition-all ${
+          className={`text-left p-5 sm:p-6 transition-colors border-t-2 ${
             mode === 'archaeological'
-              ? 'bg-white border-[#b9382c] shadow-md ring-2 ring-[#b9382c]/20'
-              : 'bg-white/80 border-[#E5DCD0] hover:bg-white'
+              ? 'border-t-[#A6281D] bg-[#F4EBD9]/75'
+              : 'border-t-transparent hover:bg-[#F4EBD9]/50'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-700 border border-stone-200">
-              🏛️ 汉代度量衡考古学术法
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-2">
+              <span className="archival-tag">考古学术</span>
+              <span className="text-xs font-serif font-bold text-[#6B5644]">东汉权衡考证法</span>
             </span>
-            <span className="text-xs font-mono text-[#7A6E65]">1两 ≈ 15.625克</span>
+            <span className="text-xs font-mono tabular-nums text-[#6B5644]">1两 ≈ 15.625g</span>
           </div>
-          <h4 className="font-serif font-bold text-lg text-[#2A2421] mt-2">
-            汉代度量衡考古折算法 (15.625g)
+          <h4 className="font-serif font-bold text-lg text-[#2A2016] mt-2.5">
+            汉代度量衡考古折算法 (15.625克)
           </h4>
-          <p className="text-xs text-[#5A4F46] mt-1.5 leading-relaxed">
-            基于柯雪帆教授及国家中医药管理局出土东汉权衡实物考证：汉代一斤（250g）合十六两，一两合15.625克。用于研究古方总剂量与古今体质药力对比。
+          <p className="text-xs text-[#6B5644] mt-1.5 leading-relaxed">
+            基于柯雪帆教授及出土东汉权衡实物考证：汉代一斤（250g）合十六两，一两合15.625克。用于研究古方总剂量与古今体质药力对比。
           </p>
-        </div>
+        </button>
       </div>
 
-      {/* Main Interactive Converter Box */}
-      <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-10 shadow-sm mb-10">
+      {/* Single-Herb Converter Song Sheet */}
+      <section className="song-sheet p-6 sm:p-8 sm:pr-12 relative mb-8">
+        <div
+          aria-hidden="true"
+          className="hidden sm:block absolute top-7 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 pointer-events-none"
+        >
+          单味权衡算盘
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          
-          {/* Input Area (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
-            <label className="block text-xs font-bold text-[#7A6E65] uppercase tracking-wider">
-              单味药剂量换算：输入古代方剂剂量数值
+          {/* Input Area */}
+          <div className="lg:col-span-6 space-y-4">
+            <label className="block text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+              单味药剂量换算 · 输入古代方剂原量
             </label>
             <div className="flex items-center gap-3">
               <input
@@ -788,12 +1111,12 @@ export const DosageConverter: React.FC = () => {
                 step="0.5"
                 value={inputValue === 0 ? '' : inputValue}
                 onChange={e => setInputValue(parseFloat(e.target.value) || 0)}
-                className="w-32 px-4 py-3 rounded-2xl border-2 border-[#D5C7B3] text-xl font-bold text-[#2A2421] focus:outline-none focus:border-[#b9382c]"
+                className="w-28 sm:w-32 px-3.5 py-2.5 border border-[#D8C6A8] bg-[#F4EBD9]/50 text-xl font-mono font-bold tabular-nums text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
               />
               <select
                 value={selectedUnit}
                 onChange={e => setSelectedUnit(e.target.value)}
-                className="flex-1 px-4 py-3 rounded-2xl border-2 border-[#D5C7B3] text-sm font-bold text-[#2A2421] bg-white focus:outline-none focus:border-[#b9382c]"
+                className="flex-1 px-3.5 py-3 border border-[#D8C6A8] bg-[#F4EBD9]/50 text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
               >
                 {Object.keys(unitLabels).map(u => (
                   <option key={u} value={u}>
@@ -802,29 +1125,28 @@ export const DosageConverter: React.FC = () => {
                 ))}
               </select>
             </div>
-            <p className="text-xs text-[#7A6E65]">
-              {unitLabels[selectedUnit]?.desc}
-            </p>
+            <p className="text-xs text-[#6B5644]">{unitLabels[selectedUnit]?.desc}</p>
 
-            {/* Quick Chips */}
-            <div className="pt-2">
-              <div className="text-[11px] text-[#7A6E65] mb-2">常见单味经方剂量快捷选择：</div>
+            {/* Quick Pick Strip */}
+            <div className="pt-2 border-t border-[#E8DBC5]">
+              <div className="text-[11px] text-[#8A7662] mb-2 font-serif">常见经方单味速选：</div>
               <div className="flex flex-wrap gap-1.5">
                 {[
-                  { label: '桂枝3两', val: 3, unit: 'liang' },
-                  { label: '麻黄3两', val: 3, unit: 'liang' },
-                  { label: '麻黄6两 (大青龙)', val: 6, unit: 'liang' },
-                  { label: '石膏1斤 (白虎)', val: 16, unit: 'liang' },
-                  { label: '细辛3两 (小青龙)', val: 3, unit: 'liang' },
-                  { label: '生附子1枚 (四逆)', val: 1, unit: 'mei' },
+                  { label: '桂枝 3两', val: 3, unit: 'liang' },
+                  { label: '麻黄 3两', val: 3, unit: 'liang' },
+                  { label: '麻黄 6两 (大青龙)', val: 6, unit: 'liang' },
+                  { label: '石膏 1斤 (白虎)', val: 16, unit: 'liang' },
+                  { label: '细辛 3两 (小青龙)', val: 3, unit: 'liang' },
+                  { label: '生附子 1枚 (四逆)', val: 1, unit: 'mei' },
                 ].map((item, idx) => (
                   <button
                     key={idx}
+                    type="button"
                     onClick={() => {
                       setInputValue(item.val);
                       setSelectedUnit(item.unit);
                     }}
-                    className="px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E5DCD0] text-[11px] text-[#5A4F46] hover:border-[#b9382c] hover:text-[#b9382c]"
+                    className="px-2.5 py-1 bg-[#F4EBD9]/70 border border-[#D8C6A8] text-[11px] text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
                   >
                     {item.label}
                   </button>
@@ -833,199 +1155,717 @@ export const DosageConverter: React.FC = () => {
             </div>
           </div>
 
-          {/* Transfer Icon (2 cols) */}
-          <div className="lg:col-span-2 flex justify-center py-2">
-            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-[#b9382c] flex items-center justify-center border border-rose-200">
-              <ArrowRightLeft className="w-6 h-6" />
+          {/* Transfer Divider */}
+          <div className="lg:col-span-1 flex justify-center">
+            <div className="w-9 h-9 border border-[#D8C6A8] text-[#A6281D] flex items-center justify-center bg-[#F4EBD9]/60">
+              <ArrowRightLeft className="w-4 h-4" />
             </div>
           </div>
 
-          {/* Result Output (5 cols) */}
-          <div className="lg:col-span-5 bg-[#FAF7F2] p-6 rounded-3xl border border-[#E5DCD0] space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#7A6E65] uppercase">
-                {mode === 'clinical' ? '倪师临床实战换算结果' : '汉代考古学术折算结果'}
+          {/* Readout Area */}
+          <div className="lg:col-span-5 lg:border-l lg:border-[#E8DBC5] lg:pl-7 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-serif font-bold text-[#6B5644]">
+                {mode === 'clinical' ? '倪师临床实战折算' : '汉代考古学术折算'}
               </span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#b9382c] text-white">
-                {mode === 'clinical' ? '一两直换一钱 (3g)' : '1两 = 15.625g'}
+              <span className="vermilion-stamp px-1.5 py-0.5 text-[10px] font-mono">
+                {mode === 'clinical' ? '1两=3g' : '1两=15.625g'}
               </span>
             </div>
 
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl sm:text-5xl font-mono font-black text-[#b9382c]">
+              <span className="text-4xl sm:text-5xl font-mono font-bold tabular-nums text-[#A6281D]">
                 {calculatedGrams}
               </span>
-              <span className="text-base font-bold text-[#5A4F46]">
+              <span className="text-sm font-serif font-bold text-[#6B5644]">
                 {selectedUnit === 'sheng' && mode === 'archaeological' ? '毫升 (ml)' : '克 (g)'}
               </span>
             </div>
 
-            <div className="pt-3 border-t border-[#E5DCD0] space-y-1.5 text-xs text-[#5A4F46]">
+            <div className="pt-3 border-t border-[#E8DBC5] space-y-2 text-xs text-[#6B5644]">
               <div className="flex items-center justify-between">
-                <span>对照模式 ({mode === 'clinical' ? '考古学术法' : '倪师实战法'}):</span>
-                <strong className="font-mono text-[#2A2421]">{comparisonGrams} {selectedUnit === 'sheng' && mode === 'clinical' ? 'ml' : 'g'}</strong>
+                <span>对照标准（{mode === 'clinical' ? '考古学术法' : '倪师实战法'}）：</span>
+                <strong className="font-mono tabular-nums text-[#2A2016]">
+                  {comparisonGrams} {selectedUnit === 'sheng' && mode === 'clinical' ? 'ml' : 'g'}
+                </strong>
               </div>
-              <div className="flex items-center gap-1 text-[11px] text-emerald-800 pt-1">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>煎药调服建议：一剂水煎三碗，分早中晚或早晚温服。</span>
+              <div className="flex items-center gap-1.5 text-[11px] text-[#2C6A4F]">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                <span>煎服常规：一剂水煎三碗，分早中晚或早晚温服。</span>
               </div>
             </div>
           </div>
-
         </div>
-      </div>
+      </section>
 
-      {/* Feature 2: Full Classic Formula Batch Conversion */}
-      <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 shadow-sm mb-10 space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#E5DCD0] pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-rose-50 text-[#b9382c] flex items-center justify-center font-bold">
-              <ListOrdered className="w-4 h-4" />
+      {/* Feature 2: 12-Col Split Ledger + Full Classic Formula Prescription Table */}
+      <section className="mb-8">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[#D8C6A8]">
+          <div className="flex items-center gap-2">
+            <ListOrdered className="w-4 h-4 text-[#A6281D]" />
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+              十五首核心经方 · 整方公制抓药清单
+            </h3>
+          </div>
+          <span className="text-xs text-[#6B5644]">
+            点选左侧名方，即时查看仲景原量与倪师现代抓药克数
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Hairlined Formula Ledger */}
+          <aside className="lg:col-span-4 lg:border-r lg:border-[#D8C6A8] lg:pr-6">
+            <div className="divide-y divide-[#E8DBC5] max-h-[540px] overflow-y-auto pr-1">
+              {presetFullFormulas.map((f, idx) => {
+                const active = selectedFullFormula.name === f.name;
+                const shortTitle = f.name.split(' (')[0];
+                const subtitle = f.name.includes('(')
+                  ? f.name.slice(f.name.indexOf('(') + 1, f.name.lastIndexOf(')'))
+                  : f.source;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setSelectedFullFormula(f)}
+                    className={`w-full text-left py-2.5 pl-3 pr-2 transition-colors ${
+                      active
+                        ? 'border-l-2 border-[#A6281D] bg-[#F4EBD9]/75'
+                        : 'border-l-2 border-transparent hover:bg-[#F4EBD9]/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`font-serif text-sm ${
+                          active ? 'font-bold text-[#A6281D]' : 'font-semibold text-[#2A2016]'
+                        }`}
+                      >
+                        {shortTitle}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                        {f.items.length}味
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#6B5644] truncate mt-0.5">{subtitle}</p>
+                  </button>
+                );
+              })}
             </div>
-            <div>
-              <h4 className="font-serif font-bold text-lg text-[#2A2421]">
-                经典经方整方一键公制清单折算（倪师临床抓药标准）
-              </h4>
-              <p className="text-xs text-[#7A6E65]">一键查看整首名方古代原量 ➔ 现代公制克数换算清单与原版煎服法</p>
+          </aside>
+
+          {/* Right Song Prescription Sheet */}
+          <div className="lg:col-span-8 song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+            >
+              汉唐经方折算笺
+            </div>
+
+            <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-4">
+              <div>
+                <div className="flex items-center gap-2 text-xs text-[#6B5644]">
+                  <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">经方权衡</span>
+                  <span>{selectedFullFormula.source}</span>
+                </div>
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2">
+                  {selectedFullFormula.name}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs text-[#6B5644] font-mono tabular-nums mr-1">
+                  总重{' '}
+                  <strong className="text-[#A6281D]">
+                    {selectedFullFormula.items.reduce((acc, item) => acc + item.clinicalGrams, 0)}g
+                  </strong>
+                  /剂
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const idx = presetFullFormulas.findIndex(f => f.name === selectedFullFormula.name);
+                    if (idx >= 0) {
+                      applyFormulaPair(idx, null, 1);
+                      document.getElementById('compound-bench')?.scrollIntoView({ behavior: 'smooth' });
+                    }
+                  }}
+                  className="px-2.5 py-1.5 border border-[#2C6A4F]/45 bg-[#2C6A4F]/[0.06] hover:bg-[#2C6A4F] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#2C6A4F] inline-flex items-center gap-1 transition-colors"
+                >
+                  <Combine className="w-3.5 h-3.5" />
+                  <span>载入配伍台</span>
+                </button>
+                {onOpenReference && matchedFormulaRefId && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenReference({ type: 'formula', id: matchedFormulaRefId })}
+                    className="px-2.5 py-1.5 border border-[#A6281D]/40 bg-[#A6281D]/[0.05] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#A6281D] inline-flex items-center gap-1 transition-colors"
+                  >
+                    <span>浮笺查方</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleOpenSingleFormulaPrint}
+                  className="px-2.5 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif text-[#2A2016] inline-flex items-center gap-1 transition-colors"
+                >
+                  <Printer className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <span>宣纸笺</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyFormulaRecipe}
+                  className="px-2.5 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif text-[#2A2016] inline-flex items-center gap-1 transition-colors"
+                >
+                  {copiedRecipe ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
+                      <span className="text-[#2C6A4F] font-semibold">已复制</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-[#A6281D]" />
+                      <span>复制抓药单</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="text-xs sm:text-sm font-serif text-[#4A3B2C] leading-relaxed border-b border-[#E8DBC5] pb-4">
+              <span className="text-[#8A7662] font-bold">仲景原方：</span>
+              {selectedFullFormula.originalText}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs sm:text-sm text-left">
+                <thead>
+                  <tr className="border-b border-[#D8C6A8] text-[#6B5644] font-serif">
+                    <th className="pb-2.5 font-bold">药味</th>
+                    <th className="pb-2.5 font-bold">仲景原量</th>
+                    <th className="pb-2.5 font-bold">现代临床抓药量</th>
+                    <th className="pb-2.5 font-bold">配伍心法</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E8DBC5] text-[#2A2016]">
+                  {selectedFullFormula.items.map((it, idx) => (
+                    <tr key={idx} className="hover:bg-[#F4EBD9]/50 transition-colors">
+                      <td className="py-2.5 font-bold font-serif text-sm text-[#2A2016]">
+                        {it.herb}
+                      </td>
+                      <td className="py-2.5 font-mono tabular-nums text-[#6B5644]">
+                        {it.ancientAmount}
+                      </td>
+                      <td className="py-2.5 font-mono tabular-nums font-bold text-[#A6281D]">
+                        {it.clinicalGrams} 克
+                      </td>
+                      <td className="py-2.5 text-xs text-[#6B5644]">{it.notes || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="song-marginalia-note space-y-1">
+              <div className="text-xs font-serif font-bold text-[#A6281D]">
+                仲景原版煎服法与医嘱
+              </div>
+              <p className="text-xs sm:text-sm font-serif text-[#2A2016] leading-relaxed">
+                {selectedFullFormula.instructions}
+              </p>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            {presetFullFormulas.map((f, idx) => (
+      {/* Feature 3: Classical Formula Compounding, Modification & Decoction Bench */}
+      <section id="compound-bench" className="mb-8">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[#D8C6A8]">
+          <div className="flex items-center gap-2">
+            <Combine className="w-4 h-4 text-[#A6281D]" />
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+              经方自由合方 · 加减配伍与煎煮水量算盘
+            </h3>
+          </div>
+          <span className="text-xs font-serif text-[#6B5644]">
+            双经方自动同名归并累加 · 自由增删调克 · 智能算水与先煎提醒 · 宣纸处方笺导出
+          </span>
+        </div>
+
+        <div className="song-sheet p-6 sm:p-8 space-y-6">
+          {/* Famous 1-Click Classical Combos */}
+          <div className="flex items-center gap-2 flex-wrap text-xs pb-4 border-b border-[#E8DBC5]">
+            <span className="font-serif font-bold text-[#6B5644]">经典合方速载：</span>
+            {[
+              { label: '柴胡桂枝汤', p: 4, s: 0, scale: 1 },
+              { label: '桂枝麻黄各半汤 (0.5×)', p: 0, s: 1, scale: 0.5 },
+              { label: '小柴胡合半夏泻心', p: 4, s: 13, scale: 1 },
+              { label: '当归四逆合真武汤', p: 12, s: 10, scale: 1 },
+            ].map(combo => (
               <button
-                key={idx}
-                onClick={() => setSelectedFullFormula(f)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  selectedFullFormula.name === f.name
-                    ? 'bg-[#b9382c] text-white shadow-xs'
-                    : 'bg-[#FAF8F5] text-[#5A4F46] border border-[#E5DCD0] hover:border-[#b9382c]'
-                }`}
+                key={combo.label}
+                type="button"
+                onClick={() => applyFormulaPair(combo.p, combo.s, combo.scale, combo.label)}
+                className="px-2.5 py-1 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-[#2A2016] font-serif hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
               >
-                {f.name}
+                {combo.label}
               </button>
             ))}
           </div>
-        </div>
 
-        {/* Selected Full Formula Detail */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-rose-50 text-[#b9382c] font-bold border border-rose-200">
-                {selectedFullFormula.source}
-              </span>
-              <h3 className="font-serif font-bold text-xl text-[#2A2421] mt-1.5">{selectedFullFormula.name} · 全方剂量清单</h3>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={handleCopyFormulaRecipe}
-                className="px-3 py-1.5 rounded-xl border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] hover:text-[#A6281D] text-xs font-bold text-[#6B5644] flex items-center gap-1 shadow-2xs transition-all"
+          {/* Primary + Secondary Formula + Scale + Packets Controls */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+            <div className="lg:col-span-4 space-y-1.5">
+              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">主方基底</label>
+              <select
+                value={primaryFormulaIdx}
+                onChange={e => applyFormulaPair(Number(e.target.value), secondaryFormulaIdx, doseScale)}
+                className="w-full px-3 py-2 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
               >
-                {copiedRecipe ? (
+                {presetFullFormulas.map((f, idx) => (
+                  <option key={f.name} value={idx}>
+                    {f.name.split(' (')[0]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-4 space-y-1.5">
+              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">合方叠加（同名药自动累加）</label>
+              <select
+                value={secondaryFormulaIdx === null ? '' : secondaryFormulaIdx}
+                onChange={e => {
+                  const val = e.target.value === '' ? null : Number(e.target.value);
+                  applyFormulaPair(primaryFormulaIdx, val, doseScale);
+                }}
+                className="w-full px-3 py-2 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              >
+                <option value="">不合方（仅单方加减）</option>
+                {presetFullFormulas.map((f, idx) => (
+                  <option key={f.name} value={idx} disabled={idx === primaryFormulaIdx}>
+                    合 {f.name.split(' (')[0]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="lg:col-span-2 space-y-1.5">
+              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">剂量倍率</label>
+              <div className="grid grid-cols-4 border border-[#D8C6A8] divide-x divide-[#D8C6A8]">
+                {[0.5, 1, 1.5, 2].map(sc => (
+                  <button
+                    key={sc}
+                    type="button"
+                    onClick={() => handleScaleChange(sc)}
+                    className={`py-2 text-[11px] font-mono font-bold transition-colors ${
+                      doseScale === sc
+                        ? 'bg-[#A6281D] text-[#FBF6EB]'
+                        : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
+                    }`}
+                  >
+                    {sc}×
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-2 space-y-1.5">
+              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">拟抓贴数</label>
+              <div className="flex items-center border border-[#D8C6A8] bg-[#F4EBD9]/50">
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={packetCount}
+                  onChange={e => setPacketCount(Math.max(1, Math.min(30, parseInt(e.target.value, 10) || 1)))}
+                  className="w-full px-3 py-2 bg-transparent text-xs font-mono font-bold text-[#2A2016] focus:outline-none"
+                />
+                <span className="pr-3 text-xs font-serif text-[#6B5644]">贴</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Prescription Title & Action Bar */}
+          <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-[#E8DBC5]">
+            <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+              <span className="vermilion-stamp px-1.5 py-0.5 text-[10px] shrink-0">拟方名</span>
+              <input
+                type="text"
+                value={customTitle}
+                onChange={e => setCustomTitle(e.target.value)}
+                className="flex-1 max-w-sm px-2.5 py-1 bg-[#F4EBD9]/45 border border-[#D8C6A8] text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => applyFormulaPair(primaryFormulaIdx, secondaryFormulaIdx, 1)}
+                className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif text-[#6B5644] hover:text-[#2A2016] hover:border-[#2A2016] inline-flex items-center gap-1 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>重置原量</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyCompound}
+                className="px-3 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif text-[#2A2016] inline-flex items-center gap-1.5 transition-colors"
+              >
+                {copiedCompound ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">已复制抓药单</span>
+                    <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
+                    <span className="text-[#2C6A4F] font-bold">已复制处方</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5 text-[#A6281D]" />
-                    <span>复制抓药清单</span>
+                    <span>复制抓药单</span>
                   </>
                 )}
               </button>
-            </div>
-            <div className="text-xs text-[#7A6E65] font-mono">
-              全方总重量约：<strong className="text-[#b9382c] font-bold">{selectedFullFormula.items.reduce((acc, item) => acc + item.clinicalGrams, 0)} 克</strong> / 剂
+              <button
+                type="button"
+                onClick={handleOpenCompoundPrint}
+                className="px-3.5 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>宣纸处方笺打印</span>
+              </button>
             </div>
           </div>
 
-          <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0] text-xs text-[#5A4F46]">
-            <strong>张仲景原方条文：</strong>{selectedFullFormula.originalText}
-          </div>
-
-          {/* Table of Herbs */}
-          <div className="overflow-x-auto">
+          {/* Editable Herb Table */}
+          <div className="overflow-x-auto border-y border-[#D8C6A8]">
             <table className="w-full text-xs sm:text-sm text-left">
               <thead>
-                <tr className="border-b border-[#E5DCD0] text-[#7A6E65]">
-                  <th className="pb-2 font-bold">药味名称</th>
-                  <th className="pb-2 font-bold">张仲景原方剂量</th>
-                  <th className="pb-2 font-bold">倪师现代临床抓药量</th>
-                  <th className="pb-2 font-bold">配伍心法与作用</th>
+                <tr className="border-b border-[#D8C6A8] text-[#6B5644] font-serif bg-[#F4EBD9]/45">
+                  <th className="py-2.5 px-2 font-bold">药味</th>
+                  <th className="py-2.5 px-2 font-bold">单贴克数</th>
+                  <th className="py-2.5 px-2 font-bold">{packetCount}贴总量</th>
+                  <th className="py-2.5 px-2 font-bold">特殊煎法</th>
+                  <th className="py-2.5 px-2 font-bold">来源归属</th>
+                  <th className="py-2.5 px-2 text-right font-bold">减味</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5DCD0]/60 text-[#2A2421]">
-                {selectedFullFormula.items.map((it, idx) => (
-                  <tr key={idx} className="hover:bg-[#FAF8F5]/50">
-                    <td className="py-2.5 font-bold font-serif text-sm text-[#2A2421]">{it.herb}</td>
-                    <td className="py-2.5 font-mono text-[#7A6E65]">{it.ancientAmount}</td>
-                    <td className="py-2.5 font-mono font-bold text-[#b9382c] text-sm">{it.clinicalGrams} 克 (g)</td>
-                    <td className="py-2.5 text-xs text-[#5A4F46]">{it.notes || '—'}</td>
+              <tbody className="divide-y divide-[#E8DBC5] text-[#2A2016]">
+                {compoundItems.map(item => (
+                  <tr key={item.id} className="hover:bg-[#F4EBD9]/40 transition-colors">
+                    <td className="py-2 px-2 font-serif font-bold text-[#2A2016]">{item.herb}</td>
+                    <td className="py-2 px-2">
+                      <div className="inline-flex items-center border border-[#D8C6A8] bg-[#FBF6EB]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCompoundItems(prev =>
+                              prev.map(i => (i.id === item.id ? { ...i, grams: Math.max(1, i.grams - 3) } : i))
+                            )
+                          }
+                          className="px-2 py-0.5 text-[#6B5644] hover:text-[#A6281D] font-mono"
+                        >
+                          -
+                        </button>
+                        <input
+                          type="number"
+                          min={1}
+                          max={300}
+                          value={item.grams}
+                          onChange={e => {
+                            const val = Math.max(1, parseInt(e.target.value, 10) || 1);
+                            setCompoundItems(prev =>
+                              prev.map(i => (i.id === item.id ? { ...i, grams: val } : i))
+                            );
+                          }}
+                          className="w-12 text-center font-mono font-bold text-[#A6281D] bg-transparent focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCompoundItems(prev =>
+                              prev.map(i => (i.id === item.id ? { ...i, grams: i.grams + 3 } : i))
+                            )
+                          }
+                          className="px-2 py-0.5 text-[#6B5644] hover:text-[#A6281D] font-mono"
+                        >
+                          +
+                        </button>
+                      </div>
+                      <span className="ml-1 text-[11px] text-[#8A7662]">g</span>
+                    </td>
+                    <td className="py-2 px-2 font-mono tabular-nums text-[#6B5644]">
+                      {item.grams * packetCount}g
+                    </td>
+                    <td className="py-2 px-2">
+                      <select
+                        value={item.prep}
+                        onChange={e =>
+                          setCompoundItems(prev =>
+                            prev.map(i =>
+                              i.id === item.id ? { ...i, prep: e.target.value as DecoctionPrep } : i
+                            )
+                          )
+                        }
+                        className={`px-2 py-1 border text-[11px] font-serif bg-[#FBF6EB] focus:outline-none focus:border-[#A6281D] ${
+                          item.prep !== '常规同煎'
+                            ? 'border-[#A6281D]/50 text-[#A6281D] font-bold'
+                            : 'border-[#D8C6A8] text-[#6B5644]'
+                        }`}
+                      >
+                        {DECOCTION_PREPS.map(p => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-2 px-2 text-[11px] text-[#6B5644] font-serif">{item.sourceTag}</td>
+                    <td className="py-2 px-2 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setCompoundItems(prev => prev.filter(i => i.id !== item.id))}
+                        className="p-1 text-[#8A7662] hover:text-[#A6281D] transition-colors"
+                        title="减去此味"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 text-xs text-amber-950">
-            <strong>【仲景原版煎服法与医嘱】</strong>{selectedFullFormula.instructions}
+          {/* Add Custom Herb Row + Quick Chips */}
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 flex-wrap">
+              <input
+                type="text"
+                placeholder="临证加味药名（如 茯苓）"
+                value={newHerbName}
+                onChange={e => setNewHerbName(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') handleAddHerb();
+                }}
+                className="w-44 px-3 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              />
+              <input
+                type="number"
+                min={1}
+                max={200}
+                value={newHerbGrams}
+                onChange={e => setNewHerbGrams(e.target.value)}
+                className="w-20 px-2.5 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-mono font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              />
+              <span className="text-xs text-[#6B5644]">克</span>
+              <select
+                value={newHerbPrep}
+                onChange={e => setNewHerbPrep(e.target.value as DecoctionPrep)}
+                className="px-2.5 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              >
+                {DECOCTION_PREPS.map(p => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={() => handleAddHerb()}
+                className="px-3 py-1.5 bg-[#2C6A4F] hover:opacity-90 text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1 transition-opacity"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>加味入方</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+              <span className="text-[#8A7662] font-serif">常用经方加味速添：</span>
+              {[
+                { herb: '生附子', grams: 9, prep: '先煎1~2小时' as DecoctionPrep },
+                { herb: '干姜', grams: 9, prep: '常规同煎' as DecoctionPrep },
+                { herb: '生石膏', grams: 30, prep: '先煎30分' as DecoctionPrep },
+                { herb: '茯苓', grams: 12, prep: '常规同煎' as DecoctionPrep },
+                { herb: '炒白术', grams: 9, prep: '常规同煎' as DecoctionPrep },
+                { herb: '生牡蛎', grams: 15, prep: '先煎30分' as DecoctionPrep },
+              ].map(chip => (
+                <button
+                  key={chip.herb}
+                  type="button"
+                  onClick={() => handleAddHerb(chip.herb, chip.grams, chip.prep)}
+                  className="px-2 py-0.5 border border-[#D8C6A8] bg-[#F4EBD9]/60 text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D] font-serif transition-colors"
+                >
+                  + {chip.herb} {chip.grams}g
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Decoction Water Volume & Safety Advisory Summary */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 border-t border-[#D8C6A8]">
+            <div className="lg:col-span-5 grid grid-cols-2 gap-px bg-[#D8C6A8] border border-[#D8C6A8] text-center">
+              <div className="p-3 bg-[#F4EBD9]/55">
+                <div className="text-[11px] font-serif text-[#6B5644]">全方单贴总重</div>
+                <div className="font-mono tabular-nums text-xl font-bold text-[#A6281D] mt-0.5">
+                  {compoundSummary.singleDoseGrams}g
+                </div>
+                <div className="text-[10px] text-[#8A7662] mt-0.5">
+                  共 {compoundItems.length} 味药
+                </div>
+              </div>
+              <div className="p-3 bg-[#F4EBD9]/55">
+                <div className="text-[11px] font-serif text-[#6B5644]">{packetCount} 贴总抓药量</div>
+                <div className="font-mono tabular-nums text-xl font-bold text-[#2A2016] mt-0.5">
+                  {compoundSummary.totalPacketsGrams}g
+                </div>
+                <div className="text-[10px] text-[#8A7662] mt-0.5">
+                  倍率 {doseScale}×
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 song-marginalia-note space-y-2">
+              <div className="text-xs font-serif font-bold text-[#2C6A4F] flex items-center gap-1.5">
+                <Droplets className="w-3.5 h-3.5" />
+                <span>自动煎煮水量换算与安全嘱托</span>
+              </div>
+              <p className="text-xs text-[#2A2016] font-serif leading-relaxed">
+                <strong>建议加水：</strong>
+                {compoundSummary.waterBowls}，冷水浸泡 30 分钟后煎取{' '}
+                <strong className="text-[#A6281D]">{compoundSummary.yieldBowls}</strong>。
+                {compoundSummary.intakeNote}
+              </p>
+              {compoundSummary.specialNotices.length > 0 && (
+                <ul className="space-y-1 text-xs text-[#A6281D] font-serif leading-relaxed pt-1 border-t border-[#E8DBC5]">
+                  {compoundSummary.specialNotices.map((n, i) => (
+                    <li key={i}>{n}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+
+          {/* Real-Time 十八反 / 十九畏 Incompatibility Scanner */}
+          <div
+            className={`border p-4 space-y-2.5 ${
+              herbConflicts.length > 0
+                ? 'border-[#A6281D]/60 bg-[#A6281D]/[0.05]'
+                : 'border-[#2C6A4F]/35 bg-[#2C6A4F]/[0.04]'
+            }`}
+          >
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div
+                className={`text-xs font-serif font-bold flex items-center gap-1.5 ${
+                  herbConflicts.length > 0 ? 'text-[#A6281D]' : 'text-[#2C6A4F]'
+                }`}
+              >
+                {herbConflicts.length > 0 ? (
+                  <>
+                    <ShieldAlert className="w-4 h-4 shrink-0" />
+                    <span>
+                      十八反 / 十九畏实时配伍预警：检出 {herbConflicts.length} 项禁忌提示
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>十八反 / 十九畏实时扫描通过：当前合方与加味未检出反畏冲突</span>
+                  </>
+                )}
+              </div>
+              {onOpenSafetyModal && (
+                <button
+                  type="button"
+                  onClick={onOpenSafetyModal}
+                  className="text-[11px] font-serif font-bold text-[#A6281D] hover:underline"
+                >
+                  查阅完整《十八反十九畏歌诀》
+                </button>
+              )}
+            </div>
+
+            {herbConflicts.length > 0 && (
+              <div className="space-y-2 pt-1">
+                {herbConflicts.map(alert => (
+                  <div
+                    key={alert.id}
+                    className="border-l-2 border-[#A6281D] bg-[#FBF6EB] pl-3 pr-3 py-2 text-xs font-serif space-y-1"
+                  >
+                    <div className="font-bold text-[#A6281D]">
+                      [{alert.category}] {alert.herbA} × {alert.herbB} · {alert.ruleLabel}
+                    </div>
+                    <p className="text-[#4A3B2C] leading-relaxed">{alert.explanation}</p>
+                    {alert.zhongjingException && (
+                      <p className="text-[#2C6A4F] leading-relaxed">{alert.zhongjingException}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Classical Reference Table & Ni Haisha Principles */}
+      {/* Classical Reference Principles & Non-Weight Unit Table */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 space-y-4 shadow-sm">
-          <h4 className="font-serif font-bold text-base text-[#2A2421] flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#b9382c]" />
-            倪海厦经方剂量学核心心法
+        <div className="song-sheet p-5 sm:p-6 space-y-4">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
+            <Sparkles className="w-4 h-4 text-[#A6281D]" />
+            <span>倪海厦经方剂量学核心心法</span>
           </h4>
-          <ul className="space-y-2.5 text-xs sm:text-sm text-[#5A4F46] leading-relaxed list-disc list-inside">
-            <li><strong className="text-[#2A2421]">比例重于绝对量：</strong>经方最神妙之处在药味间的君臣佐使比例（如桂枝汤桂芍1:1，小建中汤白芍倍于桂枝2:1，麻黄汤麻桂3:2）。只要比例不变，方剂性味方向便分毫不差。</li>
-            <li><strong className="text-[#2A2421]">轻重症知常达变：</strong>日常轻症外感，古方一两直换一钱（3克）；遇到心衰虚脱、重度阳衰，生附子可由三钱（9g）起步，倍增至五钱、一两（30g），甚至二两（60g）。</li>
-            <li><strong className="text-[#2A2421]">特殊药物另包先煎：</strong>生附子、乌头等大毒大热之品，必须单独另包先煎1~2小时，以尝之无口舌麻木感为度，配伍生姜、干姜、炙甘草以解其毒性而留其纯阳之性。</li>
+          <ul className="space-y-3 text-xs sm:text-sm text-[#6B5644] leading-relaxed">
+            <li className="song-marginalia-note">
+              <strong className="text-[#2A2016] font-serif">比例重于绝对量：</strong>
+              经方最神妙之处在药味间的君臣佐使比例（如桂枝汤桂芍1:1，小建中汤白芍倍于桂枝2:1，麻黄汤麻桂3:2）。只要比例不变，方剂性味方向便分毫不差。
+            </li>
+            <li className="song-marginalia-note">
+              <strong className="text-[#2A2016] font-serif">轻重症知常达变：</strong>
+              日常轻症外感，古方一两直换一钱（3克）；遇到心衰虚脱、重度阳衰，生附子可由三钱（9g）起步，倍增至五钱、一两（30g），甚至二两（60g）。
+            </li>
+            <li className="song-marginalia-note">
+              <strong className="text-[#2A2016] font-serif">特殊药物另包先煎：</strong>
+              生附子、乌头等大毒大热之品，必须单独另包先煎1~2小时，以尝之无口舌麻木感为度，配伍生姜、干姜、炙甘草以解其毒性而留其纯阳之性。
+            </li>
           </ul>
         </div>
 
-        <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 space-y-4 shadow-sm">
-          <h4 className="font-serif font-bold text-base text-[#2A2421] flex items-center gap-2">
-            <Info className="w-4 h-4 text-[#b9382c]" />
-            汉唐经方常用非重量单位对照
+        <div className="song-sheet p-5 sm:p-6 space-y-4">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
+            <Info className="w-4 h-4 text-[#A6281D]" />
+            <span>汉唐经方常用非重量单位对照</span>
           </h4>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#E5DCD0] text-[#7A6E65]">
+                <tr className="border-b border-[#D8C6A8] text-[#6B5644] font-serif">
                   <th className="pb-2 font-bold">古代计量</th>
                   <th className="pb-2 font-bold">代表方剂与药物</th>
-                  <th className="pb-2 font-bold">倪师临床现代参考</th>
+                  <th className="pb-2 font-bold">倪师现代参考</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5DCD0]/60 text-[#2A2421]">
+              <tbody className="divide-y divide-[#E8DBC5] text-[#2A2016]">
                 <tr>
-                  <td className="py-2 font-bold">鸡子大 (枚)</td>
-                  <td className="py-2">大青龙汤 (石膏如鸡子大)</td>
-                  <td className="py-2 font-mono text-[#b9382c]">约 40~60 克</td>
+                  <td className="py-2.5 font-serif font-bold">鸡子大 (枚)</td>
+                  <td className="py-2.5 text-[#4A3B2C]">大青龙汤 (石膏如鸡子大)</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 40~60 克</td>
                 </tr>
                 <tr>
-                  <td className="py-2 font-bold">弹丸大</td>
-                  <td className="py-2">桂枝茯苓丸 (如弹丸大)</td>
-                  <td className="py-2 font-mono text-[#b9382c]">约 9~12 克</td>
+                  <td className="py-2.5 font-serif font-bold">弹丸大</td>
+                  <td className="py-2.5 text-[#4A3B2C]">桂枝茯苓丸 (如弹丸大)</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 9~12 克</td>
                 </tr>
                 <tr>
-                  <td className="py-2 font-bold">半升 / 一升</td>
-                  <td className="py-2">小青龙汤 (五味子/半夏半升)</td>
-                  <td className="py-2 font-mono text-[#b9382c]">半升约 15~20 克</td>
+                  <td className="py-2.5 font-serif font-bold">半升 / 一升</td>
+                  <td className="py-2.5 text-[#4A3B2C]">小青龙汤 (五味子/半夏半升)</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">半升约 15~20 克</td>
                 </tr>
                 <tr>
-                  <td className="py-2 font-bold">十二枚 (大枣)</td>
-                  <td className="py-2">桂枝汤、小柴胡汤</td>
-                  <td className="py-2 font-mono text-[#b9382c]">约 4~6 枚大红枣掰开</td>
+                  <td className="py-2.5 font-serif font-bold">十二枚 (大枣)</td>
+                  <td className="py-2.5 text-[#4A3B2C]">桂枝汤、小柴胡汤</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 4~6 枚大红枣</td>
                 </tr>
                 <tr>
-                  <td className="py-2 font-bold">三合 (芒硝)</td>
-                  <td className="py-2">大承气汤、调胃承气汤</td>
-                  <td className="py-2 font-mono text-[#b9382c]">约 9~12 克 (冲服)</td>
+                  <td className="py-2.5 font-serif font-bold">三合 (芒硝)</td>
+                  <td className="py-2.5 text-[#4A3B2C]">大承气汤、调胃承气汤</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 9~12 克 (冲服)</td>
                 </tr>
               </tbody>
             </table>
@@ -1033,6 +1873,17 @@ export const DosageConverter: React.FC = () => {
         </div>
       </div>
 
+      {exportPayload && (
+        <ExportCardModal
+          isOpen={!!exportPayload}
+          onClose={() => setExportPayload(null)}
+          title={exportPayload.title}
+          subtitle={exportPayload.subtitle}
+          source={exportPayload.source}
+          content={exportPayload.content}
+          tags={exportPayload.tags}
+        />
+      )}
     </div>
   );
 };

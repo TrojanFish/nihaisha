@@ -1,5 +1,3 @@
-import fullCasesDataRaw from './cases_full.json';
-
 export interface MergedCase {
   id: number;
   date: string;
@@ -31,7 +29,16 @@ export interface ClinicalCase {
   keyInsights: string;
 }
 
-export const allMergedCases: MergedCase[] = fullCasesDataRaw as MergedCase[];
+let cachedMergedCases: MergedCase[] | null = null;
+
+export async function loadAllMergedCases(): Promise<MergedCase[]> {
+  if (cachedMergedCases) {
+    return cachedMergedCases;
+  }
+  const mod = await import('./cases_full.json');
+  cachedMergedCases = (mod.default as MergedCase[]) || [];
+  return cachedMergedCases;
+}
 
 export const clinicalCasesData: ClinicalCase[] = [
   // 1. 肿瘤癌症类

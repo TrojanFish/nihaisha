@@ -1,39 +1,99 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { hantangData, HanTangItem } from '../data/hantangFormulas';
+import { formulasData } from '../data/formulas';
+import { loadAllMergedCases, MergedCase } from '../data/cases';
 import { PageHeader } from './PageHeader';
+import { MobileBackBar } from './MobileBackBar';
+import { BookmarkButton } from './BookmarkButton';
+import { ExportCardModal } from './ExportCardModal';
+import { ReferenceTarget } from './ReferenceDrawer';
 import { matchPinyinQuery } from '../utils/pinyin';
+import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
 import { 
   Pill, 
   Search, 
-  Sparkles,
   Copy,
   Check,
-  Filter,
-  Layers,
   ChevronRight,
-  Info
+  ArrowRight,
+  Info,
+  Printer,
+  FileText,
 } from 'lucide-react';
 
 const HANTANG_CATEGORIES = [
-  { id: 'all', label: '全部方剂 (100方)' },
-  { id: 'cancer', label: '肿瘤抗癌专方', match: ['癌', '瘤', '阴实', '积块', '肿块', '淋巴'] },
-  { id: 'cardio', label: '心脑血管专方', match: ['心', '胸痹', '中风', '冠心', '血压', '血管'] },
-  { id: 'cold', label: '感冒风寒类', match: ['感冒', '流感', '风寒', '咳嗽', '喘', '肺炎'] },
-  { id: 'gynecology', label: '妇科男科调理', match: ['妇科', '经期', '痛经', '前列腺', '阳痿', '精', '子宫'] },
-  { id: 'spleen', label: '脾胃与消渴', match: ['胃', '消渴', '脾', '便秘', '腹泻', '糖尿病'] },
-  { id: 'rheuma', label: '风湿骨节痛', match: ['风湿', '关节', '痛风', '骨', '腰痛', '麻木'] },
-  { id: 'ent', label: '五官与神志', match: ['目', '耳', '鼻', '失眠', '惊悸', '神志', '健忘'] }
+  { id: 'all', label: '全部方剂 (100)' },
+  { id: 'cancer', label: '肿瘤抗癌', match: ['癌', '瘤', '阴实', '积块', '肿块', '淋巴'] },
+  { id: 'cardio', label: '心脑血管', match: ['心', '胸痹', '中风', '冠心', '血压', '血管'] },
+  { id: 'cold', label: '感冒风寒', match: ['感冒', '流感', '风寒', '咳嗽', '喘', '肺炎'] },
+  { id: 'gynecology', label: '妇科男科', match: ['妇科', '经期', '痛经', '前列腺', '阳痿', '精', '子宫'] },
+  { id: 'spleen', label: '脾胃消渴', match: ['胃', '消渴', '脾', '便秘', '腹泻', '糖尿病'] },
+  { id: 'rheuma', label: '风湿骨痛', match: ['风湿', '关节', '痛风', '骨', '腰痛', '麻木'] },
+  { id: 'ent', label: '五官神志', match: ['目', '耳', '鼻', '失眠', '惊悸', '神志', '健忘'] }
 ];
 
-export const HanTangCatalog: React.FC = () => {
-  const [selectedFormula, setSelectedFormula] = useState<HanTangItem>(hantangData[0]);
+interface HanTangCatalogProps {
+  initialItemId?: string;
+  onNavigate?: (tab: TabId, itemId?: string, meta?: Omit<RecentStudyItem, 'timestamp'>) => void;
+  onOpenReference?: (target: ReferenceTarget) => void;
+}
+
+export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
+  initialItemId,
+  onNavigate,
+  onOpenReference,
+}) => {
+  const [selectedFormula, setSelectedFormula] = useState<HanTangItem>(() => {
+    if (initialItemId) {
+      const found = hantangData.find(h => h.code === initialItemId || h.name === initialItemId);
+      if (found) return found;
+    }
+    return hantangData[0];
+  });
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [copied, setCopied] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [allCases, setAllCases] = useState<MergedCase[]>([]);
+  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
+    initialItemId ? 'detail' : 'list'
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    loadAllMergedCases().then(data => {
+      if (!cancelled) setAllCases(data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!initialItemId) return;
+    const found = hantangData.find(h => h.code === initialItemId || h.name === initialItemId);
+    if (found) {
+      setActiveCategory('all');
+      setQuery('');
+      setSelectedFormula(found);
+      setMobilePane('detail');
+    }
+  }, [initialItemId]);
+
+  const selectItemAndTrack = (item: HanTangItem) => {
+    setSelectedFormula(item);
+    setMobilePane('detail');
+    recordRecentStudyItem({
+      tab: 'hantang',
+      itemId: item.code,
+      title: `${item.code} · ${item.name}`,
+      subtitle: item.indications,
+      categoryLabel: '汉唐方剂',
+    });
+  };
 
   const filtered = useMemo(() => {
     return hantangData.filter(f => {
-      // Category filter
       if (activeCategory !== 'all') {
         const cat = HANTANG_CATEGORIES.find(c => c.id === activeCategory);
         if (cat && cat.match) {
@@ -44,7 +104,6 @@ export const HanTangCatalog: React.FC = () => {
         }
       }
 
-      // Search query
       if (!query.trim()) return true;
       const q = query.trim();
       return (
@@ -57,6 +116,44 @@ export const HanTangCatalog: React.FC = () => {
     });
   }, [activeCategory, query]);
 
+  const matchedPrototypeFormulas = useMemo(() => {
+    const proto = selectedFormula.prototype || '';
+    return formulasData
+      .filter(f => proto.includes(f.name))
+      .slice(0, 3);
+  }, [selectedFormula]);
+
+  const relatedCases = useMemo(() => {
+    if (allCases.length === 0) {
+      return { mode: 'direct' as const, items: [] as MergedCase[] };
+    }
+    const numMatch = selectedFormula.code.match(/\d+/);
+    const numToken = numMatch ? numMatch[0] : '';
+    const codeUpper = selectedFormula.code.toUpperCase();
+    const protoShort = (selectedFormula.prototype || '').split(/[（(、/]/)[0].trim();
+
+    const directHits: MergedCase[] = [];
+    const protoHits: MergedCase[] = [];
+
+    for (const c of allCases) {
+      const hay = `${c.formula || ''} ${c.pathology || ''} ${c.diagnosis || ''}`;
+      const hayUpper = hay.toUpperCase();
+      const isDirect =
+        hayUpper.includes(codeUpper) ||
+        (numToken && (hay.includes(`汉唐${numToken}号`) || hay.includes(`汉唐${numToken}號`) || hayUpper.includes(`HT${numToken}`))) ||
+        hay.includes(selectedFormula.name);
+      if (isDirect) {
+        directHits.push(c);
+        if (directHits.length >= 4) break;
+      } else if (protoShort.length >= 3 && hay.includes(protoShort) && protoHits.length < 4) {
+        protoHits.push(c);
+      }
+    }
+    return directHits.length > 0
+      ? { mode: 'direct' as const, items: directHits.slice(0, 4) }
+      : { mode: 'prototype' as const, items: protoHits.slice(0, 4) };
+  }, [allCases, selectedFormula]);
+
   const handleCopyFormula = () => {
     const text = `【汉唐方剂】${selectedFormula.code} - ${selectedFormula.name}\n【经方原型】《${selectedFormula.prototype}》\n【所属分类】${selectedFormula.category}\n【主治证候】${selectedFormula.indications}`;
     navigator.clipboard.writeText(text);
@@ -65,26 +162,26 @@ export const HanTangCatalog: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       
       <PageHeader
         icon={Pill}
         badgeText="汉唐方剂"
         badgeSubtext="HT-1 至 HT-100 全系列 · 专科体系分类"
         title="汉唐经典方剂全库与经方原型速查"
-        description="收录倪海厦先生毕生临证研发之汉唐系列方剂（全100方），支持方剂代号（如 HT-48 / HT48）、专科分类、方名、拼音与首字母速查。"
+        description="收录倪海厦先生临证研发之汉唐系列方剂（全100方），支持代号（如 HT-48）、专科分类、方名与拼音首字母速查。"
       />
 
-      {/* Categories Chips Bar */}
-      <div className="flex items-center gap-2 mb-6 overflow-x-auto no-scrollbar pb-1">
+      {/* Hairlined Categories Bar */}
+      <div className={`${mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'} items-center gap-5 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar`}>
         {HANTANG_CATEGORIES.map(c => (
           <button
             key={c.id}
             onClick={() => setActiveCategory(c.id)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+            className={`py-2.5 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors border-b-2 -mb-[1px] ${
               activeCategory === c.id
-                ? 'bg-[#b9382c] text-white shadow-xs'
-                : 'bg-white text-[#5A4F46] border border-[#E5DCD0] hover:border-[#b9382c]'
+                ? 'border-[#A6281D] text-[#A6281D] font-bold'
+                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
             }`}
           >
             {c.label}
@@ -92,118 +189,315 @@ export const HanTangCatalog: React.FC = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      {/* Mobile Back Bar */}
+      {mobilePane === 'detail' && (
+        <MobileBackBar
+          onBack={() => setMobilePane('list')}
+          backLabel={`返回汉唐目录 (${filtered.length})`}
+          currentTitle={selectedFormula.name}
+          meta={`${selectedFormula.code} · 《${selectedFormula.prototype}》`}
+        />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
-        {/* Left: List (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
+        {/* Left: Hairlined Ledger (5 cols) */}
+        <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-3`}>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-[#7A6E65]" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
             <input
               type="text"
               placeholder="搜索编号/首字母 (如: HT-1、HT48、NLW、脑瘤)..."
               value={query}
               onChange={e => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-[#D5C7B3] text-xs sm:text-sm focus:outline-none focus:border-[#b9382c] shadow-2xs"
+              className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
             />
           </div>
 
-          <div className="space-y-2.5 max-h-[580px] overflow-y-auto pr-1">
+          <div className="flex items-center justify-between text-[11px] font-serif text-[#8A7662] tracking-widest">
+            <span>汉唐方目</span>
+            <span className="font-mono tabular-nums">共 {filtered.length} 方</span>
+          </div>
+
+          <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] lg:max-h-[600px] lg:overflow-y-auto custom-scrollbar">
             {filtered.length === 0 ? (
-              <div className="p-8 text-center bg-white rounded-2xl border border-[#E5DCD0] text-xs text-[#7A6E65]">
+              <div className="py-10 text-center text-xs font-serif text-[#6B5644]">
                 该分类下未检索到匹配的方剂
               </div>
             ) : (
               filtered.map(f => {
                 const isSelected = selectedFormula.code === f.code;
                 return (
-                  <div
+                  <button
                     key={f.code}
-                    onClick={() => setSelectedFormula(f)}
-                    className={`p-4 rounded-2xl border cursor-pointer transition-all ${
+                    type="button"
+                    onClick={() => selectItemAndTrack(f)}
+                    className={`w-full text-left py-3 pr-2 transition-colors block ${
                       isSelected
-                        ? 'bg-white border-[#b9382c] shadow-md ring-2 ring-[#b9382c]/20'
-                        : 'bg-white/80 border-[#E5DCD0] hover:bg-white hover:border-[#b9382c]/40'
+                        ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB]'
+                        : 'border-l-2 border-transparent pl-2.5 hover:bg-[#FBF6EB]/70'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-serif font-bold text-base text-[#2A2421]">{f.name}</span>
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 font-bold font-sans">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex items-baseline gap-2 min-w-0">
+                        <span className="font-mono tabular-nums text-[11px] font-bold text-[#A6281D] shrink-0">
                           {f.code}
                         </span>
+                        <span className={`font-serif text-base truncate ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+                          {f.name}
+                        </span>
                       </div>
-                      <span className="text-xs text-[#7A6E65]">《{f.prototype}》</span>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <span className="text-[11px] text-[#8A7662] font-serif truncate max-w-[110px]">
+                          《{f.prototype}》
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] lg:hidden" />
+                      </div>
                     </div>
-                    <p className="text-xs text-[#5A4F46] mt-1.5 line-clamp-1">{f.indications}</p>
-                  </div>
+                    <p className="text-xs text-[#6B5644] mt-1 line-clamp-1">{f.indications}</p>
+                  </button>
                 );
               })
             )}
           </div>
-        </div>
+        </aside>
 
-        {/* Right: Detail (7 cols) */}
-        <div className="lg:col-span-7">
-          <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 shadow-sm space-y-6">
-            
-            <div className="border-b border-[#E5DCD0] pb-4 flex items-center justify-between flex-wrap gap-3">
+        {/* Right: Song-Edition Dossier (7 cols) */}
+        <div className={`${mobilePane === 'list' ? 'hidden lg:block' : 'block'} lg:col-span-7 lg:sticky lg:top-[76px]`}>
+          <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+            >
+              汉唐方剂典藏 · {selectedFormula.code}
+            </div>
+
+            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
               <div>
-                <div className="flex items-center gap-3">
-                  <h3 className="font-serif font-bold text-2xl sm:text-3xl text-[#2A2421]">{selectedFormula.name}</h3>
-                  <span className="px-3 py-1 rounded-full bg-purple-100 text-purple-900 font-bold text-xs">
-                    {selectedFormula.code}
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="vermilion-stamp font-mono">{selectedFormula.code}</span>
+                  <span className="text-xs text-[#6B5644] font-serif">{selectedFormula.category}</span>
+                </div>
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                  {selectedFormula.name}
+                </h3>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {onOpenReference && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenReference({ type: 'hantang', id: selectedFormula.code })}
+                    className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] text-xs font-serif font-medium text-[#A6281D] transition-colors whitespace-nowrap"
+                  >
+                    朱批浮笺
+                  </button>
+                )}
+                <BookmarkButton
+                  tab="hantang"
+                  itemId={selectedFormula.code}
+                  title={`${selectedFormula.code} · ${selectedFormula.name}`}
+                  subtitle={selectedFormula.indications}
+                  categoryLabel="汉唐方剂"
+                />
+                <button
+                  type="button"
+                  onClick={() => setExportOpen(true)}
+                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>宣纸笺</span>
+                </button>
+                <button
+                  onClick={handleCopyFormula}
+                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
+                      <span className="text-[#2C6A4F]">已复制</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>复制</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </header>
+
+            {/* Hairlined 2-column Metadata Row */}
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-b border-[#E8DBC5] text-xs sm:text-sm pr-0 xl:pr-5">
+              <div>
+                <dt className="text-[11px] font-serif text-[#8A7662] mb-1">经方原型</dt>
+                <dd className="font-serif font-bold text-[#2A2016]">《{selectedFormula.prototype}》</dd>
+              </div>
+              <div className="sm:border-l sm:border-[#E8DBC5] sm:pl-4">
+                <dt className="text-[11px] font-serif text-[#8A7662] mb-1">所属专科</dt>
+                <dd className="font-serif text-[#2A2016]">{selectedFormula.category}</dd>
+              </div>
+            </dl>
+
+            <section className="space-y-1.5 pr-0 xl:pr-5">
+              <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em]">
+                【方剂主治证候与临床运用】
+              </div>
+              <p className="text-sm text-[#2A2016] leading-relaxed font-serif">{selectedFormula.indications}</p>
+            </section>
+
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E8DBC5] text-xs pr-0 xl:pr-5">
+              <div className="space-y-1">
+                <span className="text-[#6B5644] font-serif font-bold block">【经方渊源】</span>
+                <p className="text-[#2A2016] leading-relaxed">
+                  化裁自东汉张仲景《伤寒杂病论》或《金匮要略》之经典名方《{selectedFormula.prototype}》。
+                </p>
+              </div>
+              <div className="sm:border-l sm:border-[#E8DBC5] sm:pl-5 space-y-1">
+                <span className="text-[#6B5644] font-serif font-bold block">【煎服与剂型】</span>
+                <p className="text-[#2A2016] leading-relaxed">
+                  汉唐原装多为生药真空炼蜜为丸或粉剂胶囊，温开水送服，重症患者常配合汤剂急煎连服。
+                </p>
+              </div>
+            </section>
+
+            <section className="song-marginalia-note text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed mr-0 xl:mr-5">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 mb-1">
+                <Info className="w-3.5 h-3.5" />
+                <span>倪师配方心法</span>
+              </div>
+              汉唐系列方剂为倪海厦先生在美国佛州汉唐中医学院临证二十余年针对现代重症体质研制。其君臣佐使比例恪守仲景之道，以温阳化气、攻坚去阴实为最高准则。
+            </section>
+
+            {/* Live Reverse Lookup in 1,257 Clinical Cases */}
+            {relatedCases.items.length > 0 && (
+              <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5 pr-0 xl:pr-5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-[#A6281D]" />
+                    <span>
+                      {relatedCases.mode === 'direct'
+                        ? `1,257 医案实证反查 · 含「${selectedFormula.code} / ${selectedFormula.name}」`
+                        : `1,257 医案原方对照 · 含原型《${selectedFormula.prototype}》`}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono text-[#8A7662]">
+                    精选 {relatedCases.items.length} 例
                   </span>
                 </div>
-                <div className="text-xs text-[#7A6E65] mt-1 font-serif">
-                  经方原型：《{selectedFormula.prototype}》 · 所属分类：{selectedFormula.category}
+                <div className="divide-y divide-[#E8DBC5] border-y border-[#E8DBC5]">
+                  {relatedCases.items.map(c => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() =>
+                        onNavigate?.('cases', String(c.id), {
+                          tab: 'cases',
+                          itemId: String(c.id),
+                          title: `医案 #${c.id} · ${c.diagnosis || '临证医案'}`,
+                          subtitle: c.formula || c.pathology,
+                          categoryLabel: '1257医案',
+                        })
+                      }
+                      className="w-full text-left py-2.5 flex items-center justify-between gap-3 hover:bg-[#F4EBD9]/55 px-1.5 transition-colors group"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-mono text-[#8A7662]">#{c.id}</span>
+                          <span className="font-serif font-bold text-[#2A2016] group-hover:text-[#A6281D] truncate">
+                            {c.diagnosis || '临证辨证医案'}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                          {c.formula || c.pathology}
+                        </p>
+                      </div>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D] shrink-0" />
+                    </button>
+                  ))}
                 </div>
-              </div>
+              </section>
+            )}
 
-              <button
-                onClick={handleCopyFormula}
-                className="px-3 py-1.5 rounded-xl border border-[#E5DCD0] bg-[#FAF8F5] text-xs font-bold text-[#5A4F46] hover:border-[#b9382c] hover:text-[#b9382c] flex items-center gap-1.5 transition-all shadow-2xs"
-              >
-                {copied ? (
+            {/* Cross-Module Knowledge Links */}
+            {(onNavigate || onOpenReference) && (
+              <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
+                {matchedPrototypeFormulas.map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() =>
+                      onOpenReference
+                        ? onOpenReference({ type: 'formula', id: f.id })
+                        : onNavigate &&
+                          onNavigate('matcher', f.id, {
+                            tab: 'matcher',
+                            itemId: f.id,
+                            title: f.name,
+                            subtitle: f.indications,
+                            categoryLabel: '经方辨证',
+                          })
+                    }
+                    className="inline-flex items-center gap-1 text-[#A6281D] font-bold hover:underline"
+                  >
+                    <span>浮笺查原方：{f.name}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                ))}
+
+                {onNavigate && (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">已复制说明</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>复制方剂卡</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate('cases', `q:${selectedFormula.name}`, {
+                          tab: 'cases',
+                          itemId: `q:${selectedFormula.name}`,
+                          title: `医案检索 · ${selectedFormula.name}`,
+                          subtitle: `检索 1,257 例医案中包含「${selectedFormula.name}」的记录`,
+                          categoryLabel: '临证医案',
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                    >
+                      <span>查阅关联实战医案</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onNavigate('reader', 'stanford-lecture', {
+                          tab: 'reader',
+                          itemId: 'stanford-lecture',
+                          title: '汉唐中医方剂讲解',
+                          subtitle: `对照研读 ${selectedFormula.code} ${selectedFormula.name} 典籍讲解`,
+                          categoryLabel: '典籍经阁',
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                    >
+                      <span>精读《汉唐方剂讲解》</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
                   </>
                 )}
-              </button>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E5DCD0] space-y-1.5">
-              <div className="text-xs font-bold text-[#7A6E65] uppercase">方剂主治证候与临床运用</div>
-              <p className="text-xs sm:text-sm text-[#2A2421] leading-relaxed font-sans">{selectedFormula.indications}</p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0] space-y-1">
-                <span className="text-xs text-[#7A6E65] font-bold block">【经方渊源】</span>
-                <p className="text-xs text-[#2A2421]">化裁自东汉张仲景《伤寒杂病论》或《金匮要略》之经典名方《{selectedFormula.prototype}》。</p>
-              </div>
-              <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0] space-y-1">
-                <span className="text-xs text-[#7A6E65] font-bold block">【煎服与剂型】</span>
-                <p className="text-xs text-[#2A2421]">汉唐原装多为生药真空炼蜜为丸或粉剂胶囊，温开水送服，重症患者常配合汤剂急煎连服。</p>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 flex items-start gap-2">
-              <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <strong>倪师配方心法：</strong>汉唐系列方剂为倪海厦先生在美国佛州汉唐中医学院临证二十余年针对现代重症体质研制。其君臣佐使比例恪守仲景之道，以温阳化气、攻坚去阴实为最高准则。
-              </div>
-            </div>
-
-          </div>
+              </footer>
+            )}
+          </article>
         </div>
 
       </div>
+
+      <ExportCardModal
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title={`${selectedFormula.code} · ${selectedFormula.name}`}
+        subtitle={`经方原型：《${selectedFormula.prototype}》 · ${selectedFormula.category}`}
+        source="汉唐中医一百方典藏"
+        content={`【所属专科】${selectedFormula.category}\n【经方原型】《${selectedFormula.prototype}》\n\n【主治证候与临床运用】\n${selectedFormula.indications}\n\n【经方渊源与剂型】\n化裁自东汉张仲景《伤寒杂病论》或《金匮要略》之经典名方《${selectedFormula.prototype}》。汉唐原装多为生药真空炼蜜为丸或粉剂胶囊，温开水送服，重症患者常配合汤剂急煎连服。`}
+        tags={[selectedFormula.code, selectedFormula.category, `原型：${selectedFormula.prototype}`]}
+      />
 
     </div>
   );

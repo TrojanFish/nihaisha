@@ -1,0 +1,92 @@
+---
+name: song-edition-theme
+description: Visual design system, sharp right-angle geometry, color tokens (parchment day + dark-ink night), spacing scale, typographic hierarchy, component format standards, CSS primitives, and dark-mode audit rules for the Ni Haisha TCM Study Web App (倪海厦经方书房). Read this skill before building, restyling, or auditing any page or component in nihaisha-web.
+---
+
+# Song-Edition Theme & Editorial System (`nihaisha-web`)
+
+Always follow this design constitution when creating or editing UI inside `nihaisha-web/src/`. Full human-readable reference lives in `nihaisha-web/docs/DESIGN_SYSTEM.md`.
+
+## 1. Visual Identity & Strict Right-Angle Geometry
+- **Aesthetic**: Song-dynasty woodblock reading room & classical apothecary ledger (宋版雕版书房 + 汉唐临证案台).
+- **Strict 0px Right-Angle Discipline (全面锐利直角)**:
+  - **Every** `.song-sheet`, button, input, select, `<kbd>`, modal, drawer, loading indicator, `.vermilion-stamp`, `.ancient-seal`, and `.archival-tag` MUST use **0px sharp right-angle corners** (`border-radius: 0`; NEVER add `rounded`, `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-2xl`).
+  - `rounded-full` is strictly limited to naturally circular glyphs ONLY: tiny live status dots (`w-1.5 h-1.5` / `w-2 h-2`) and Song copper coin glyphs (`w-7 h-7`).
+- **Hairline Borders & Flat Elevation**: `1px` crisp ink rules (`border-[#D8C6A8]` / `divide-[#E8DBC5]`), near-zero shadows on page surfaces (only drawers/modals use `shadow-2xl`).
+- **Anti-Patterns (Forbidden)**:
+  - No rounded corners on buttons, tags, loading badges, search inputs, or toolbar controls.
+  - No floating white SaaS cards (`bg-white rounded-2xl shadow-md`).
+  - No yellow/amber rounded callout boxes (`bg-amber-50 border-amber-200 rounded-xl`) — ALWAYS use `.song-marginalia-note`.
+  - No filled pill tabs (`rounded-full` / `rounded-lg bg-[#A6281D]` tab strips) — ALWAYS use bottom-underlined hairlined tabs (`border-b-2 border-[#A6281D] -mb-[1px]`).
+  - Never add AI chat panels or deployment guide tabs.
+
+## 2. Dual-Theme Token Table (`src/index.css`)
+Theme toggles via `html.theme-ink`.
+
+| Role | CSS Var | Parchment (Light) | Dark-Ink (`html.theme-ink`) |
+| :--- | :--- | :--- | :--- |
+| Page Canvas | `--bg-main` | `#F4EBD9` | `#16120E` |
+| Secondary Fill | `--bg-secondary` | `#EFE4CE` | `#1E1914` |
+| Reading Sheet | `--card-bg` | `#FBF6EB` | `#201A15` |
+| Primary Rule | `--card-border` | `#D8C6A8` | `#3B3127` |
+| Subtle Divider | `--card-border-subtle` | `#E8DBC5` | `#2F261E` |
+| Primary Ink | `--text-main` | `#2A2016` | `#EDE4D4` |
+| Muted Ink | `--text-muted` | `#6B5644` | `#B6A690` |
+| Vermilion Accent | `--accent` | `#A6281D` | `#E26D5E` / `#DC6456` |
+| Celadon / Acupoint | `--green` | `#2C6A4F` | `#6CC29B` |
+| Amber / Solar | `--gold` | `#B45309` | `#E3A857` |
+
+## 3. Unified Spacing & Layout Rhythm (8px Grid)
+Never improvise ad-hoc page padding (`py-5 sm:py-7`, `mb-7`, `mb-10`, `gap-7`, `p-6 sm:p-9 sm:pr-14`). Always use these exact spatial tokens:
+
+| Slot | Canonical Class | Notes |
+| :--- | :--- | :--- |
+| **Interior Page Container** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8` | Mandatory across all interior pages |
+| **Home Monograph Container** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16` | Front-page broadsheet rhythm |
+| **PageHeader Masthead** | `song-frame pt-5 pb-5 mb-8` | Rendered via `<PageHeader />` |
+| **Mode / Category Tab Bar** | `flex items-center gap-5 sm:gap-6 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar` | Active tab: `border-b-2 border-[#A6281D] -mb-[1px]` |
+| **Major Section Gap** | `mb-8` (32px) | Between stacked top-level `<section>` blocks |
+| **Utility / Filter Strip Gap** | `mb-6` (24px) | Between toolbar/filter bars and content grid |
+| **12-Col Split Workbench** | `grid grid-cols-1 lg:grid-cols-12 gap-8 items-start` | Left ledger `lg:border-r lg:border-[#D8C6A8] lg:pr-6` |
+| **Primary `.song-sheet` (With Marginalia)** | `song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6` | Main detail sheet (`BookReader` may use `space-y-8`) |
+| **Primary `.song-sheet` (No Marginalia)** | `song-sheet p-6 sm:p-8 space-y-6` | Full-width calculation / diagnostic sheets |
+| **Compact `.song-sheet` (Sub-panel / Tool)** | `song-sheet p-5 sm:p-6 space-y-4` (or `space-y-5`) | Secondary panels, notes drawer, side cards |
+| **Modal Shell & Sections** | Header `px-5 py-4 border-b border-[#D8C6A8] bg-[#F4EBD9]`, Body `p-6`, Footer `px-6 py-3.5 border-t border-[#D8C6A8]` | Sharp `0px` corners on `.song-sheet shadow-2xl` |
+
+## 4. Typographic Hierarchy & Title Scale (Strict 5-Tier Scale)
+Maintain a disciplined ~1.25–1.33× visual step between heading levels. Never make an interior sheet `h3` the same size as the `PageHeader` `h2`.
+
+| Tier | Role | Canonical Classes |
+| :--- | :--- | :--- |
+| **L0 Hero Display** | Home front-page `h1` only | `font-serif font-bold text-4xl sm:text-5xl lg:text-[54px] text-[#2A2016] leading-[1.15] tracking-tight` |
+| **L1 Page Title** | `<PageHeader />` `h2` | `font-serif font-bold text-2xl sm:text-3xl text-[#2A2016] tracking-tight leading-snug` |
+| **L1 Page Subtitle** | `<PageHeader />` description `<p>` | `text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed max-w-3xl` |
+| **L2 Sheet / Entry Title** | Primary `h3` inside main `.song-sheet` or `ReferenceDrawer` | `font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug` |
+| **L3 Section / Modal Title** | Section headings, sub-bench titles, modal headers | `font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug` |
+| **L4 Field / Card Sub-Heading** | Inner sheet field titles (`原方组成`, `主治证候`) | `font-serif font-bold text-sm text-[#2A2016]` (or `text-xs font-serif font-bold text-[#6B5644] tracking-wider` for compact kickers) |
+| **Classical Reading Prose** | Long-form texts, commentary, master insights | `text-sm sm:text-base font-serif text-[#2A2016] leading-relaxed` (`leading-loose` in BookReader) |
+| **Secondary Copy / Subtitles** | Sheet sub-meta, list excerpts, helper text | `text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed` (or `text-xs`) |
+| **Tabular Numbers & Codes** | Weights, dates, case IDs, `HT-XX`, hexagram indices | `font-mono tabular-nums` |
+
+## 5. Standard Component & Control Formats
+- **Toolbar / Secondary Button**: `px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs font-serif font-bold text-[#6B5644] hover:text-[#2A2016] transition-colors whitespace-nowrap` (0px radius).
+- **Primary Action CTA Button**: `px-4 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-bold transition-colors whitespace-nowrap` (0px radius).
+- **Text / Select Input**: `px-3 py-2 border border-[#D8C6A8] bg-[#FBF6EB]` (or `bg-[#F4EBD9]/50`) `text-xs sm:text-sm font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]` (0px radius).
+- **`.vermilion-stamp`**: Built-in default in `src/index.css` (`padding: 2px 6px; font-size: 11px; letter-spacing: 0.04em; border-radius: 0;`). Only add `font-mono` for numeric IDs or explicit `w-8 h-8` for square emblem seals.
+- **`.vertical-marginalia`**: Always `hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none`.
+- **`.song-marginalia-note`**: `2.5px` vermilion left border, no rounded fill box; use for Ni Haisha insights, pathogenesis notes, and classical takeaways.
+- **Inline Cross-References**: `.annotated-entity` / `.annotated-entity-acu` or clickable formula/acupoint links calling `onOpenReference` (`ReferenceDrawer` 朱批浮笺).
+
+## 6. Dark-Mode & Right-Angle Audit Protocol
+Before finishing ANY UI edit in `nihaisha-web/src/`:
+1. **Zero-Radius Check**: Confirm no rounded stragglers were introduced on boxes/buttons/inputs:
+   ```bash
+   grep -rnIE 'rounded-(sm|md|lg|xl|2xl|3xl)|rounded[" ]' nihaisha-web/src/
+   ```
+   (Expected output: empty outside `src/index.css` zero-radius guardrails.)
+2. **Dark-Mode Color Check**: Inspect all arbitrary hex/opacity utility classes:
+   ```bash
+   grep -rhEo '(hover:)?(bg|text|border|divide)-\[#[0-9A-Fa-f]+\](/[0-9]+)?' nihaisha-web/src/ | sort -u
+   ```
+3. Verify every light background (`bg-[#FBF6EB]*`, `bg-[#F4EBD9]*`, etc.), hover background, dark text, and border/divide class has an explicit `html.theme-ink` mapping in `nihaisha-web/src/index.css`.
+4. Never use unmapped light hover classes like `hover:bg-emerald-50` — use `hover:bg-[#F4EBD9]` or `hover:bg-[#EFE4CE]` instead.

@@ -1,14 +1,3 @@
-import shanghan from './corpus/shanghan_full.json';
-import jingui from './corpus/jingui_full.json';
-import neijing from './corpus/neijing_full.json';
-import bencao from './corpus/bencao_full.json';
-import zhenjiu from './corpus/zhenjiu_full.json';
-import tianji_tianji from './corpus/tianji_tianji_full.json';
-import tianji_renjian from './corpus/tianji_renjian_full.json';
-import tianji_dimai from './corpus/tianji_dimai_full.json';
-import hantang_fangji from './corpus/hantang_fangji_full.json';
-import zhongjing from './corpus/zhongjing_xinfan_full.json';
-
 export interface CorpusSection {
   id: string;
   title: string;
@@ -17,15 +6,39 @@ export interface CorpusSection {
   content: string;
 }
 
-export const fullCorpusMap: { [key: string]: CorpusSection[] } = {
-  'shanghan': shanghan as CorpusSection[],
-  'jingui': jingui as CorpusSection[],
-  'neijing': neijing as CorpusSection[],
-  'bencao': bencao as CorpusSection[],
-  'zhenjiu': zhenjiu as CorpusSection[],
-  'tianji-tianji': tianji_tianji as CorpusSection[],
-  'tianji-renjian': tianji_renjian as CorpusSection[],
-  'tianji-dimai': tianji_dimai as CorpusSection[],
-  'guoxuetang': zhongjing as CorpusSection[],
-  'hantang': hantang_fangji as CorpusSection[]
+type CorpusModuleLoader = () => Promise<{ default: unknown }>;
+
+const corpusLoaders: Record<string, CorpusModuleLoader> = {
+  'shanghan': () => import('./corpus/shanghan_full.json'),
+  'jingui': () => import('./corpus/jingui_full.json'),
+  'neijing': () => import('./corpus/neijing_full.json'),
+  'bencao': () => import('./corpus/bencao_full.json'),
+  'zhenjiu': () => import('./corpus/zhenjiu_full.json'),
+  'tianji-tianji': () => import('./corpus/tianji_tianji_full.json'),
+  'tianji-renjian': () => import('./corpus/tianji_renjian_full.json'),
+  'tianji-dimai': () => import('./corpus/tianji_dimai_full.json'),
+  'zhongjing-xinfa': () => import('./corpus/zhongjing_xinfan_full.json'),
+  'stanford-lecture': () => import('./corpus/hantang_fangji_full.json'),
 };
+
+const corpusCache = new Map<string, CorpusSection[]>();
+
+export function hasFullCorpus(bookId: string): boolean {
+  return Object.prototype.hasOwnProperty.call(corpusLoaders, bookId);
+}
+
+export async function loadBookCorpus(bookId: string): Promise<CorpusSection[]> {
+  if (corpusCache.has(bookId)) {
+    return corpusCache.get(bookId)!;
+  }
+
+  const loader = corpusLoaders[bookId];
+  if (!loader) {
+    return [];
+  }
+
+  const mod = await loader();
+  const sections = (mod.default as CorpusSection[]) || [];
+  corpusCache.set(bookId, sections);
+  return sections;
+}

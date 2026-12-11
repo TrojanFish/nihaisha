@@ -1,55 +1,141 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { acupunctureData, Acupoint } from '../data/acupuncture';
+import { getAcupointSafetyGuide } from '../data/acupointSafety';
+import {
+  getAcupointShanghanSynergy,
+  resolveVerifiedFormulas,
+  SIX_MERIDIAN_STYLE,
+} from '../data/acupointShanghan';
 import { PageHeader } from './PageHeader';
+import { MobileBackBar } from './MobileBackBar';
+import { BookmarkButton } from './BookmarkButton';
 import { HumanBodyMap } from './HumanBodyMap';
+import { ReferenceTarget } from './ReferenceDrawer';
 import { matchPinyinQuery } from '../utils/pinyin';
+import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
 import { 
   Activity, 
   Search, 
   Sparkles, 
-  Flame, 
-  Zap,
-  Layers,
   MapPin,
   Award,
   Copy,
   Check,
-  CheckCircle2
+  ChevronRight,
+  ArrowRight,
+  ArrowUpRight,
+  BookOpen,
+  Clock,
+  ShieldAlert
 } from 'lucide-react';
 
 const classicPairs = [
-  { name: '开四关 (合谷 + 太冲)', desc: '气血阴阳大开，调畅一身气机，止剧痛、解郁结、平肝熄风。' },
-  { name: '公孙 + 内关 (八脉交会)', desc: '公孙通冲脉，内关通阴维脉，治一切胃脘痛、心胸痞闷、恶心呕吐。' },
-  { name: '足三里 + 三阴交 (后天之本)', desc: '健脾益胃，培补气血，调经利湿，长寿要穴。' },
-  { name: '申脉 + 照海 (阴阳跷脉)', desc: '申脉通阳跷，照海通阴跷，主治失眠、嗜睡及癫痫昼夜发作。' },
-  { name: '后溪 + 申脉 (通督脉阳维)', desc: '后溪通督脉，主治颈项项强、脊柱痛、癫狂。' },
-  { name: '委中 + 承山 (腰背四总穴)', desc: '腰背委中求，治腰肌劳损、坐骨神经痛、小腿转筋痉挛。' },
-  { name: '复溜 + 太溪 (金水相生)', desc: '复溜大补肾阳之母穴，太溪滋肾阴，肾阳衰微、水肿必用。' }
+  { name: '开四关', points: ['合谷', '太冲'], desc: '气血阴阳大开，调畅一身气机，止剧痛、解郁结、平肝熄风。' },
+  { name: '八脉交会', points: ['公孙', '内关'], desc: '公孙通冲脉，内关通阴维脉，治一切胃脘痛、心胸痞闷、恶心呕吐。' },
+  { name: '后天之本', points: ['足三里', '三阴交'], desc: '健脾益胃，培补气血，调经利湿，长寿要穴。' },
+  { name: '阴阳跷脉', points: ['申脉', '照海'], desc: '申脉通阳跷，照海通阴跷，主治失眠、嗜睡及癫痫昼夜发作。' },
+  { name: '通督脉阳维', points: ['后溪', '申脉'], desc: '后溪通督脉，主治颈项项强、脊柱痛、癫狂。' },
+  { name: '腰背四总穴', points: ['委中', '承山'], desc: '腰背委中求，治腰肌劳损、坐骨神经痛、小腿转筋痉挛。' },
+  { name: '金水相生', points: ['复溜', '太溪'], desc: '复溜大补肾阳之母穴，太溪滋肾阴，肾阳衰微、水肿必用。' }
 ];
 
-export const AcupunctureAtlas: React.FC = () => {
-  const [selectedPoint, setSelectedPoint] = useState<Acupoint>(acupunctureData[0]);
-  const [activeMeridian, setActiveMeridian] = useState<string>('all');
+const findPointById = (itemId?: string): Acupoint | undefined => {
+  if (!itemId) return undefined;
+  const normalized = itemId.replace(/穴$/, '');
+  return acupunctureData.find(
+    p => p.name === itemId || p.name.replace(/穴$/, '') === normalized
+  );
+};
+
+interface AcupunctureAtlasProps {
+  initialItemId?: string;
+  onNavigate?: (tab: TabId, itemId?: string, meta?: Omit<RecentStudyItem, 'timestamp'>) => void;
+  onOpenReference?: (target: ReferenceTarget) => void;
+}
+
+const parseInitialMeridian = (itemId?: string): string => {
+  if (itemId?.startsWith('meridian:')) {
+    return itemId.slice('meridian:'.length);
+  }
+  return 'all';
+};
+
+export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
+  initialItemId,
+  onNavigate,
+  onOpenReference,
+}) => {
+  const [selectedPoint, setSelectedPoint] = useState<Acupoint>(() => {
+    if (initialItemId?.startsWith('meridian:')) {
+      const m = initialItemId.slice('meridian:'.length);
+      return acupunctureData.find((p) => p.meridian === m) || acupunctureData[0];
+    }
+    return findPointById(initialItemId) || acupunctureData[0];
+  });
+  const [activeMeridian, setActiveMeridian] = useState<string>(() =>
+    parseInitialMeridian(initialItemId)
+  );
   const [query, setQuery] = useState('');
   const [showBodyMap, setShowBodyMap] = useState(true);
+  const [showClassicPairs, setShowClassicPairs] = useState(false);
+  const [activePairName, setActivePairName] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
+    initialItemId && !initialItemId.startsWith('meridian:') ? 'detail' : 'list'
+  );
+
+  useEffect(() => {
+    if (!initialItemId) return;
+    if (initialItemId.startsWith('meridian:')) {
+      const m = initialItemId.slice('meridian:'.length);
+      setActiveMeridian(m);
+      setQuery('');
+      setShowBodyMap(true);
+      setActivePairName(null);
+      const firstInMeridian = acupunctureData.find((p) => p.meridian === m);
+      if (firstInMeridian) {
+        setSelectedPoint(firstInMeridian);
+      }
+      return;
+    }
+    const found = findPointById(initialItemId);
+    if (found) {
+      setSelectedPoint(found);
+      setActiveMeridian('all');
+      setQuery('');
+      setMobilePane('detail');
+    }
+  }, [initialItemId]);
+
+  const selectPointAndTrack = (pt: Acupoint) => {
+    setSelectedPoint(pt);
+    setMobilePane('detail');
+    recordRecentStudyItem({
+      tab: 'acupuncture',
+      itemId: pt.name,
+      title: `${pt.name} · ${pt.meridian}`,
+      subtitle: pt.indications,
+      categoryLabel: '针灸图鉴',
+    });
+  };
 
   const meridians = [
-    { id: 'all', name: '全部穴位 (' + acupunctureData.length + ')' },
-    { id: '任脉', name: '任脉 (腹部/胸)' },
-    { id: '督脉', name: '督脉 (脊背/头)' },
-    { id: '足太阳膀胱经', name: '足太阳膀胱经 (腰背/腿)' },
-    { id: '足阳明胃经', name: '足阳明胃经 (腹/腿前)' },
-    { id: '足太阴脾经', name: '足太阴脾经 (腿内/腹)' },
-    { id: '足少阴肾经', name: '足少阴肾经 (足底/踝)' },
-    { id: '足少阳胆经', name: '足少阳胆经 (头/胁/腿外)' },
-    { id: '足厥阴肝经', name: '足厥阴肝经 (足/腿内/胁)' },
-    { id: '手太阴肺经', name: '手太阴肺经 (臂/掌)' },
-    { id: '手阳明大肠经', name: '手阳明大肠经 (手/臂/面)' },
-    { id: '手厥阴心包经', name: '手厥阴心包经 (心胸/臂)' },
-    { id: '手少阳三焦经', name: '手少阳三焦经 (手/臂/耳)' },
-    { id: '手少阴心经', name: '手少阴心经' },
-    { id: '手太阳小肠经', name: '手太阳小肠经' }
+    { id: 'all', name: `全部 (${acupunctureData.length})` },
+    { id: '任脉', name: '任脉' },
+    { id: '督脉', name: '督脉' },
+    { id: '足太阳膀胱经', name: '膀胱经' },
+    { id: '足阳明胃经', name: '胃经' },
+    { id: '足太阴脾经', name: '脾经' },
+    { id: '足少阴肾经', name: '肾经' },
+    { id: '足少阳胆经', name: '胆经' },
+    { id: '足厥阴肝经', name: '肝经' },
+    { id: '手太阴肺经', name: '肺经' },
+    { id: '手阳明大肠经', name: '大肠经' },
+    { id: '手厥阴心包经', name: '心包经' },
+    { id: '手少阳三焦经', name: '三焦经' },
+    { id: '手少阴心经', name: '心经' },
+    { id: '手太阳小肠经', name: '小肠经' },
+    { id: '经外奇穴', name: '奇穴' }
   ];
 
   const filteredPoints = acupunctureData.filter(p => {
@@ -73,168 +159,426 @@ export const AcupunctureAtlas: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       
       <PageHeader
         icon={Activity}
         badgeText="针灸大成"
-        badgeSubtext="十四经脉全量大典 · 经典对穴处方"
-        title="针灸经络穴位全图鉴与急救九针图谱"
-        description="系统收录十四经脉（涵盖腰部、背俞、下肢腿足、胸腹五官）核心要穴全库，支持 5 大视角交互式人体图谱、经典对穴配伍与拼音首字母秒查。"
+        badgeSubtext="十四经脉要穴 · 人体交互图谱"
+        title="针灸经络穴位全图鉴与急救九针"
+        description="收录十四经脉核心要穴全库，支持六视角天圣铜人明堂图谱（含侧身少阳图）、经典对穴连线演示、涂蜡试针考校与拼音首字母速查。"
         rightAction={
-          <button
-            onClick={() => setShowBodyMap(!showBodyMap)}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 ${
-              showBodyMap ? 'bg-[#A6281D] text-white border-[#A6281D]' : 'bg-white text-[#6B5644] border-[#D8C6A8]'
-            }`}
-          >
-            <MapPin className="w-3.5 h-3.5" />
-            <span>{showBodyMap ? '收起人体图' : '展开交互人体图'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowClassicPairs(prev => !prev)}
+              className={`px-3 py-1.5 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                showClassicPairs || activePairName
+                  ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
+                  : 'bg-[#FBF6EB] text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D]'
+              }`}
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span>七大对穴</span>
+            </button>
+            <button
+              onClick={() => setShowBodyMap(!showBodyMap)}
+              className={`px-3 py-1.5 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                showBodyMap
+                  ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
+                  : 'bg-[#FBF6EB] text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D]'
+              }`}
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>{showBodyMap ? '收起人体图' : '展开人体图'}</span>
+            </button>
+          </div>
         }
       />
 
-      {/* Interactive Human Body Map Canvas */}
-      {showBodyMap && (
-        <div className="mb-8">
-          <HumanBodyMap 
-            selectedPoint={selectedPoint}
-            onSelectPoint={(pt) => setSelectedPoint(pt)}
-          />
-        </div>
-      )}
-
-      {/* Classic Acupoints Pairs Banner */}
-      <div className="bg-white rounded-3xl border border-[#D8C6A8] p-5 mb-8 shadow-sm space-y-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#A6281D]">
-          <Award className="w-4 h-4" />
-          <span>倪师临床最常用 · 七大经典对穴处方速查</span>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {classicPairs.map((p, idx) => (
-            <div key={idx} className="p-3 bg-[#FBF6EB] rounded-2xl border border-[#D8C6A8] space-y-1">
-              <strong className="text-xs text-[#2A2016] block font-serif">{p.name}</strong>
-              <p className="text-[11px] text-[#6B5644] leading-relaxed">{p.desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left Column: 14 Meridian Filter & Points List (5 cols) */}
-        <div className="lg:col-span-5 space-y-4">
-          
-          {/* Meridian Category Tabs */}
-          <div className="flex flex-wrap gap-1.5 p-3 rounded-2xl bg-white border border-[#D8C6A8] max-h-40 overflow-y-auto">
-            {meridians.map(m => (
+      {/* Collapsible Classic Acupoints Pairs Sheet */}
+      {showClassicPairs && (
+        <div className="song-sheet p-5 sm:p-6 mb-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#A6281D] font-serif tracking-wider border-b border-[#E8DBC5] pb-2">
+            <span className="flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5" />
+              <span>倪师临床常用 · 七大经典对穴处方（点击「铜人连线」即时演示双穴气机联动）</span>
+            </span>
+            {activePairName && (
               <button
-                key={m.id}
-                onClick={() => setActiveMeridian(m.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                  activeMeridian === m.id
-                    ? 'bg-[#A6281D] text-white shadow-xs font-bold'
-                    : 'text-[#6B5644] hover:bg-[#F4EBD9]'
-                }`}
+                type="button"
+                onClick={() => setActivePairName(null)}
+                className="text-[11px] text-[#6B5644] hover:text-[#A6281D] font-normal underline"
               >
-                {m.name}
+                清除对穴连线
               </button>
-            ))}
+            )}
           </div>
-
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-3 text-[#6B5644]" />
-            <input
-              type="text"
-              placeholder="搜索穴名/拼音/主治 (如: ZSL、足三里、合谷、腰痛)..."
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 bg-white rounded-2xl border border-[#D8C6A8] text-xs sm:text-sm focus:outline-none focus:border-[#A6281D] shadow-2xs"
-            />
-          </div>
-
-          <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-            {filteredPoints.map(p => {
-              const isSelected = selectedPoint.name === p.name;
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {classicPairs.map((p, idx) => {
+              const isPairActive = activePairName === p.name;
               return (
                 <div
-                  key={p.name}
-                  onClick={() => setSelectedPoint(p)}
-                  className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'bg-white border-[#A6281D] shadow-md ring-2 ring-[#b9382c]/20'
-                      : 'bg-white/80 border-[#D8C6A8] hover:bg-white hover:border-[#A6281D]/40'
+                  key={idx}
+                  className={`border-t pt-2.5 space-y-1.5 transition-colors ${
+                    isPairActive
+                      ? 'border-t-2 border-[#A6281D] bg-[#F4EBD9]/70 px-2.5 pb-2.5 -mx-2.5'
+                      : 'border-[#E8DBC5]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="font-serif font-bold text-base text-[#2A2016]">{p.name}</span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      {p.meridian}
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className={`text-xs font-serif ${isPairActive ? 'text-[#A6281D]' : 'text-[#2A2016]'}`}>
+                      {p.name}
+                    </strong>
+                    <div className="flex items-center gap-1">
+                      {p.points.map(ptName => {
+                        const found = findPointById(ptName);
+                        return found ? (
+                          <button
+                            key={ptName}
+                            type="button"
+                            onClick={() => {
+                              setActiveMeridian('all');
+                              setQuery('');
+                              setShowBodyMap(true);
+                              setActivePairName(p.name);
+                              selectPointAndTrack(found);
+                            }}
+                            className="px-1.5 py-0.5 border border-[#A6281D]/40 text-[10px] font-serif font-bold text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors"
+                          >
+                            {ptName}
+                          </button>
+                        ) : (
+                          <span key={ptName} className="text-[10px] text-[#6B5644]">{ptName}</span>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <p className="text-xs text-[#6B5644] mt-1 line-clamp-1">{p.location}</p>
+                  <p className="text-[11px] text-[#6B5644] leading-relaxed">{p.desc}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowBodyMap(true);
+                      setActivePairName(isPairActive ? null : p.name);
+                    }}
+                    className={`text-[11px] font-serif font-bold transition-colors ${
+                      isPairActive
+                        ? 'text-[#2C6A4F]'
+                        : 'text-[#A6281D] hover:underline'
+                    }`}
+                  >
+                    {isPairActive ? '✓ 铜人连线演示中' : '铜人连线演示 →'}
+                  </button>
                 </div>
               );
             })}
           </div>
         </div>
+      )}
 
-        {/* Right Column: Acupoint Detail (7 cols) */}
-        <div className="lg:col-span-7">
-          <div className="bg-white rounded-3xl border border-[#D8C6A8] p-6 sm:p-8 shadow-sm space-y-6">
-            
-            <div className="border-b border-[#D8C6A8] pb-4 flex items-center justify-between flex-wrap gap-3">
+      {/* Interactive Human Body Map Canvas */}
+      {showBodyMap && (
+        <div className="mb-6">
+          <HumanBodyMap 
+            selectedPoint={selectedPoint}
+            onSelectPoint={(pt) => selectPointAndTrack(pt)}
+            onOpenReference={onOpenReference}
+            activeAtlasMeridian={activeMeridian}
+            activePairName={activePairName}
+            onSelectPairName={setActivePairName}
+          />
+        </div>
+      )}
+
+      {/* Hairlined Meridian Category Bar */}
+      <div className={`${mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'} items-center gap-5 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar`}>
+        {meridians.map(m => (
+          <button
+            key={m.id}
+            onClick={() => setActiveMeridian(m.id)}
+            className={`py-2.5 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors border-b-2 -mb-[1px] ${
+              activeMeridian === m.id
+                ? 'border-[#A6281D] text-[#A6281D] font-bold'
+                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+            }`}
+          >
+            {m.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Mobile Back Bar */}
+      {mobilePane === 'detail' && (
+        <MobileBackBar
+          onBack={() => setMobilePane('list')}
+          backLabel={`返回穴位列表 (${filteredPoints.length})`}
+          currentTitle={selectedPoint.name}
+          meta={selectedPoint.meridian}
+        />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* Left Column: Hairlined Acupoints Ledger (5 cols) */}
+        <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-3`}>
+          <div className="relative">
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
+            <input
+              type="text"
+              placeholder="搜索穴名/拼音/主治 (如: ZSL、足三里、合谷、腰痛)..."
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+            />
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] font-serif text-[#8A7662] tracking-widest">
+            <span>经络穴目</span>
+            <span className="font-mono tabular-nums">共 {filteredPoints.length} 穴</span>
+          </div>
+
+          <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] lg:max-h-[580px] lg:overflow-y-auto custom-scrollbar">
+            {filteredPoints.map(p => {
+              const isSelected = selectedPoint.name === p.name;
+              return (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => selectPointAndTrack(p)}
+                  className={`w-full text-left py-3 pr-2 transition-colors block ${
+                    isSelected
+                      ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB]'
+                      : 'border-l-2 border-transparent pl-2.5 hover:bg-[#FBF6EB]/70'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className={`font-serif text-base ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+                      {p.name}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-[11px] font-serif text-[#2C6A4F]">{p.meridian}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] lg:hidden" />
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#6B5644] mt-1 line-clamp-1">{p.location}</p>
+                </button>
+              );
+            })}
+          </div>
+        </aside>
+
+        {/* Right Column: Song-Edition Acupoint Monograph (7 cols) */}
+        <div className={`${mobilePane === 'list' ? 'hidden lg:block' : 'block'} lg:col-span-7 lg:sticky lg:top-[76px]`}>
+          <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+            >
+              针灸大成要穴考 · {selectedPoint.meridian}
+            </div>
+
+            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
               <div>
-                <div className="flex items-center gap-3">
-                  <h3 className="font-serif font-bold text-2xl sm:text-3xl text-[#2A2016]">{selectedPoint.name}</h3>
-                  <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold text-xs">
-                    {selectedPoint.meridian}
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="vermilion-stamp">{selectedPoint.meridian}</span>
+                  <span className="text-xs text-[#6B5644] font-serif">
+                    属性：{selectedPoint.category || '经穴'}
                   </span>
                 </div>
-                <div className="text-xs text-[#6B5644] mt-1 font-serif">
-                  穴位属性：{selectedPoint.category || '经穴'}
-                </div>
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                  {selectedPoint.name}
+                </h3>
               </div>
 
-              <button
-                onClick={handleCopyPoint}
-                className="px-3 py-1.5 rounded-xl border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-bold text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-all shadow-2xs"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700">已复制穴位</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>复制穴位卡</span>
-                  </>
+              <div className="flex items-center gap-2">
+                {onOpenReference && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenReference({ type: 'acupoint', id: selectedPoint.name })}
+                    className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] text-xs font-serif font-medium text-[#A6281D] transition-colors whitespace-nowrap"
+                  >
+                    朱批浮笺
+                  </button>
                 )}
-              </button>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#F4EBD9] border border-[#D8C6A8] space-y-1">
-              <div className="text-xs font-bold text-[#6B5644] uppercase">精准解剖取穴定位</div>
-              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-sans">{selectedPoint.location}</p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#FBF6EB] border border-[#D8C6A8] space-y-1">
-              <div className="text-xs font-bold text-[#6B5644] uppercase">主治病症与功效</div>
-              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-sans">{selectedPoint.indications}</p>
-            </div>
-
-            <div className="p-5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1.5">
-              <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-amber-700" />
-                倪海厦针灸临证心法与下针手法
+                <BookmarkButton
+                  tab="acupuncture"
+                  itemId={selectedPoint.name}
+                  title={`${selectedPoint.name} · ${selectedPoint.meridian}`}
+                  subtitle={selectedPoint.indications}
+                  categoryLabel="针灸图鉴"
+                />
+                <button
+                  onClick={handleCopyPoint}
+                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
+                      <span className="text-[#2C6A4F]">已复制</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>复制</span>
+                    </>
+                  )}
+                </button>
               </div>
-              <p className="text-xs sm:text-sm text-amber-950 leading-relaxed font-sans">
+            </header>
+
+            <section className="space-y-4 text-xs sm:text-sm pr-0 xl:pr-5">
+              <div>
+                <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] mb-1">
+                  【精准解剖取穴定位】
+                </div>
+                <p className="text-[#2A2016] leading-relaxed">{selectedPoint.location}</p>
+              </div>
+
+              <div className="pt-4 border-t border-[#E8DBC5]">
+                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-1">
+                  【主治病症与功效】
+                </div>
+                <p className="text-[#2A2016] leading-relaxed">{selectedPoint.indications}</p>
+              </div>
+            </section>
+
+            <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>倪海厦针灸临证心法与下针手法</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
                 {selectedPoint.niNeedleMethod}
               </p>
-            </div>
+            </section>
 
-          </div>
+            {(() => {
+              const shanghan = getAcupointShanghanSynergy(selectedPoint);
+              const sixStyle = SIX_MERIDIAN_STYLE[shanghan.sixMeridian];
+              const linkedFormulas = resolveVerifiedFormulas(shanghan.formulas);
+              return (
+                <section className="border-t border-[#E8DBC5] pt-4 mr-0 xl:mr-5 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>《伤寒论》六经辨证与经方针药合参</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className={`px-1.5 py-0.5 border text-[10px] font-serif font-bold ${sixStyle.badgeClass}`}>
+                        {shanghan.sixMeridian}
+                      </span>
+                      {shanghan.secondaryTag && (
+                        <span className="px-1.5 py-0.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[10px] font-serif text-[#6B5644]">
+                          {shanghan.secondaryTag}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-[#2A2016] font-serif font-semibold">
+                    {shanghan.syndromeTitle}
+                  </p>
+                  {linkedFormulas.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-serif text-[#6B5644]">关联经方：</span>
+                      {linkedFormulas.map(f => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            if (onOpenReference) {
+                              onOpenReference({ type: 'formula', id: f.id });
+                            } else if (onNavigate) {
+                              onNavigate('matcher', f.id);
+                            }
+                          }}
+                          className="px-2 py-0.5 border border-[#A6281D]/45 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-[11px] font-serif font-bold text-[#A6281D] transition-colors inline-flex items-center gap-0.5"
+                        >
+                          <span>{f.name.replace(/\s*\(.*?\)/g, '')}</span>
+                          <ArrowUpRight className="w-3 h-3 opacity-80" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-[#2A2016] leading-relaxed font-serif">
+                    <strong className="text-[#2C6A4F]">辨证眼目：</strong>
+                    {shanghan.jingfangTip}
+                  </p>
+                  <p className="text-[#6B5644] leading-relaxed font-serif">
+                    <strong className="text-[#2A2016]">针药并用批注：</strong>
+                    {shanghan.synergyNote}
+                  </p>
+                </section>
+              );
+            })()}
+
+            {(() => {
+              const safety = getAcupointSafetyGuide(selectedPoint);
+              return (
+                <section className="border-t border-[#E8DBC5] pt-4 mr-0 xl:mr-5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                      <ShieldAlert className="w-3.5 h-3.5" />
+                      <span>针灸操作禁忌 · {safety.cautionTitle}</span>
+                    </span>
+                    <span className="font-serif text-[11px] text-[#6B5644]">
+                      安全等级：{safety.riskLevel}
+                    </span>
+                  </div>
+                  <p className="text-[#2A2016] leading-relaxed font-serif">
+                    {safety.contraindications}
+                  </p>
+                  <p className="text-[#6B5644] leading-relaxed font-serif">
+                    <strong className="text-[#2A2016]">进针规范：</strong>
+                    {safety.needleDepthRule}
+                  </p>
+                </section>
+              );
+            })()}
+
+            {onNavigate && (
+              <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate('cases', `q:${selectedPoint.name.replace(/穴$/, '')}`, {
+                      tab: 'cases',
+                      itemId: `q:${selectedPoint.name.replace(/穴$/, '')}`,
+                      title: `医案检索 · ${selectedPoint.name}`,
+                      subtitle: `检索 1,257 例医案中使用「${selectedPoint.name}」针灸配穴的记录`,
+                      categoryLabel: '临证医案',
+                    })
+                  }
+                  className="inline-flex items-center gap-1 text-[#A6281D] font-bold hover:underline"
+                >
+                  <span>查阅含本穴针灸医案</span>
+                  <ArrowRight className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate('reader', 'zhenjiu', {
+                      tab: 'reader',
+                      itemId: 'zhenjiu',
+                      title: '人纪·针灸大成',
+                      subtitle: `对照精读「${selectedPoint.name}」原著针灸心法`,
+                      categoryLabel: '典籍经阁',
+                    })
+                  }
+                  className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <span>精读《针灸大成》</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('meridian_clock')}
+                  className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                >
+                  <Clock className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <span>对照子午流注开穴</span>
+                </button>
+              </footer>
+            )}
+          </article>
         </div>
 
       </div>

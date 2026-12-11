@@ -1,7 +1,14 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { formulasData, Formula } from '../data/formulas';
+import { hantangData } from '../data/hantangFormulas';
+import { loadAllMergedCases, MergedCase } from '../data/cases';
 import { PageHeader } from './PageHeader';
+import { MobileBackBar } from './MobileBackBar';
+import { BookmarkButton } from './BookmarkButton';
+import { ReferenceTarget } from './ReferenceDrawer';
+import { ClassicRecitationBar } from './ClassicRecitationBar';
 import { matchPinyinQuery } from '../utils/pinyin';
+import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
 import { 
   FlaskConical, 
   Search, 
@@ -9,6 +16,7 @@ import {
   Check, 
   AlertTriangle, 
   ChevronRight, 
+  ChevronDown,
   BookOpen,
   Filter,
   Layers,
@@ -18,7 +26,10 @@ import {
   Stethoscope,
   Activity,
   CheckCircle2,
-  X
+  X,
+  Scale,
+  Columns2,
+  ArrowLeftRight
 } from 'lucide-react';
 
 // 口语化现代症状映射字典
@@ -82,14 +93,167 @@ const differentialPairs = [
   }
 ];
 
-export const FormulaMatcher: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'match' | 'tree' | 'differential'>('match');
+const INLINE_CN_NUM: Record<string, number> = {
+  半: 0.5, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十二: 12, 十四: 14, 十六: 16,
+};
+
+function convertInlineDosage(dosageText: string, liangGrams: number, scale: number): string | null {
+  const halfMatch = dosageText.match(/([一二三四五六七八九十])两半/);
+  if (halfMatch) {
+    const v = (INLINE_CN_NUM[halfMatch[1]] || 1) + 0.5;
+    return `${Math.round(v * liangGrams * scale * 10) / 10}g`;
+  }
+  const liangMatch = dosageText.match(/(十二|十四|十六|[半一二三四五六七八九十])两/);
+  if (liangMatch) {
+    const v = INLINE_CN_NUM[liangMatch[1]] ?? 1;
+    return `${Math.round(v * liangGrams * scale * 10) / 10}g`;
+  }
+  if (dosageText.includes('半斤')) return `${Math.round(8 * liangGrams * scale * 10) / 10}g`;
+  if (dosageText.includes('一斤')) return `${Math.round(16 * liangGrams * scale * 10) / 10}g`;
+  const gMatch = dosageText.match(/(\d+(?:\.\d+)?)(?:\s*[~～-]\s*(\d+(?:\.\d+)?))?\s*g/i);
+  if (gMatch) {
+    const low = parseFloat(gMatch[1]);
+    const high = gMatch[2] ? parseFloat(gMatch[2]) : null;
+    return high ? `${Math.round(low * scale)}~${Math.round(high * scale)}g` : `${Math.round(low * scale * 10) / 10}g`;
+  }
+  return null;
+}
+
+function normalizeHerbBase(herb: string): string {
+  const cleaned = herb
+    .replace(/[（(].*?[）)]/g, '')
+    .replace(/\s+/g, '')
+    .trim();
+  const stripped = cleaned.replace(/^(?:生|炙|炮|炒|制|法|清|酒|醋|盐|蜜|焦|姜|熟|干|淡|川|怀|北|南|东|西|广|杭|京)/, '');
+  if (stripped === '芍' || cleaned.includes('白芍') || cleaned.includes('芍药')) return '芍药';
+  if (cleaned.includes('甘草')) return '甘草';
+  if (cleaned.includes('附子')) return '附子';
+  if (cleaned.includes('大黄')) return '大黄';
+  if (cleaned.includes('半夏')) return '半夏';
+  if (cleaned.includes('石膏')) return '石膏';
+  if (cleaned.includes('白术') || cleaned.includes('苍术')) return cleaned.includes('苍术') ? '苍术' : '白术';
+  if (cleaned.includes('生姜')) return '生姜';
+  if (cleaned.includes('干姜')) return '干姜';
+  return stripped.length >= 2 ? stripped : cleaned;
+}
+
+const CLASSIC_COMPARE_PAIRS: Array<{ label: string; idA: string; idB: string; note: string }> = [
+  { label: '桂枝汤 vs 麻黄汤', idA: 'f-guizhi', idB: 'f-mahuang', note: '太阳表虚有汗 vs 表实无汗' },
+  { label: '大青龙 vs 小青龙', idA: 'f-daqinglong', idB: 'f-xiaoqinglong', note: '表寒里热烦躁 vs 外寒内饮白痰' },
+  { label: '小柴胡 vs 大柴胡', idA: 'f-xiaochaihu', idB: 'f-dachaihu', note: '少阳枢机和解 vs 少阳阳明合病' },
+  { label: '大承气 vs 小承气', idA: 'f-dachengqi', idB: 'f-xiaochengqi', note: '痞满燥实坚 vs 痞满实无坚燥' },
+  { label: '理中汤 vs 四逆汤', idA: 'f-lizhong', idB: 'f-sinian', note: '太阴中焦脾寒 vs 少阴命门真阳衰' },
+  { label: '真武汤 vs 五苓散', idA: 'f-zhenwu', idB: 'f-wuling', note: '少阴阳虚水泛 vs 太阳膀胱蓄水' },
+];
+
+interface FormulaMatcherProps {
+  initialItemId?: string;
+  onNavigate?: (tab: TabId, itemId?: string, meta?: Omit<RecentStudyItem, 'timestamp'>) => void;
+  onOpenReference?: (target: ReferenceTarget) => void;
+}
+
+export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
+  initialItemId,
+  onNavigate,
+  onOpenReference,
+}) => {
+  const [activeTab, setActiveTab] = useState<'match' | 'tree' | 'differential' | 'compare'>('match');
+  const [liangStandard, setLiangStandard] = useState<3 | 15>(3);
+  const [dosageScale, setDosageScale] = useState<number>(1);
+  const [compareIdA, setCompareIdA] = useState<string>('f-guizhi');
+  const [compareIdB, setCompareIdB] = useState<string>('f-mahuang');
 
   // Search & Match Mode
   const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
-  const [selectedFormula, setSelectedFormula] = useState<Formula>(formulasData[0]);
+  const [selectedFormula, setSelectedFormula] = useState<Formula>(() => {
+    if (initialItemId) {
+      const found = formulasData.find(f => f.id === initialItemId || f.name === initialItemId);
+      if (found) return found;
+    }
+    return formulasData[0];
+  });
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchFilter, setSearchFilter] = useState('');
+  const [showSymptomPicker, setShowSymptomPicker] = useState(false);
+  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
+    initialItemId ? 'detail' : 'list'
+  );
+
+  useEffect(() => {
+    if (!initialItemId) return;
+    const found = formulasData.find(f => f.id === initialItemId || f.name === initialItemId);
+    if (found) {
+      setActiveTab('match');
+      setSelectedSymptoms([]);
+      setActiveCategory('all');
+      setSearchFilter('');
+      setSelectedFormula(found);
+      setMobilePane('detail');
+    }
+  }, [initialItemId]);
+
+  const selectFormulaAndTrack = (formula: Formula) => {
+    setSelectedFormula(formula);
+    setActiveTab('match');
+    setMobilePane('detail');
+    recordRecentStudyItem({
+      tab: 'matcher',
+      itemId: formula.id,
+      title: formula.name,
+      subtitle: formula.indications,
+      categoryLabel: '经方辨证',
+    });
+  };
+
+  const jumpToFormulaByName = (formulaName: string) => {
+    const clean = formulaName.replace(/[《》\s]/g, '');
+    const found = formulasData.find(
+      f => f.name === clean || f.name.includes(clean) || clean.includes(f.name)
+    );
+    if (found) {
+      setSelectedSymptoms([]);
+      setActiveCategory('all');
+      setSearchFilter('');
+      selectFormulaAndTrack(found);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const relatedHanTang = useMemo(() => {
+    if (!selectedFormula) return [];
+    const baseName = selectedFormula.name.replace(/汤|散|丸|饮$/, '');
+    return hantangData
+      .filter(
+        h =>
+          h.prototype.includes(selectedFormula.name) ||
+          (baseName.length >= 2 && h.prototype.includes(baseName))
+      )
+      .slice(0, 4);
+  }, [selectedFormula]);
+
+  const [matchingCases, setMatchingCases] = useState<MergedCase[]>([]);
+  const [casesLoading, setCasesLoading] = useState(false);
+
+  useEffect(() => {
+    if (!selectedFormula) return;
+    let cancelled = false;
+    setCasesLoading(true);
+    loadAllMergedCases()
+      .then(allCases => {
+        if (cancelled) return;
+        const name = selectedFormula.name;
+        const found = allCases
+          .filter(c => (c.formula || '').includes(name) || (c.insights || '').includes(name))
+          .slice(0, 3);
+        setMatchingCases(found);
+      })
+      .finally(() => {
+        if (!cancelled) setCasesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedFormula]);
 
   // 6-Meridian Decision Tree Wizard State
   const [step1Biao, setStep1Biao] = useState<string>(''); // 表证选择
@@ -295,265 +459,630 @@ export const FormulaMatcher: React.FC = () => {
     );
   }, [diffFilter]);
 
+  const compareFormulaA = useMemo(
+    () => formulasData.find(f => f.id === compareIdA) || formulasData[0],
+    [compareIdA]
+  );
+  const compareFormulaB = useMemo(
+    () => formulasData.find(f => f.id === compareIdB) || formulasData[1] || formulasData[0],
+    [compareIdB]
+  );
+
+  const herbComparison = useMemo(() => {
+    const mapA = new Map<string, { herb: string; dosage: string }>();
+    const mapB = new Map<string, { herb: string; dosage: string }>();
+    compareFormulaA.ingredients.forEach(ing => {
+      const key = normalizeHerbBase(ing.herb);
+      if (!mapA.has(key)) mapA.set(key, ing);
+    });
+    compareFormulaB.ingredients.forEach(ing => {
+      const key = normalizeHerbBase(ing.herb);
+      if (!mapB.has(key)) mapB.set(key, ing);
+    });
+
+    const shared: Array<{
+      base: string;
+      ingA: { herb: string; dosage: string };
+      ingB: { herb: string; dosage: string };
+    }> = [];
+    const onlyA: Array<{ herb: string; dosage: string }> = [];
+    const onlyB: Array<{ herb: string; dosage: string }> = [];
+
+    mapA.forEach((ingA, key) => {
+      const ingB = mapB.get(key);
+      if (ingB) {
+        shared.push({ base: key, ingA, ingB });
+      } else {
+        onlyA.push(ingA);
+      }
+    });
+    mapB.forEach((ingB, key) => {
+      if (!mapA.has(key)) {
+        onlyB.push(ingB);
+      }
+    });
+
+    return { shared, onlyA, onlyB };
+  }, [compareFormulaA, compareFormulaB]);
+
+  const openCompareByNames = (nameA: string, nameB?: string) => {
+    const findByNameOrId = (q: string) => {
+      const clean = q.replace(/[《》\s]/g, '');
+      return formulasData.find(
+        f => f.id === clean || f.name === clean || f.name.includes(clean) || clean.includes(f.name)
+      );
+    };
+    const fA = findByNameOrId(nameA);
+    const fB = nameB ? findByNameOrId(nameB) : undefined;
+    if (fA) {
+      setCompareIdA(fA.id);
+      if (fB && fB.id !== fA.id) {
+        setCompareIdB(fB.id);
+      } else if (compareIdB === fA.id) {
+        const fallback = formulasData.find(f => f.id !== fA.id);
+        if (fallback) setCompareIdB(fallback.id);
+      }
+      setActiveTab('compare');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       
       {/* Unified Page Header */}
       <PageHeader
         icon={FlaskConical}
-        badgeText="经方推导引擎"
-        badgeSubtext="口语症状召回 · 八大六经公式决策树 · 26对类证鉴别"
-        title="倪海厦经方智能辨证与推导决策系统"
-        description="支持现代口语化症状大白话智能反查、张仲景六经八纲合病并病IF-THEN决策树向导，以及26对相似经方类证鉴别即时过滤。"
+        badgeText="经方推导"
+        badgeSubtext="口语反查 · 六经决策树 · 类证鉴别 · 双方案头对比"
+        title="经方智能辨证与推导系统"
+        description="支持口语症状反查、张仲景六经八纲合病决策树、经典相似经方类证鉴别，以及任意两首经方药味加减与病机并排对比。"
       />
 
-      {/* Mode Tabs */}
-      <div className="flex items-center gap-2 mb-6 bg-[#FAF7F2] p-2 rounded-2xl border border-[#E5DCD0] overflow-x-auto">
-        <button
-          onClick={() => setActiveTab('match')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'match'
-              ? 'bg-[#b9382c] text-white shadow-xs'
-              : 'text-[#5A4F46] hover:bg-white/80'
-          }`}
-        >
-          <Search className="w-4 h-4" />
-          症状点选 & 口语大白话智能反查
-        </button>
-        <button
-          onClick={() => setActiveTab('tree')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'tree'
-              ? 'bg-[#b9382c] text-white shadow-xs'
-              : 'text-[#5A4F46] hover:bg-white/80'
-          }`}
-        >
-          <GitBranch className="w-4 h-4" />
-          六经辨证 IF-THEN 决策树向导
-        </button>
-        <button
-          onClick={() => setActiveTab('differential')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 whitespace-nowrap ${
-            activeTab === 'differential'
-              ? 'bg-[#b9382c] text-white shadow-xs'
-              : 'text-[#5A4F46] hover:bg-white/80'
-          }`}
-        >
-          <Sparkles className="w-4 h-4" />
-          26 对经典类证鉴别对比速查
-        </button>
+      {/* Hairlined Editorial Mode Tabs */}
+      <div className="flex items-center gap-6 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar">
+        {[
+          { id: 'match', label: '症状与口语反查', icon: Search },
+          { id: 'compare', label: '双方案头并排对比', icon: Columns2 },
+          { id: 'tree', label: '六经辨证决策树', icon: GitBranch },
+          { id: 'differential', label: '类证鉴别速查', icon: Sparkles },
+        ].map(tab => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as 'match' | 'tree' | 'differential' | 'compare')}
+              className={`py-2.5 text-xs sm:text-sm font-serif transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] ${
+                active
+                  ? 'border-[#A6281D] text-[#A6281D] font-bold'
+                  : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab 1: Symptom Match & Colloquial Search */}
       {activeTab === 'match' && (
         <div className="space-y-6">
-          {/* Top Search & Filter Bar */}
-          <div className="bg-white p-5 rounded-3xl border border-[#E5DCD0] shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="relative flex-1 min-w-[260px]">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-[#7A6E65]" />
+          {/* Open Hairlined Search & Meridian Filter Strip */}
+          <div className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} pb-4 border-b border-[#D8C6A8] space-y-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[240px]">
+                <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
                 <input
                   type="text"
-                  placeholder="输入现代口语症状、方名、拼音首字母 (如: 怕风、怕冷、拉肚子、GZT、DCQ)..."
+                  placeholder="输入症状、方名或拼音首字母 (如: 怕风、拉肚子、GZT、DCQ)..."
                   value={searchFilter}
                   onChange={e => setSearchFilter(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2.5 bg-[#FAF8F5] rounded-xl border border-[#D5C7B3] text-xs sm:text-sm focus:outline-none focus:border-[#b9382c]"
+                  className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
                 />
               </div>
 
-              {/* Category selector */}
-              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                {[
-                  { id: 'all', label: '全部六经' },
-                  { id: '太阳篇', label: '太阳篇' },
-                  { id: '阳明篇', label: '阳明篇' },
-                  { id: '少阳篇', label: '少阳篇' },
-                  { id: '太阴篇', label: '太阴篇' },
-                  { id: '少阴篇', label: '少阴篇' },
-                  { id: '厥阴篇', label: '厥阴篇' },
-                  { id: '水气病', label: '水气病' },
-                  { id: '杂病与妇科', label: '杂病妇科' },
-                ].map(cat => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setActiveCategory(cat.id)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
-                      activeCategory === cat.id
-                        ? 'bg-[#b9382c] text-white font-bold shadow-xs'
-                        : 'bg-white text-[#5A4F46] border border-[#E5DCD0] hover:border-[#b9382c]'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowSymptomPicker(prev => !prev)}
+                className={`px-3.5 py-2 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                  showSymptomPicker || selectedSymptoms.length > 0
+                    ? 'border-[#A6281D] bg-[#A6281D]/[0.06] text-[#A6281D]'
+                    : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D]'
+                }`}
+              >
+                <Filter className="w-3.5 h-3.5" />
+                <span>症状标签点选</span>
+                {selectedSymptoms.length > 0 && (
+                  <span className="font-mono tabular-nums">({selectedSymptoms.length})</span>
+                )}
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showSymptomPicker ? 'rotate-180' : ''}`} />
+              </button>
             </div>
 
-            {/* Quick Symptom Chips Picker */}
-            <div className="space-y-2 pt-2 border-t border-[#E5DCD0]">
-              <div className="text-xs font-bold text-[#7A6E65] flex items-center justify-between">
-                <span>临床常见症状标签点选（支持多选反查）：</span>
-                {selectedSymptoms.length > 0 && (
-                  <button
-                    onClick={() => setSelectedSymptoms([])}
-                    className="text-[#b9382c] hover:underline"
-                  >
-                    清空已选 ({selectedSymptoms.length})
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-5 gap-3 pt-1">
-                {symptomCategories.map(cat => (
-                  <div key={cat.id} className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0]/70 space-y-1.5">
-                    <div className="text-[11px] font-bold text-[#b9382c]">{cat.name}</div>
-                    <div className="flex flex-wrap gap-1">
-                      {cat.items.map(s => {
-                        const isChecked = selectedSymptoms.includes(s);
-                        return (
-                          <button
-                            key={s}
-                            onClick={() => toggleSymptom(s)}
-                            className={`px-2 py-0.5 rounded-lg text-[11px] transition-all ${
-                              isChecked
-                                ? 'bg-[#b9382c] text-white font-bold'
-                                : 'bg-white text-[#5A4F46] border border-[#E5DCD0] hover:border-[#b9382c]'
-                            }`}
-                          >
-                            {s}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            {/* Hairlined Meridian Selector */}
+            <div className="flex items-center gap-4 overflow-x-auto no-scrollbar pt-1">
+              {[
+                { id: 'all', label: '全部六经' },
+                { id: '太阳篇', label: '太阳篇' },
+                { id: '阳明篇', label: '阳明篇' },
+                { id: '少阳篇', label: '少阳篇' },
+                { id: '太阴篇', label: '太阴篇' },
+                { id: '少阴篇', label: '少阴篇' },
+                { id: '厥阴篇', label: '厥阴篇' },
+                { id: '水气病', label: '水气病' },
+                { id: '杂病与妇科', label: '杂病妇科' },
+              ].map(cat => (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`pb-1 text-xs font-serif whitespace-nowrap transition-colors border-b ${
+                    activeCategory === cat.id
+                      ? 'border-[#A6281D] text-[#A6281D] font-bold'
+                      : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
             </div>
+
+            {/* Selected Symptoms Inline Strip when picker collapsed */}
+            {!showSymptomPicker && selectedSymptoms.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E8DBC5]">
+                <span className="text-[11px] text-[#6B5644] font-serif">已选症状：</span>
+                {selectedSymptoms.map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => toggleSymptom(s)}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#A6281D] text-[#FBF6EB] text-[11px] font-medium"
+                  >
+                    {s}
+                    <X className="w-3 h-3" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSelectedSymptoms([])}
+                  className="text-[11px] text-[#A6281D] hover:underline ml-1"
+                >
+                  清空
+                </button>
+              </div>
+            )}
+
+            {/* Collapsible Symptom Chips Picker */}
+            {showSymptomPicker && (
+              <div className="space-y-3 pt-3 border-t border-[#E8DBC5]">
+                <div className="text-xs font-serif font-bold text-[#6B5644] flex items-center justify-between">
+                  <span>临床常见症状多选反查</span>
+                  {selectedSymptoms.length > 0 && (
+                    <button
+                      onClick={() => setSelectedSymptoms([])}
+                      className="text-[#A6281D] hover:underline"
+                    >
+                      清空已选 ({selectedSymptoms.length})
+                    </button>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                  {symptomCategories.map(cat => (
+                    <div key={cat.id} className="border-t border-[#D8C6A8] pt-2 space-y-2">
+                      <div className="text-[11px] font-bold text-[#A6281D] font-serif">{cat.name}</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {cat.items.map(s => {
+                          const isChecked = selectedSymptoms.includes(s);
+                          return (
+                            <button
+                              key={s}
+                              onClick={() => toggleSymptom(s)}
+                              className={`px-2 py-0.5 text-[11px] transition-colors border ${
+                                isChecked
+                                  ? 'bg-[#A6281D] border-[#A6281D] text-[#FBF6EB] font-bold'
+                                  : 'bg-[#FBF6EB] text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D]'
+                              }`}
+                            >
+                              {s}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Formulas Output & Details */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Mobile Back Bar when inspecting detail */}
+          {mobilePane === 'detail' && selectedFormula && (
+            <MobileBackBar
+              onBack={() => setMobilePane('list')}
+              backLabel={`返回经方目录 (${displayedFormulas.length})`}
+              currentTitle={selectedFormula.name}
+              meta={`${selectedFormula.meridian} · ${selectedFormula.category}`}
+            />
+          )}
+
+          {/* Formulas Apothecary Ledger & Song-Edition Prescription Sheet */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
-            {/* Left Column: Formual List (5 cols) */}
-            <div className="lg:col-span-5 space-y-3 max-h-[640px] overflow-y-auto pr-1">
+            {/* Left Column: Hairlined Apothecary Ledger (5 cols) */}
+            <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6`}>
+              <div className="flex items-center justify-between pb-2 text-[11px] font-serif text-[#6B5644] tracking-widest">
+                <span>经方方目索引</span>
+                <span className="font-mono tabular-nums">共 {displayedFormulas.length} 方</span>
+              </div>
+
               {displayedFormulas.length === 0 ? (
-                <div className="p-8 text-center bg-white rounded-2xl border border-[#E5DCD0] text-sm text-[#7A6E65]">
+                <div className="py-10 text-center border-y border-[#D8C6A8] text-sm font-serif text-[#6B5644]">
                   未找到完全匹配的经方，请尝试减少或更换症状关键词。
                 </div>
               ) : (
-                displayedFormulas.map(item => {
-                  const isSelected = selectedFormula.id === item.formula.id;
-                  return (
-                    <div
-                      key={item.formula.id}
-                      onClick={() => setSelectedFormula(item.formula)}
-                      className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                        isSelected
-                          ? 'bg-white border-[#b9382c] shadow-md ring-2 ring-[#b9382c]/20'
-                          : 'bg-white/80 border-[#E5DCD0] hover:bg-white hover:border-[#b9382c]/40'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-rose-50 text-[#b9382c] border border-rose-200">
-                          {item.formula.meridian}
-                        </span>
-                        {item.matchPercent > 0 && (
-                          <span className="text-xs font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full">
-                            契合度 {item.matchPercent}%
-                          </span>
-                        )}
-                      </div>
-
-                      <h4 className="font-serif font-bold text-base text-[#2A2421] mt-1.5 flex items-center justify-between">
-                        {item.formula.name}
-                        <span className="text-xs font-sans font-normal text-[#7A6E65]">
-                          {item.formula.category}
-                        </span>
-                      </h4>
-
-                      <p className="text-xs text-[#5A4F46] mt-1 line-clamp-2">
-                        {item.formula.indications}
-                      </p>
-
-                      {item.matched.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {item.matched.map((m, idx) => (
-                            <span key={idx} className="px-1.5 py-0.2 bg-rose-100/80 text-rose-900 text-[10px] rounded font-bold">
-                              ✓ {m}
+                <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] lg:max-h-[680px] lg:overflow-y-auto custom-scrollbar">
+                  {displayedFormulas.map(item => {
+                    const isSelected = selectedFormula.id === item.formula.id;
+                    return (
+                      <button
+                        key={item.formula.id}
+                        type="button"
+                        onClick={() => selectFormulaAndTrack(item.formula)}
+                        className={`w-full text-left py-3 pr-2 transition-colors block ${
+                          isSelected
+                            ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB]'
+                            : 'border-l-2 border-transparent pl-2.5 hover:bg-[#FBF6EB]/70'
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div className="flex items-baseline gap-2 min-w-0">
+                            <h4 className={`font-serif text-base truncate ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+                              {item.formula.name}
+                            </h4>
+                            <span className="text-[11px] font-serif text-[#8A7662] shrink-0">
+                              {item.formula.meridian}
                             </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {item.matchPercent > 0 ? (
+                              <span className="text-[11px] font-mono tabular-nums font-bold text-[#2C6A4F]">
+                                契合 {item.matchPercent}%
+                              </span>
+                            ) : (
+                              <span className="text-[11px] text-[#8A7662] truncate max-w-[90px]">
+                                {item.formula.category}
+                              </span>
+                            )}
+                            <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] lg:hidden" />
+                          </div>
+                        </div>
+
+                        <p className="text-xs text-[#6B5644] mt-1 line-clamp-2 leading-relaxed">
+                          {item.formula.indications}
+                        </p>
+
+                        {item.matched.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {item.matched.map((m, idx) => (
+                              <span key={idx} className="text-[10px] font-medium text-[#A6281D]">
+                                ✓ {m}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </aside>
+
+            {/* Right Column: Song-Edition Clinical Prescription Sheet (7 cols) */}
+            <div className={`${mobilePane === 'list' ? 'hidden lg:block' : 'block'} lg:col-span-7 lg:sticky lg:top-[76px]`}>
+              {selectedFormula && (
+                <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
+                  {/* Subtle right-edge vertical stamp */}
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+                  >
+                    汉唐经方处方笺 · {selectedFormula.meridian}
+                  </div>
+
+                  {/* Prescription Masthead */}
+                  <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
+                    <div>
+                      <div className="flex items-center gap-2.5 flex-wrap">
+                        <span className="vermilion-stamp">{selectedFormula.meridian}</span>
+                        <span className="text-xs text-[#6B5644] font-serif">
+                          {selectedFormula.category} · 仲景原方
+                        </span>
+                      </div>
+                      <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                        {selectedFormula.name}
+                      </h3>
+                    </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        onClick={() => openCompareByNames(selectedFormula.id)}
+                        className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] hover:text-[#A6281D] text-xs font-serif font-medium text-[#6B5644] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        <Columns2 className="w-3.5 h-3.5 text-[#A6281D]" />
+                        <span>双方案头对比</span>
+                      </button>
+                      {onOpenReference && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenReference({ type: 'formula', id: selectedFormula.id })}
+                          className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] text-xs font-serif font-medium text-[#A6281D] transition-colors whitespace-nowrap"
+                        >
+                          朱批浮笺
+                        </button>
+                      )}
+                      <BookmarkButton
+                        tab="matcher"
+                        itemId={selectedFormula.id}
+                        title={selectedFormula.name}
+                        subtitle={selectedFormula.indications}
+                        categoryLabel="经方辨证"
+                      />
+                    </div>
+                  </header>
+
+                  {/* Classical Formula Recitation Control */}
+                  <div className="pr-0 xl:pr-5">
+                    <ClassicRecitationBar
+                      variant="reader"
+                      track={{
+                        id: `formula-${selectedFormula.id}`,
+                        title: selectedFormula.name,
+                        source: `${selectedFormula.meridian} · 仲景经方`,
+                        speakerLabel: '经方条文宣读',
+                        text: `${selectedFormula.name}，归属${selectedFormula.meridian}。主治证候：${selectedFormula.indications}。倪师临证心法：${selectedFormula.niInsights}`,
+                        keyPoints: [selectedFormula.indications],
+                      }}
+                    />
+                  </div>
+
+                  {/* Precision Tabular Herb & Han-to-Gram Conversion Ledger */}
+                  <section className="space-y-3 pr-0 xl:pr-5">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] flex items-center gap-1.5">
+                        <Scale className="w-3.5 h-3.5" />
+                        <span>方药组成与实时汉制克数换算</span>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap text-[11px]">
+                        <div className="inline-flex border border-[#D8C6A8]">
+                          <button
+                            type="button"
+                            onClick={() => setLiangStandard(3)}
+                            className={`px-2 py-0.5 transition-colors ${
+                              liangStandard === 3 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                            }`}
+                          >
+                            1两=3g
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setLiangStandard(15)}
+                            className={`px-2 py-0.5 transition-colors ${
+                              liangStandard === 15 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                            }`}
+                          >
+                            1两=15g
+                          </button>
+                        </div>
+                        <div className="inline-flex items-center gap-1">
+                          {[0.5, 1, 1.5, 2].map(m => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => setDosageScale(m)}
+                              className={`px-1.5 py-0.5 border font-mono tabular-nums transition-colors ${
+                                dosageScale === m
+                                  ? 'border-[#A6281D] text-[#A6281D] font-bold'
+                                  : 'border-[#D8C6A8] text-[#6B5644] hover:border-[#A6281D]'
+                              }`}
+                            >
+                              {m}×
+                            </button>
                           ))}
                         </div>
-                      )}
+                      </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
 
-            {/* Right Column: Formula Detail (7 cols) */}
-            <div className="lg:col-span-7">
-              {selectedFormula && (
-                <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 shadow-sm space-y-6">
-                  {/* Header */}
-                  <div className="border-b border-[#E5DCD0] pb-4">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#b9382c] text-white font-bold">
-                        {selectedFormula.meridian} · {selectedFormula.category}
-                      </span>
-                      <span className="text-xs text-[#7A6E65] font-serif">
-                        张仲景经方原案
-                      </span>
+                    <div className="border-y border-[#D8C6A8] overflow-x-auto">
+                      <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                        <thead>
+                          <tr className="border-b border-[#D8C6A8] text-[11px] font-serif text-[#8A7662]">
+                            <th className="py-2 font-medium">药味</th>
+                            <th className="py-2 font-medium">仲景原量</th>
+                            <th className="py-2 font-medium text-right">现代折算克数</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E8DBC5]">
+                          {selectedFormula.ingredients.map((ing, idx) => {
+                            const est = convertInlineDosage(ing.dosage, liangStandard, dosageScale);
+                            return (
+                              <tr key={idx}>
+                                <td className="py-2 font-serif font-bold text-[#2A2016]">{ing.herb}</td>
+                                <td className="py-2 text-[#6B5644] font-mono tabular-nums">{ing.dosage}</td>
+                                <td className="py-2 text-right font-mono tabular-nums font-bold text-[#A6281D]">
+                                  {est ? `≈ ${est}` : '按原法'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
-                    <h3 className="font-serif font-bold text-2xl text-[#2A2421] mt-2">
-                      {selectedFormula.name}
-                    </h3>
-                  </div>
+                  </section>
 
-                  {/* Herbs & Dosage */}
-                  <div>
-                    <div className="text-xs font-bold text-[#7A6E65] uppercase mb-2">经方组成与实战剂量</div>
-                    <div className="flex flex-wrap gap-2 p-3 bg-[#FAF7F2] rounded-2xl border border-[#E5DCD0]">
-                      {selectedFormula.ingredients.map((ing, idx) => (
-                        <span key={idx} className="px-3 py-1 rounded-xl bg-white border border-[#D5C7B3] text-xs font-medium text-[#2A2421]">
-                          {ing.herb} <strong className="text-[#b9382c] font-sans">{ing.dosage}</strong>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Indications & Pulse */}
-                  <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0] space-y-2 text-xs sm:text-sm">
+                  {/* Indications & Pulse (Clean Editorial Sections) */}
+                  <section className="space-y-3 text-xs sm:text-sm pr-0 xl:pr-5">
                     <div>
-                      <strong className="text-[#2A2421]">【主要主治条文】</strong>
-                      <p className="text-[#5A4F46] mt-0.5 leading-relaxed">{selectedFormula.indications}</p>
+                      <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">
+                        【主要主治条文】
+                      </div>
+                      <p className="text-[#2A2016] leading-relaxed">{selectedFormula.indications}</p>
                     </div>
-                    <div>
-                      <strong className="text-[#2A2421]">【脉象特征指针】</strong>
-                      <span className="text-[#5A4F46] ml-1">{selectedFormula.pulse}</span>
+                    <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-baseline gap-2">
+                      <span className="text-xs font-serif font-bold text-[#6B5644] shrink-0">【脉象指针】</span>
+                      <span className="text-[#2A2016] font-serif">{selectedFormula.pulse}</span>
                     </div>
-                  </div>
+                  </section>
 
-                  {/* Ni Haisha Insights */}
-                  <div className="p-5 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1.5">
-                    <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                      <Stethoscope className="w-4 h-4 text-amber-700" />
-                      倪海厦经方临证辨析与深意
+                  {/* Ni Haisha Insights as Vermilion Marginalia */}
+                  <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+                    <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                      <Stethoscope className="w-3.5 h-3.5" />
+                      <span>倪海厦经方临证辨析与深意</span>
                     </div>
-                    <p className="text-xs sm:text-sm text-amber-950 leading-relaxed font-sans">
+                    <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
                       {selectedFormula.niInsights}
                     </p>
-                  </div>
+                  </section>
 
                   {/* Contraindications */}
                   {selectedFormula.contraindications && (
-                    <div className="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200 text-xs text-rose-950 flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <section className="border-l-2 border-[#A6281D] pl-3.5 py-1 text-xs text-[#6B5644] flex items-start gap-2 pr-0 xl:pr-5">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#A6281D] shrink-0 mt-0.5" />
                       <div>
-                        <strong>禁忌注意：</strong>{selectedFormula.contraindications}
+                        <strong className="text-[#A6281D] font-serif">禁忌注意：</strong>
+                        {selectedFormula.contraindications}
                       </div>
-                    </div>
+                    </section>
                   )}
 
-                </div>
+                  {/* Embedded Live Florida Clinic Cases matching this formula */}
+                  <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5 pr-0 xl:pr-5">
+                    <div className="flex items-center justify-between text-xs font-serif">
+                      <span className="font-bold text-[#6B5644] tracking-wider">
+                        【佛州汉唐同方实战医案】
+                      </span>
+                      {onNavigate && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onNavigate('cases', `q:${selectedFormula.name}`, {
+                              tab: 'cases',
+                              itemId: `q:${selectedFormula.name}`,
+                              title: `医案检索 · ${selectedFormula.name}`,
+                              subtitle: `检索 1,257 例实战医案中包含「${selectedFormula.name}」的病案`,
+                              categoryLabel: '临证医案',
+                            })
+                          }
+                          className="text-[#A6281D] hover:underline inline-flex items-center gap-1"
+                        >
+                          <span>检索全部相关医案</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+                      )}
+                    </div>
+
+                    {casesLoading ? (
+                      <div className="text-xs text-[#8A7662] py-2">正在检索汉唐医案库...</div>
+                    ) : matchingCases.length === 0 ? (
+                      <div className="text-xs text-[#8A7662] py-1">
+                        医案库中暂无直接以「{selectedFormula.name}」命名的独立条文，可点击右上角检索更多加减化裁案。
+                      </div>
+                    ) : (
+                      <div className="border-y border-[#E8DBC5] divide-y divide-[#E8DBC5]">
+                        {matchingCases.map(c => (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() =>
+                              onNavigate &&
+                              onNavigate('cases', String(c.id), {
+                                tab: 'cases',
+                                itemId: String(c.id),
+                                title: `医案 #${c.id} · ${c.diagnosis || '临床辨证施治'}`,
+                                subtitle: c.formula || c.pathology || '',
+                                categoryLabel: '临证医案',
+                              })
+                            }
+                            className="w-full text-left py-2.5 hover:text-[#A6281D] transition-colors flex items-baseline justify-between gap-3 group"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-mono text-[11px] text-[#A6281D] mr-2">#{c.id}</span>
+                              <span className="font-serif text-xs sm:text-sm font-medium text-[#2A2016] group-hover:text-[#A6281D]">
+                                {c.diagnosis || '临床辨证施治案'}
+                              </span>
+                              {c.outcome && (
+                                <p className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                                  转归：{c.outcome}
+                                </p>
+                              )}
+                            </div>
+                            <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D] shrink-0" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Cross-Module Archival Links */}
+                  {onNavigate && (
+                    <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const targetBook =
+                            selectedFormula.meridian.includes('杂病') || selectedFormula.meridian.includes('水气')
+                              ? 'jingui'
+                              : 'shanghan';
+                          onNavigate('reader', targetBook, {
+                            tab: 'reader',
+                            itemId: targetBook,
+                            title: targetBook === 'jingui' ? '人纪·金匮要略' : '人纪·伤寒论',
+                            subtitle: `对照精读「${selectedFormula.name}」相关原著条文`,
+                            categoryLabel: '典籍经阁',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                      >
+                        <BookOpen className="w-3.5 h-3.5 text-[#A6281D]" />
+                        <span>
+                          {selectedFormula.meridian.includes('杂病') || selectedFormula.meridian.includes('水气')
+                            ? '精读《金匮要略》'
+                            : '精读《伤寒论》'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('converter')}
+                        className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                      >
+                        <span>汉制剂量换算台</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+
+                      {relatedHanTang.map(ht => (
+                        <button
+                          key={ht.code}
+                          type="button"
+                          onClick={() =>
+                            onNavigate('hantang', ht.code, {
+                              tab: 'hantang',
+                              itemId: ht.code,
+                              title: `${ht.code} · ${ht.name}`,
+                              subtitle: ht.indications,
+                              categoryLabel: '汉唐方剂',
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-[#A6281D] hover:underline"
+                        >
+                          <span className="font-mono">{ht.code}</span>
+                          <span>{ht.name}</span>
+                        </button>
+                      ))}
+                    </footer>
+                  )}
+                </article>
               )}
             </div>
 
@@ -563,12 +1092,12 @@ export const FormulaMatcher: React.FC = () => {
 
       {/* Tab 2: 6-Meridian Decision Tree Wizard */}
       {activeTab === 'tree' && (
-        <div className="space-y-8">
-          <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 shadow-sm space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <h3 className="font-serif font-bold text-xl text-[#2A2421] flex items-center gap-2">
-                <GitBranch className="w-5 h-5 text-[#b9382c]" />
-                六经八纲推导决策问诊向导 (支持单经辨证与多经并病交叉推导)
+        <div className="space-y-6">
+          <div className="song-sheet p-6 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-4">
+              <h3 className="font-serif font-bold text-xl text-[#2A2016] flex items-center gap-2">
+                <GitBranch className="w-4 h-4 text-[#A6281D]" />
+                <span>六经八纲推导问诊案（支持单经与多经并病推导）</span>
               </h3>
               {(step1Biao || step2Li || step3Shaoyang || step4SanYin) && (
                 <button
@@ -578,7 +1107,7 @@ export const FormulaMatcher: React.FC = () => {
                     setStep3Shaoyang('');
                     setStep4SanYin('');
                   }}
-                  className="text-xs text-[#b9382c] hover:underline"
+                  className="text-xs font-serif text-[#A6281D] hover:underline"
                 >
                   重置问诊条件
                 </button>
@@ -586,23 +1115,23 @@ export const FormulaMatcher: React.FC = () => {
             </div>
 
             {/* Step 1: 表证与发热恶寒 */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[#7A6E65] uppercase">
-                第一步：表证与寒热发汗判定 (太阳篇)
+            <div className="space-y-2.5">
+              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+                壹 · 表证与寒热发汗判定（太阳篇）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { id: '汗出恶风', label: '有汗·恶风·发热·鼻鸣干呕 (太阳中风)' },
-                  { id: '无汗恶寒骨痛', label: '无汗·恶寒甚·一身骨节剧痛·喘 (太阳伤寒)' },
-                  { id: '无汗高热烦躁', label: '无汗·高热·烦躁不安·大渴 (表寒里热大青龙)' },
+                  { id: '汗出恶风', label: '有汗·恶风·发热·鼻鸣干呕（太阳中风）' },
+                  { id: '无汗恶寒骨痛', label: '无汗·恶寒甚·一身骨节剧痛·喘（太阳伤寒）' },
+                  { id: '无汗高热烦躁', label: '无汗·高热·烦躁不安·大渴（表寒里热大青龙）' },
                 ].map(opt => (
                   <button
                     key={opt.id}
                     onClick={() => setStep1Biao(step1Biao === opt.id ? '' : opt.id)}
-                    className={`p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all ${
+                    className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step1Biao === opt.id
-                        ? 'bg-white border-[#b9382c] text-[#b9382c] font-bold shadow-xs ring-2 ring-[#b9382c]/20'
-                        : 'bg-[#FAF8F5] border-[#E5DCD0] text-[#5A4F46] hover:bg-white'
+                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
+                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
                     }`}
                   >
                     {opt.label}
@@ -612,22 +1141,22 @@ export const FormulaMatcher: React.FC = () => {
             </div>
 
             {/* Step 2: 半表半里枢机 */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[#7A6E65] uppercase">
-                第二步：半表半里少阳枢机判定 (少阳篇)
+            <div className="space-y-2.5 pt-2 border-t border-[#E8DBC5]">
+              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+                贰 · 半表半里少阳枢机判定（少阳篇）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
-                  { id: '往来寒热口苦', label: '口苦·咽干·目眩·往来寒热·胸胁苦满·喜呕 (少阳小柴胡证)' },
-                  { id: '少阳阳明合病', label: '往来寒热兼腹满硬痛便秘·心下急痛 (少阳阳明合病大柴胡证)' },
+                  { id: '往来寒热口苦', label: '口苦·咽干·目眩·往来寒热·胸胁苦满·喜呕（少阳小柴胡证）' },
+                  { id: '少阳阳明合病', label: '往来寒热兼腹满硬痛便秘·心下急痛（少阳阳明合病大柴胡证）' },
                 ].map(opt => (
                   <button
                     key={opt.id}
                     onClick={() => setStep3Shaoyang(step3Shaoyang === opt.id ? '' : opt.id)}
-                    className={`p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all ${
+                    className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step3Shaoyang === opt.id
-                        ? 'bg-white border-[#b9382c] text-[#b9382c] font-bold shadow-xs ring-2 ring-[#b9382c]/20'
-                        : 'bg-[#FAF8F5] border-[#E5DCD0] text-[#5A4F46] hover:bg-white'
+                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
+                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
                     }`}
                   >
                     {opt.label}
@@ -637,22 +1166,22 @@ export const FormulaMatcher: React.FC = () => {
             </div>
 
             {/* Step 3: 阳明里热与二便 */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[#7A6E65] uppercase">
-                第三步：阳明经热与腑实判定 (阳明篇)
+            <div className="space-y-2.5 pt-2 border-t border-[#E8DBC5]">
+              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+                叁 · 阳明经热与腑实判定（阳明篇）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
-                  { id: '大渴大热大汗', label: '大热·大汗·大渴引饮·脉洪大 (阳明经热白虎汤证)' },
-                  { id: '日晡潮热便秘', label: '日晡潮热·大便数日不通·谵语腹满痛 (阳明腑实承气汤证)' },
+                  { id: '大渴大热大汗', label: '大热·大汗·大渴引饮·脉洪大（阳明经热白虎汤证）' },
+                  { id: '日晡潮热便秘', label: '日晡潮热·大便数日不通·谵语腹满痛（阳明腑实承气汤证）' },
                 ].map(opt => (
                   <button
                     key={opt.id}
                     onClick={() => setStep2Li(step2Li === opt.id ? '' : opt.id)}
-                    className={`p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all ${
+                    className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step2Li === opt.id
-                        ? 'bg-white border-[#b9382c] text-[#b9382c] font-bold shadow-xs ring-2 ring-[#b9382c]/20'
-                        : 'bg-[#FAF8F5] border-[#E5DCD0] text-[#5A4F46] hover:bg-white'
+                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
+                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
                     }`}
                   >
                     {opt.label}
@@ -662,23 +1191,23 @@ export const FormulaMatcher: React.FC = () => {
             </div>
 
             {/* Step 4: 三阴虚寒与厥阴 */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-[#7A6E65] uppercase">
-                第四步：三阴脏腑虚寒与阴阳厥逆 (太阴/少阴/厥阴)
+            <div className="space-y-2.5 pt-2 border-t border-[#E8DBC5]">
+              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+                肆 · 三阴脏腑虚寒与阴阳厥逆（太阴 / 少阴 / 厥阴）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
-                  { id: '手足厥冷欲寐', label: '四肢厥冷·但欲寐·脉微细·下利清谷 (少阴真阳衰四逆汤)' },
-                  { id: '头眩水肿心悸', label: '头重眩晕·心下悸·下肢浮肿 (阳虚水泛真武汤)' },
-                  { id: '消渴气上撞心', label: '上热下寒·消渴·气上撞心·吐蛔 (厥阴病乌梅丸)' },
+                  { id: '手足厥冷欲寐', label: '四肢厥冷·但欲寐·脉微细·下利清谷（少阴真阳衰四逆汤）' },
+                  { id: '头眩水肿心悸', label: '头重眩晕·心下悸·下肢浮肿（阳虚水泛真武汤）' },
+                  { id: '消渴气上撞心', label: '上热下寒·消渴·气上撞心·吐蛔（厥阴病乌梅丸）' },
                 ].map(opt => (
                   <button
                     key={opt.id}
                     onClick={() => setStep4SanYin(step4SanYin === opt.id ? '' : opt.id)}
-                    className={`p-3.5 rounded-2xl border text-left text-xs sm:text-sm font-medium transition-all ${
+                    className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step4SanYin === opt.id
-                        ? 'bg-white border-[#b9382c] text-[#b9382c] font-bold shadow-xs ring-2 ring-[#b9382c]/20'
-                        : 'bg-[#FAF8F5] border-[#E5DCD0] text-[#5A4F46] hover:bg-white'
+                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
+                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
                     }`}
                   >
                     {opt.label}
@@ -686,94 +1215,463 @@ export const FormulaMatcher: React.FC = () => {
                 ))}
               </div>
             </div>
-
           </div>
 
-          {/* Deduction Result Output Card */}
+          {/* Deduction Result Output */}
           {treeDiagnosis ? (
-            <div className="bg-[#FAF7F2] rounded-3xl border-2 border-[#b9382c] p-6 sm:p-8 shadow-md space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#b9382c] text-white text-xs font-bold">
-                  🎯 六经辨证决策推导结论
-                </span>
-                <span className="text-xs font-bold text-[#b9382c]">
-                  遵循张仲景《伤寒杂病论》与倪海厦人纪体系
+            <div className="song-sheet p-6 sm:p-8 space-y-5">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-3">
+                <span className="vermilion-stamp">六经辨证决策推导结论</span>
+                <span className="text-xs font-serif text-[#6B5644]">
+                  遵循仲景《伤寒杂病论》与倪海厦人纪体系
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                <div className="p-4 bg-white rounded-2xl border border-[#E5DCD0]">
-                  <span className="text-xs text-[#7A6E65]">推导六经病位</span>
-                  <h4 className="font-serif font-bold text-lg text-[#2A2421] mt-1">{treeDiagnosis.meridian}</h4>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#E8DBC5]">
+                <div className="pt-2 md:pt-0">
+                  <span className="text-[11px] font-serif text-[#8A7662]">推导六经病位</span>
+                  <h4 className="font-serif font-bold text-lg text-[#2A2016] mt-1">{treeDiagnosis.meridian}</h4>
                 </div>
-                <div className="p-4 bg-white rounded-2xl border border-[#E5DCD0]">
-                  <span className="text-xs text-[#7A6E65]">首选对证经方</span>
-                  <h4 className="font-serif font-bold text-lg text-[#b9382c] mt-1">{treeDiagnosis.mainFormula}</h4>
+                <div className="pt-3 md:pt-0 md:pl-6 flex flex-col justify-between gap-2">
+                  <div>
+                    <span className="text-[11px] font-serif text-[#8A7662]">首选对证经方</span>
+                    <h4 className="font-serif font-bold text-xl text-[#A6281D] mt-1">{treeDiagnosis.mainFormula}</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => jumpToFormulaByName(treeDiagnosis.mainFormula)}
+                    className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline self-start"
+                  >
+                    <span>打开处方笺与克数换算</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-                <div className="p-4 bg-white rounded-2xl border border-[#E5DCD0]">
-                  <span className="text-xs text-[#7A6E65]">核心病机透视</span>
-                  <p className="text-xs text-[#5A4F46] mt-1">{treeDiagnosis.pathogenesis}</p>
+                <div className="pt-3 md:pt-0 md:pl-6">
+                  <span className="text-[11px] font-serif text-[#8A7662]">核心病机透视</span>
+                  <p className="text-xs sm:text-sm text-[#2A2016] mt-1 leading-relaxed">{treeDiagnosis.pathogenesis}</p>
                 </div>
               </div>
 
-              <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 text-xs sm:text-sm text-amber-950">
-                <strong>【倪师临证心法医嘱】</strong>{treeDiagnosis.advice}
+              <div className="song-marginalia-note text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed">
+                <strong className="text-[#A6281D]">【倪师临证心法医嘱】</strong>{treeDiagnosis.advice}
               </div>
             </div>
           ) : (
-            <div className="p-8 text-center bg-white rounded-3xl border border-[#E5DCD0] text-sm text-[#7A6E65]">
+            <div className="py-10 text-center border-y border-[#D8C6A8] text-sm font-serif text-[#6B5644]">
               请在上方向导中选择一个或多个症状特征（支持多经同时选择），系统将自动推导六经合病证型与对证经方。
             </div>
           )}
         </div>
       )}
 
-      {/* Tab 3: 26 Differential Diagnosis Pairs */}
+      {/* Tab 3: Differential Diagnosis Pairs */}
       {activeTab === 'differential' && (
-        <div className="space-y-4">
-          <div className="bg-white p-4 rounded-2xl border border-[#E5DCD0] flex items-center gap-3">
-            <Search className="w-4 h-4 text-[#7A6E65]" />
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 border-b border-[#D8C6A8] pb-3">
+            <Search className="w-4 h-4 text-[#8A7662]" />
             <input
               type="text"
               placeholder="搜索类证鉴别方名或辨证关键词 (如: 青龙、柴胡、承气、虚寒)..."
               value={diffFilter}
               onChange={e => setDiffFilter(e.target.value)}
-              className="w-full text-xs sm:text-sm bg-transparent focus:outline-none"
+              className="w-full text-xs sm:text-sm bg-transparent focus:outline-none text-[#2A2016]"
             />
             {diffFilter && (
-              <button onClick={() => setDiffFilter('')} className="p-1 hover:bg-stone-100 rounded-lg">
-                <X className="w-4 h-4 text-[#7A6E65]" />
+              <button onClick={() => setDiffFilter('')} className="p-1 text-[#6B5644] hover:text-[#A6281D]">
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredDiffPairs.map((pair, idx) => (
-              <div key={idx} className="bg-white rounded-3xl border border-[#E5DCD0] p-6 shadow-sm space-y-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-rose-50 text-[#b9382c] font-bold text-xs flex items-center justify-center border border-rose-200">
-                    {idx + 1}
-                  </span>
-                  <h4 className="font-serif font-bold text-base text-[#2A2421]">{pair.title}</h4>
+              <article key={idx} className="song-sheet p-5 sm:p-6 space-y-4">
+                <div className="flex items-baseline justify-between gap-2 border-b border-[#E8DBC5] pb-2.5 flex-wrap">
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[#A6281D]">
+                      {String(idx + 1).padStart(2, '0')}.
+                    </span>
+                    <h4 className="font-serif font-bold text-base text-[#2A2016]">{pair.title}</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openCompareByNames(pair.formulaA.name, pair.formulaB.name)}
+                    className="text-[11px] font-serif text-[#A6281D] hover:underline inline-flex items-center gap-1 shrink-0"
+                  >
+                    <Columns2 className="w-3 h-3" />
+                    <span>并排比药味</span>
+                  </button>
                 </div>
 
-                <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200 text-xs text-amber-950 font-medium">
-                  <strong>辨证眼：</strong>{pair.keyPoint}
+                <div className="song-marginalia-note text-xs text-[#2A2016] font-serif leading-relaxed">
+                  <strong className="text-[#A6281D]">辨证眼：</strong>{pair.keyPoint}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0] space-y-1">
-                    <strong className="text-xs text-[#b9382c]">{pair.formulaA.name}</strong>
-                    <p className="text-xs text-[#5A4F46]">{pair.formulaA.cue}</p>
-                  </div>
-                  <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0] space-y-1">
-                    <strong className="text-xs text-blue-900">{pair.formulaB.name}</strong>
-                    <p className="text-xs text-[#5A4F46]">{pair.formulaB.cue}</p>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-[#E8DBC5]">
+                  <button
+                    type="button"
+                    onClick={() => jumpToFormulaByName(pair.formulaA.name)}
+                    className="text-left pt-2 space-y-1 group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <strong className="text-sm text-[#A6281D] font-serif group-hover:underline">{pair.formulaA.name}</strong>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D]" />
+                    </div>
+                    <p className="text-xs text-[#6B5644] leading-relaxed">{pair.formulaA.cue}</p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => jumpToFormulaByName(pair.formulaB.name)}
+                    className="text-left pt-2 sm:border-l sm:border-[#E8DBC5] sm:pl-4 space-y-1 group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <strong className="text-sm text-[#2C6A4F] font-serif group-hover:underline">{pair.formulaB.name}</strong>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#2C6A4F]" />
+                    </div>
+                    <p className="text-xs text-[#6B5644] leading-relaxed">{pair.formulaB.cue}</p>
+                  </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Tab 4: Dual-Formula Side-by-Side Comparison Bench */}
+      {activeTab === 'compare' && (
+        <div className="space-y-6">
+          {/* Classic Pair Presets & Dual Selectors */}
+          <section className="song-sheet p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-3">
+              <div className="flex items-center gap-2">
+                <span className="vermilion-stamp">双方案头</span>
+                <span className="font-serif font-bold text-sm sm:text-base text-[#2A2016]">
+                  仲景类方药味加减与脉证并排对照台
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-[11px]">
+                <span className="font-serif text-[#8A7662]">折算标准：</span>
+                <div className="inline-flex border border-[#D8C6A8]">
+                  <button
+                    type="button"
+                    onClick={() => setLiangStandard(3)}
+                    className={`px-2 py-0.5 transition-colors ${
+                      liangStandard === 3 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                    }`}
+                  >
+                    1两=3g
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLiangStandard(15)}
+                    className={`px-2 py-0.5 transition-colors ${
+                      liangStandard === 15 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                    }`}
+                  >
+                    1两=15g
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 6 Classic Pair Presets */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-serif text-[#8A7662] mr-1">经典对照预设：</span>
+              {CLASSIC_COMPARE_PAIRS.map(pair => {
+                const isActive =
+                  (compareIdA === pair.idA && compareIdB === pair.idB) ||
+                  (compareIdA === pair.idB && compareIdB === pair.idA);
+                return (
+                  <button
+                    key={pair.label}
+                    type="button"
+                    onClick={() => {
+                      setCompareIdA(pair.idA);
+                      setCompareIdB(pair.idB);
+                    }}
+                    title={pair.note}
+                    className={`px-2.5 py-1 border text-xs font-serif transition-colors ${
+                      isActive
+                        ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
+                        : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D]'
+                    }`}
+                  >
+                    {pair.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Dual Formula Dropdowns + Swap */}
+            <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-end pt-1">
+              <div className="md:col-span-5 space-y-1">
+                <label className="text-[11px] font-serif font-bold text-[#A6281D] block">
+                  甲方（朱砂案）
+                </label>
+                <select
+                  value={compareFormulaA.id}
+                  onChange={e => setCompareIdA(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#FBF6EB] border border-[#A6281D]/50 text-xs sm:text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                >
+                  {formulasData.map(f => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}（{f.meridian}）
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="md:col-span-1 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prevA = compareIdA;
+                    setCompareIdA(compareIdB);
+                    setCompareIdB(prevA);
+                  }}
+                  title="互换甲乙两方"
+                  className="px-3 py-2 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] hover:text-[#A6281D] text-[#6B5644] transition-colors inline-flex items-center justify-center"
+                >
+                  <ArrowLeftRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="md:col-span-5 space-y-1">
+                <label className="text-[11px] font-serif font-bold text-[#2C6A4F] block">
+                  乙方（青黛案）
+                </label>
+                <select
+                  value={compareFormulaB.id}
+                  onChange={e => setCompareIdB(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#FBF6EB] border border-[#2C6A4F]/50 text-xs sm:text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#2C6A4F]"
+                >
+                  {formulasData.map(f => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}（{f.meridian}）
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* Herb Diff & Dosage Comparison Ledger */}
+          <section className="song-sheet p-5 sm:p-8 space-y-6">
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-3">
+              <h3 className="font-serif font-bold text-lg text-[#2A2016] flex items-center gap-2">
+                <Scale className="w-4 h-4 text-[#A6281D]" />
+                <span>药味加减与剂量同异对照</span>
+              </h3>
+              <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+                <span className="text-[#2A2016] font-bold">共有 {herbComparison.shared.length} 味</span>
+                <span className="text-[#C4B091]">·</span>
+                <span className="text-[#A6281D] font-bold">{compareFormulaA.name}独有 {herbComparison.onlyA.length} 味</span>
+                <span className="text-[#C4B091]">·</span>
+                <span className="text-[#2C6A4F] font-bold">{compareFormulaB.name}独有 {herbComparison.onlyB.length} 味</span>
+              </div>
+            </div>
+
+            {/* Shared Herbs Table */}
+            <div className="space-y-2">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+                一、共有药味与用量比例对照
+              </div>
+              {herbComparison.shared.length === 0 ? (
+                <div className="py-4 text-xs font-serif text-[#8A7662] border-y border-[#E8DBC5]">
+                  此二方无共有药味，立法路数迥异，可直观下方独有组成与脉证分水岭。
+                </div>
+              ) : (
+                <div className="border-y border-[#D8C6A8] overflow-x-auto">
+                  <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                    <thead>
+                      <tr className="border-b border-[#D8C6A8] text-[11px] font-serif text-[#8A7662]">
+                        <th className="py-2 font-medium">共用药味</th>
+                        <th className="py-2 font-medium text-[#A6281D]">{compareFormulaA.name}用量</th>
+                        <th className="py-2 font-medium text-[#2C6A4F]">{compareFormulaB.name}用量</th>
+                        <th className="py-2 font-medium text-right">炮制 / 量差提示</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E8DBC5]">
+                      {herbComparison.shared.map(row => {
+                        const gramA = convertInlineDosage(row.ingA.dosage, liangStandard, 1);
+                        const gramB = convertInlineDosage(row.ingB.dosage, liangStandard, 1);
+                        const sameHerbName = row.ingA.herb === row.ingB.herb;
+                        const sameDosage = row.ingA.dosage === row.ingB.dosage;
+                        return (
+                          <tr key={row.base}>
+                            <td className="py-2.5 font-serif font-bold text-[#2A2016]">
+                              {row.base}
+                            </td>
+                            <td className="py-2.5 font-mono tabular-nums text-[#2A2016]">
+                              {!sameHerbName && (
+                                <span className="font-serif font-bold text-[#A6281D] mr-1">{row.ingA.herb}</span>
+                              )}
+                              <span>{row.ingA.dosage}</span>
+                              {gramA && <span className="text-[#A6281D] ml-1.5">≈{gramA}</span>}
+                            </td>
+                            <td className="py-2.5 font-mono tabular-nums text-[#2A2016]">
+                              {!sameHerbName && (
+                                <span className="font-serif font-bold text-[#2C6A4F] mr-1">{row.ingB.herb}</span>
+                              )}
+                              <span>{row.ingB.dosage}</span>
+                              {gramB && <span className="text-[#2C6A4F] ml-1.5">≈{gramB}</span>}
+                            </td>
+                            <td className="py-2.5 text-right text-[11px] font-serif">
+                              {sameHerbName && sameDosage ? (
+                                <span className="text-[#8A7662]">药量相同</span>
+                              ) : !sameHerbName ? (
+                                <span className="text-[#B45309] font-bold">炮制/品种有别</span>
+                              ) : (
+                                <span className="text-[#A6281D] font-bold">剂量权重变化</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            {/* Unique Herbs Side-by-Side */}
+            <div className="space-y-2">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+                二、差异加减药味（各方独有组成）
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-y border-[#D8C6A8] py-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-serif">
+                    <strong className="text-[#A6281D]">{compareFormulaA.name} 独有药味</strong>
+                    <span className="font-mono text-[#8A7662]">{herbComparison.onlyA.length} 味</span>
+                  </div>
+                  {herbComparison.onlyA.length === 0 ? (
+                    <p className="text-xs text-[#8A7662] font-serif">
+                      本方药味均含于「{compareFormulaB.name}」之中（为其减味母方）。
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[#E8DBC5] text-xs sm:text-sm">
+                      {herbComparison.onlyA.map((ing, idx) => {
+                        const g = convertInlineDosage(ing.dosage, liangStandard, 1);
+                        return (
+                          <li key={idx} className="py-1.5 flex items-baseline justify-between gap-2">
+                            <span className="font-serif font-bold text-[#A6281D]">+ {ing.herb}</span>
+                            <span className="font-mono tabular-nums text-[#6B5644]">
+                              {ing.dosage}
+                              {g && <strong className="text-[#A6281D] ml-1.5">≈{g}</strong>}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="space-y-2 md:border-l md:border-[#E8DBC5] md:pl-6">
+                  <div className="flex items-center justify-between text-xs font-serif">
+                    <strong className="text-[#2C6A4F]">{compareFormulaB.name} 独有药味</strong>
+                    <span className="font-mono text-[#8A7662]">{herbComparison.onlyB.length} 味</span>
+                  </div>
+                  {herbComparison.onlyB.length === 0 ? (
+                    <p className="text-xs text-[#8A7662] font-serif">
+                      本方药味均含于「{compareFormulaA.name}」之中（为其减味母方）。
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[#E8DBC5] text-xs sm:text-sm">
+                      {herbComparison.onlyB.map((ing, idx) => {
+                        const g = convertInlineDosage(ing.dosage, liangStandard, 1);
+                        return (
+                          <li key={idx} className="py-1.5 flex items-baseline justify-between gap-2">
+                            <span className="font-serif font-bold text-[#2C6A4F]">+ {ing.herb}</span>
+                            <span className="font-mono tabular-nums text-[#6B5644]">
+                              {ing.dosage}
+                              {g && <strong className="text-[#2C6A4F] ml-1.5">≈{g}</strong>}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Side-by-Side Syndrome Watershed & Ni Haisha Marginalia */}
+            <div className="space-y-2">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+                三、脉证分水岭与倪师朱批对照
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
+                {[
+                  { formula: compareFormulaA, accent: '#A6281D', tag: '甲方' },
+                  { formula: compareFormulaB, accent: '#2C6A4F', tag: '乙方' },
+                ].map(({ formula, accent, tag }, idx) => (
+                  <div
+                    key={formula.id + idx}
+                    className={`space-y-3.5 ${idx === 1 ? 'md:border-l md:border-[#D8C6A8] md:pl-6' : ''}`}
+                  >
+                    <div className="flex items-start justify-between gap-2 border-b border-[#E8DBC5] pb-2.5">
+                      <div>
+                        <div className="flex items-center gap-2 text-[11px] font-serif">
+                          <span
+                            className="px-1.5 py-0.5 border font-bold"
+                            style={{ borderColor: accent, color: accent }}
+                          >
+                            {tag} · {formula.meridian}
+                          </span>
+                          <span className="text-[#8A7662]">{formula.category}</span>
+                        </div>
+                        <h4 className="font-serif font-bold text-xl text-[#2A2016] mt-1.5">
+                          {formula.name}
+                        </h4>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onOpenReference && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenReference({ type: 'formula', id: formula.id })}
+                            className="px-2 py-1 border border-[#D8C6A8] hover:border-[#A6281D] text-[11px] font-serif text-[#A6281D] transition-colors"
+                          >
+                            朱批浮笺
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => selectFormulaAndTrack(formula)}
+                          className="px-2 py-1 border border-[#D8C6A8] hover:border-[#2A2016] text-[11px] font-serif text-[#6B5644] hover:text-[#2A2016] transition-colors"
+                        >
+                          单方详笺
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="text-xs sm:text-sm space-y-2.5">
+                      <div>
+                        <span className="font-serif font-bold text-[#6B5644]">【脉象指针】</span>
+                        <span className="text-[#2A2016] font-serif ml-1">{formula.pulse}</span>
+                      </div>
+                      <div>
+                        <div className="font-serif font-bold text-[#6B5644] mb-0.5">【主治条文】</div>
+                        <p className="text-[#2A2016] leading-relaxed">{formula.indications}</p>
+                      </div>
+                      <div className="song-marginalia-note space-y-1">
+                        <div className="text-[11px] font-serif font-bold text-[#A6281D]">倪师临证朱批</div>
+                        <p className="text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed">
+                          {formula.niInsights}
+                        </p>
+                      </div>
+                      {formula.contraindications && (
+                        <div className="text-xs text-[#6B5644] border-l-2 border-[#A6281D] pl-3 py-0.5">
+                          <strong className="font-serif text-[#A6281D]">禁忌：</strong>
+                          {formula.contraindications}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
         </div>
       )}
 

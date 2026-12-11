@@ -1,0 +1,13 @@
+{
+  "name": "nihaisha-workspace",
+  "private": true,
+  "workspaces": [
+    "nihaisha-web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=nihaisha-knowledge-base",
+    "build": "npm run build --workspace=nihaisha-knowledge-base",
+    "lint": "npm run lint --workspace=nihaisha-knowledge-base",
+    "preview": "npm run preview --workspace=nihaisha-knowledge-base"
+  }
+}

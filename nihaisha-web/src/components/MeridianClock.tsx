@@ -1,6 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from './PageHeader';
-import { Clock, Sun, Moon, Sparkles, Compass, Shield, Activity, MapPin } from 'lucide-react';
+import { ShichenDial } from './ShichenDial';
+import { ReferenceTarget } from './ReferenceDrawer';
+import { acupunctureData } from '../data/acupuncture';
+import { TabId } from '../utils/navigation';
+import { Clock, Sparkles, Compass, Shield, Activity, MapPin, ArrowUpRight, Calendar, RotateCcw } from 'lucide-react';
+import { calculateTimedAcupoints } from '../utils/meridianOpenEngine';
+
+const resolveLibraryAcupointName = (rawText: string): string | null => {
+  const token = rawText.split(/[\s(（/]/)[0].replace(/穴$/, '').trim();
+  if (!token) return null;
+  const candidates = [token];
+  if (token === '临泣') candidates.unshift('足临泣');
+  if (token === '窍阴') candidates.unshift('足窍阴');
+  if (token === '通谷') candidates.unshift('足通谷');
+  if (token.startsWith('足') || token.startsWith('手')) {
+    candidates.push(token.slice(1));
+  }
+  for (const cand of candidates) {
+    const matched = acupunctureData.find((a) => {
+      const clean = a.name.replace(/（.*?）|\(.*?\)/g, '').replace(/穴$/, '').trim();
+      return clean === cand;
+    });
+    if (matched) return matched.name;
+  }
+  return null;
+};
 
 interface MeridianInfo {
   shichen: string;
@@ -162,250 +187,598 @@ const meridianData: MeridianInfo[] = [
   }
 ];
 
-export const MeridianClock: React.FC = () => {
-  const [longitude, setLongitude] = useState<number>(120); // 默认东经120度(北京时间标准)
+interface MeridianClockProps {
+  onNavigate?: (tab: TabId, itemId?: string) => void;
+  onOpenReference?: (target: ReferenceTarget) => void;
+}
+
+export const MeridianClock: React.FC<MeridianClockProps> = ({
+  onNavigate,
+  onOpenReference,
+}) => {
+  const [longitude, setLongitude] = useState<number>(120);
   const [useSolarTime, setUseSolarTime] = useState<boolean>(false);
-  const [currentHour, setCurrentHour] = useState<number>(new Date().getHours());
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [customDateStr, setCustomDateStr] = useState<string>('');
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
 
-  // Calculate adjusted solar time hour
-  const calculateEffectiveHour = () => {
-    const now = new Date();
-    if (!useSolarTime || longitude === 120) {
-      return now.getHours();
-    }
-    // 经度每相差1度，时间相差4分钟
+  const effectiveDate = useMemo(() => {
+    if (!useSolarTime || longitude === 120) return now;
     const offsetMinutes = (longitude - 120) * 4;
-    const adjustedDate = new Date(now.getTime() + offsetMinutes * 60 * 1000);
-    return adjustedDate.getHours();
-  };
+    return new Date(now.getTime() + offsetMinutes * 60 * 1000);
+  }, [now, useSolarTime, longitude]);
 
   useEffect(() => {
-    const updateTime = () => {
-      const h = calculateEffectiveHour();
-      setCurrentHour(h);
-    };
-    updateTime();
-    const timer = setInterval(updateTime, 30000);
+    const timer = setInterval(() => setNow(new Date()), 30000);
     return () => clearInterval(timer);
-  }, [useSolarTime, longitude]);
+  }, []);
 
-  // Calculate current shichen index
   const getCurrentShichenIndex = (hour: number) => {
-    if (hour >= 23 || hour < 1) return 0; // 子
-    if (hour >= 1 && hour < 3) return 1;  // 丑
-    if (hour >= 3 && hour < 5) return 2;  // 寅
-    if (hour >= 5 && hour < 7) return 3;  // 卯
-    if (hour >= 7 && hour < 9) return 4;  // 辰
-    if (hour >= 9 && hour < 11) return 5; // 巳
-    if (hour >= 11 && hour < 13) return 6;// 午
-    if (hour >= 13 && hour < 15) return 7;// 未
-    if (hour >= 15 && hour < 17) return 8;// 申
-    if (hour >= 17 && hour < 19) return 9;// 酉
-    if (hour >= 19 && hour < 21) return 10;// 戌
-    return 11; // 亥
+    if (hour >= 23 || hour < 1) return 0;
+    if (hour >= 1 && hour < 3) return 1;
+    if (hour >= 3 && hour < 5) return 2;
+    if (hour >= 5 && hour < 7) return 3;
+    if (hour >= 7 && hour < 9) return 4;
+    if (hour >= 9 && hour < 11) return 5;
+    if (hour >= 11 && hour < 13) return 6;
+    if (hour >= 13 && hour < 15) return 7;
+    if (hour >= 15 && hour < 17) return 8;
+    if (hour >= 17 && hour < 19) return 9;
+    if (hour >= 19 && hour < 21) return 10;
+    return 11;
   };
 
-  const currentIdx = getCurrentShichenIndex(currentHour);
+  const currentIdx = getCurrentShichenIndex(effectiveDate.getHours());
 
   useEffect(() => {
     setSelectedIdx(currentIdx);
   }, [currentIdx]);
 
   const activeItem = meridianData[selectedIdx];
+  const primaryKeyPoint = activeItem.keyPoint.split(/[\s(/]/)[0].trim();
+
+  const targetDateParts = useMemo(() => {
+    if (customDateStr) {
+      const [y, m, d] = customDateStr.split('-').map(Number);
+      if (y && m && d) return { year: y, month: m, day: d, isCustom: true };
+    }
+    return {
+      year: effectiveDate.getFullYear(),
+      month: effectiveDate.getMonth() + 1,
+      day: effectiveDate.getDate(),
+      isCustom: false,
+    };
+  }, [customDateStr, effectiveDate]);
+
+  const timedOpen = useMemo(
+    () =>
+      calculateTimedAcupoints(
+        targetDateParts.year,
+        targetDateParts.month,
+        targetDateParts.day,
+        selectedIdx
+      ),
+    [targetDateParts.year, targetDateParts.month, targetDateParts.day, selectedIdx]
+  );
+
+  const openPointDrawer = (rawPoint: string) => {
+    const matched = resolveLibraryAcupointName(rawPoint) || rawPoint;
+    if (onOpenReference) {
+      onOpenReference({ type: 'acupoint', id: matched });
+    } else if (onNavigate) {
+      onNavigate('acupuncture', matched);
+    }
+  };
+
+  const wushuRows = [
+    { type: '井穴', meaning: '所出为井 · 急救开窍', value: activeItem.wushu.jing },
+    { type: '荥穴', meaning: '所溜为荥 · 清泄实热', value: activeItem.wushu.ying },
+    { type: '俞穴', meaning: '所注为俞 · 体重节痛', value: activeItem.wushu.shu },
+    { type: '原穴', meaning: '脏腑本经原气所聚', value: activeItem.wushu.yuan, highlight: true },
+    { type: '经穴', meaning: '所行为经 · 喘咳寒热', value: activeItem.wushu.jing2 },
+    { type: '合穴', meaning: '所入为合 · 逆气而泄', value: activeItem.wushu.he },
+  ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       <PageHeader
         icon={Clock}
         badgeText="子午流注针法"
-        badgeSubtext="时辰开穴 · 五输穴子母补泻 · 真太阳时校正"
-        title="十二时辰子午流注动态开穴与五输穴速查"
-        description="实时对应人体十二经络气血昼夜流注时刻，支持地理经度真太阳时校准，动态解析当前时辰当令脏腑、五输穴（井荥俞经合）属性规律与《针灸大成》子母补泻取穴大法。"
+        badgeSubtext="纳甲法 · 灵龟八法 · 十二经纳支 · 真太阳时校正"
+        title="十二时辰子午流注 · 纳甲法与灵龟八法按时开穴"
+        description="实时演算日时干支，双轨呈现《针灸大成》徐氏子午流注纳甲法（含夫妻合日互用）与灵龟八法八脉交会按时开穴，并联动十二经纳支罗盘、五输穴与《难经》子母补泻大法。"
       />
 
-      {/* Solar Time Correction Panel */}
-      <div className="bg-white rounded-2xl border border-[#E5DCD0] p-4 mb-6 shadow-2xs flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-center gap-2">
-          <MapPin className="w-4 h-4 text-[#b9382c]" />
-          <span className="text-xs font-bold text-[#2A2421]">真太阳时地理经度校准：</span>
-          <span className="text-xs text-[#7A6E65]">
-            {useSolarTime ? `当前按东经 ${longitude}° 计算 (时差约 ${((longitude - 120) * 4)} 分钟)` : '当前使用标准北京时间 (东经120°)'}
+      {/* Hairlined Solar Time & Custom Date Calibration Bar */}
+      <div className="pb-4 mb-6 border-b border-[#D8C6A8] flex items-center justify-between flex-wrap gap-4 text-xs">
+        <div className="flex items-center gap-2 flex-wrap">
+          <MapPin className="w-3.5 h-3.5 text-[#A6281D]" />
+          <span className="font-serif font-bold text-[#2A2016]">真太阳时与干支校准：</span>
+          <span className="text-[#6B5644]">
+            {useSolarTime
+              ? `东经 ${longitude}°（时差约 ${(longitude - 120) * 4} 分钟）`
+              : '标准北京时间（东经 120°）'}
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs text-[#5A4F46] cursor-pointer">
+        <div className="flex items-center gap-3 flex-wrap">
+          <label className="flex items-center gap-1.5 text-[#6B5644] cursor-pointer font-serif">
             <input
               type="checkbox"
               checked={useSolarTime}
               onChange={e => setUseSolarTime(e.target.checked)}
-              className="rounded border-[#D5C7B3] text-[#b9382c] focus:ring-[#b9382c]"
+              className="border-[#D8C6A8] text-[#A6281D] focus:ring-[#A6281D]"
             />
-            <span>启用真太阳时</span>
+            <span>真太阳时</span>
           </label>
 
           {useSolarTime && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1">
               <input
                 type="number"
                 min="70"
                 max="140"
                 value={longitude}
                 onChange={e => setLongitude(parseFloat(e.target.value) || 120)}
-                className="w-16 px-2 py-1 border border-[#D5C7B3] rounded-lg text-xs font-mono font-bold"
+                className="w-16 px-2 py-1 bg-[#FBF6EB] border border-[#D8C6A8] text-xs font-mono font-bold text-[#2A2016]"
               />
-              <span className="text-xs text-[#7A6E65]">°E</span>
+              <span className="text-[#6B5644]">°E</span>
             </div>
           )}
+
+          <div className="flex items-center gap-1.5 border-l border-[#D8C6A8] pl-3">
+            <Calendar className="w-3.5 h-3.5 text-[#8A7662]" />
+            <input
+              type="date"
+              aria-label="试算日期"
+              value={
+                customDateStr ||
+                `${targetDateParts.year}-${String(targetDateParts.month).padStart(2, '0')}-${String(targetDateParts.day).padStart(2, '0')}`
+              }
+              onChange={e => setCustomDateStr(e.target.value)}
+              className="px-2 py-1 bg-[#FBF6EB] border border-[#D8C6A8] text-xs font-mono text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+            />
+            {targetDateParts.isCustom && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomDateStr('');
+                  setSelectedIdx(currentIdx);
+                }}
+                className="px-2 py-1 border border-[#D8C6A8] text-[11px] font-serif text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors inline-flex items-center gap-1"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>回此刻</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* 12 Shichen Carousel Navigation */}
-      <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 mb-8">
+      {/* Hairlined 12-Shichen Ribbon */}
+      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 border-t border-l border-[#D8C6A8] mb-6">
         {meridianData.map((m, idx) => {
-          const isCurrent = idx === currentIdx;
+          const isCurrent = !targetDateParts.isCustom && idx === currentIdx;
           const isSelected = idx === selectedIdx;
+          const slot = timedOpen.daySchedule[idx];
           return (
             <button
               key={idx}
+              type="button"
               onClick={() => setSelectedIdx(idx)}
-              className={`p-3 rounded-2xl border text-center transition-all relative flex flex-col items-center justify-between ${
+              className={`py-2.5 px-1.5 border-r border-b border-[#D8C6A8] text-center transition-colors relative flex flex-col items-center justify-center ${
                 isSelected
-                  ? 'bg-white border-[#b9382c] ring-2 ring-[#b9382c]/20 shadow-md'
-                  : 'bg-white/80 border-[#E5DCD0] hover:bg-white hover:border-[#b9382c]/40'
+                  ? 'bg-[#A6281D]/[0.08] text-[#A6281D]'
+                  : 'bg-[#FBF6EB]/55 hover:bg-[#FBF6EB] text-[#2A2016]'
               }`}
             >
               {isCurrent && (
-                <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-0.2 bg-[#b9382c] text-white text-[9px] font-bold rounded-full animate-pulse shadow-xs">
-                  当前当令
-                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#A6281D] absolute top-1.5 right-1.5" title="当前当令" />
               )}
-              <span className="text-xs font-serif font-bold text-[#2A2421]">
+              <span className={`text-xs font-serif ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
                 {m.shichen}
               </span>
-              <span className="text-[10px] text-[#7A6E65] font-mono mt-0.5">
-                {m.timeRange.split(' - ')[0]}
+              <span className="text-[10px] text-[#8A7662] font-mono tabular-nums mt-0.5">
+                {slot.hourGanZhi}时
               </span>
-              <span className={`text-[11px] font-bold mt-1 px-1.5 py-0.5 rounded-md ${
-                m.yinYang === '阴经' ? 'bg-rose-50 text-rose-800' : 'bg-amber-50 text-amber-800'
-              }`}>
+              <span className="text-[11px] font-serif text-[#6B5644] mt-0.5">
                 {m.organ}
               </span>
+              {slot.najia.isOpen && (
+                <span className="text-[10px] font-serif text-[#2C6A4F] mt-0.5 truncate max-w-full">
+                  {slot.najia.primaryPoint}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* Main Detail Display */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left Column: Meridian & Shichen Details (5 cols) */}
-        <div className="lg:col-span-5 bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 space-y-6 shadow-sm">
-          <div className="flex items-center justify-between border-b border-[#E5DCD0] pb-4">
-            <div>
-              <span className="text-xs font-bold text-[#7A6E65] uppercase">时辰流注当令</span>
-              <h3 className="font-serif font-bold text-2xl text-[#2A2421] mt-0.5">
-                {activeItem.shichen} · {activeItem.meridian}
-              </h3>
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-mono font-bold text-[#b9382c] px-3 py-1 bg-rose-50 rounded-full border border-rose-200">
-                {activeItem.timeRange}
-              </span>
-            </div>
+      {/* Real-Time Timed Opening Panel: 子午流注纳甲法 + 灵龟八法 */}
+      <section className="song-sheet p-5 sm:p-6 mb-8 space-y-5">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#D8C6A8] pb-3.5">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">按时开穴</span>
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+              子午流注纳甲法 · 灵龟八法双轨实时开穴台
+            </h3>
           </div>
-
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0]">
-              <div className="text-[10px] text-[#7A6E65]">脏腑归属</div>
-              <div className="text-sm font-bold text-[#2A2421] mt-0.5">{activeItem.organ}</div>
-            </div>
-            <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0]">
-              <div className="text-[10px] text-[#7A6E65]">阴阳属性</div>
-              <div className="text-sm font-bold text-[#2A2421] mt-0.5">{activeItem.yinYang}</div>
-            </div>
-            <div className="p-3 bg-[#FAF8F5] rounded-2xl border border-[#E5DCD0]">
-              <div className="text-[10px] text-[#7A6E65]">五行定位</div>
-              <div className="text-sm font-bold text-[#2A2421] mt-0.5">{activeItem.element}</div>
-            </div>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-1.5">
-            <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-amber-700" />
-              倪师时辰脏腑病机心悟
-            </div>
-            <p className="text-xs sm:text-sm text-amber-950 leading-relaxed">
-              {activeItem.niHealthTips}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E5DCD0] space-y-2">
-            <div className="text-xs font-bold text-[#7A6E65] uppercase">当令关键穴位推荐</div>
-            <div className="text-sm font-bold text-[#b9382c] flex items-center gap-1.5">
-              <Activity className="w-4 h-4" /> {activeItem.keyPoint}
-            </div>
+          <div className="flex items-center gap-2 text-xs font-serif text-[#6B5644] flex-wrap">
+            <span className="font-mono text-[#2A2016] font-bold">
+              {targetDateParts.year}-{String(targetDateParts.month).padStart(2, '0')}-{String(targetDateParts.day).padStart(2, '0')}
+            </span>
+            <span className="text-[#D8C6A8]">|</span>
+            <span>
+              <strong className="text-[#2A2016]">{timedOpen.pillars.year}</strong>年{' '}
+              <strong className="text-[#2A2016]">{timedOpen.pillars.month}</strong>月{' '}
+              <strong className="text-[#A6281D]">{timedOpen.pillars.day}</strong>日{' '}
+              <strong className="text-[#A6281D]">{timedOpen.pillars.hour}</strong>时
+            </span>
+            <span className="archival-tag">
+              {timedOpen.linggui.isYangDay ? '阳日（除九）' : '阴日（除六）'}
+            </span>
           </div>
         </div>
 
-        {/* Right Column: Wushu Points & Mother-Child Rule (7 cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          
-          {/* Wushu Points Grid */}
-          <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 space-y-4 shadow-sm">
-            <h4 className="font-serif font-bold text-lg text-[#2A2421] flex items-center gap-2">
-              <Compass className="w-5 h-5 text-[#b9382c]" />
-              {activeItem.meridian} · 五输穴全表 (井荥俞经合)
-            </h4>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0]">
-                <div className="text-xs font-bold text-[#7A6E65]">井穴 (所出为井·急救)</div>
-                <div className="text-base font-serif font-bold text-[#2A2421] mt-1">{activeItem.wushu.jing}</div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+          {/* Left: 子午流注纳甲法 */}
+          <div className="space-y-3 lg:border-r lg:border-[#E8DBC5] lg:pr-6">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+                一、徐氏子午流注纳甲法（按日干六十六穴）
               </div>
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0]">
-                <div className="text-xs font-bold text-[#7A6E65]">荥穴 (所溜为荥·清热)</div>
-                <div className="text-base font-serif font-bold text-[#2A2421] mt-1">{activeItem.wushu.ying}</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0]">
-                <div className="text-xs font-bold text-[#7A6E65]">俞穴 (所注为俞·体重节痛)</div>
-                <div className="text-base font-serif font-bold text-[#2A2421] mt-1">{activeItem.wushu.shu}</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0]">
-                <div className="text-xs font-bold text-[#7A6E65]">原穴 (脏腑本经原气)</div>
-                <div className="text-base font-serif font-bold text-[#b9382c] mt-1">{activeItem.wushu.yuan}</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0]">
-                <div className="text-xs font-bold text-[#7A6E65]">经穴 (所行为经·喘咳寒热)</div>
-                <div className="text-base font-serif font-bold text-[#2A2421] mt-1">{activeItem.wushu.jing2}</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E5DCD0]">
-                <div className="text-xs font-bold text-[#7A6E65]">合穴 (所入为合·逆气而泄)</div>
-                <div className="text-base font-serif font-bold text-[#2A2421] mt-1">{activeItem.wushu.he}</div>
-              </div>
+              {timedOpen.najia.isOpen ? (
+                <span className="text-[11px] font-serif font-bold text-[#2C6A4F] border border-[#2C6A4F]/40 bg-[#2C6A4F]/[0.06] px-2 py-0.5">
+                  正开穴 · {timedOpen.najia.originDayStem}
+                </span>
+              ) : timedOpen.najia.isHeRiFallback ? (
+                <span className="text-[11px] font-serif font-bold text-[#B45309] border border-[#B45309]/40 bg-[#B45309]/[0.06] px-2 py-0.5">
+                  闭穴 · {timedOpen.najia.heRiSourceStem}
+                </span>
+              ) : (
+                <span className="text-[11px] font-serif text-[#8A7662] border border-[#D8C6A8] px-2 py-0.5">
+                  闭穴时 · 宜转灵龟八法
+                </span>
+              )}
             </div>
+
+            {timedOpen.najia.primaryPoint ? (
+              <div className="flex items-baseline justify-between flex-wrap gap-3 py-1">
+                <div className="flex items-baseline gap-3 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => openPointDrawer(timedOpen.najia.primaryPoint!)}
+                    className={`font-serif font-bold text-2xl sm:text-3xl inline-flex items-center gap-1 hover:underline ${
+                      timedOpen.najia.isOpen ? 'text-[#A6281D]' : 'text-[#B45309]'
+                    }`}
+                  >
+                    <span>{timedOpen.najia.primaryPoint}</span>
+                    <ArrowUpRight className="w-4 h-4 shrink-0" />
+                  </button>
+                  <span className="text-xs font-serif text-[#2A2016]">
+                    {timedOpen.najia.primaryMeridian} · <strong>{timedOpen.najia.primaryCategory}</strong>
+                  </span>
+                </div>
+
+                {timedOpen.najia.secondaryPoint && (
+                  <button
+                    type="button"
+                    onClick={() => openPointDrawer(timedOpen.najia.secondaryPoint!)}
+                    className="px-2.5 py-1 border border-[#2C6A4F]/40 text-xs font-serif font-bold text-[#2C6A4F] hover:bg-[#2C6A4F] hover:text-[#FBF6EB] transition-colors inline-flex items-center gap-1"
+                  >
+                    <span>同开：{timedOpen.najia.secondaryPoint}</span>
+                    <span className="font-normal opacity-85">({timedOpen.najia.secondaryNote})</span>
+                    <ArrowUpRight className="w-3 h-3 shrink-0" />
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="py-1 font-serif text-lg font-bold text-[#8A7662]">
+                本时辰纳甲闭穴（无正开经穴）
+              </div>
+            )}
+
+            <p className="text-xs text-[#6B5644] leading-relaxed font-serif border-l-2 border-[#D8C6A8] pl-3">
+              {timedOpen.najia.verseNote}
+            </p>
           </div>
 
-          {/* Mother-Child Tonification / Sedation */}
-          <div className="bg-white rounded-3xl border border-[#E5DCD0] p-6 sm:p-8 space-y-4 shadow-sm">
-            <h4 className="font-serif font-bold text-lg text-[#2A2421] flex items-center gap-2">
-              <Shield className="w-5 h-5 text-[#b9382c]" />
-              《难经》子母补泻取穴法则（虚则补其母，实则泻其子）
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-              <div className="p-4 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-1">
-                <span className="text-xs font-bold text-emerald-800">【本经补穴·虚证用】</span>
-                <div className="text-base font-serif font-bold text-emerald-950">{activeItem.motherChild.mother}</div>
-                <p className="text-xs text-emerald-800">用于久病体虚、经气不足之虚证，顺经补之。</p>
+          {/* Right: 灵龟八法 */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+                二、灵龟八法实时开穴（奇经八脉交会穴）
               </div>
-              <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 space-y-1">
-                <span className="text-xs font-bold text-rose-800">【本经泻穴·实证用】</span>
-                <div className="text-base font-serif font-bold text-rose-950">{activeItem.motherChild.child}</div>
-                <p className="text-xs text-rose-800">用于初病暴痛、红肿热痛之实证，逆经泻之。</p>
-              </div>
+              <span className="text-[11px] font-serif font-bold text-[#A6281D] border border-[#A6281D]/40 bg-[#A6281D]/[0.06] px-2 py-0.5">
+                {timedOpen.linggui.trigramNum} · {timedOpen.linggui.trigram}
+              </span>
             </div>
+
+            <div className="flex items-baseline justify-between flex-wrap gap-3 py-1">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => openPointDrawer(timedOpen.linggui.primaryPoint)}
+                  className="font-serif font-bold text-2xl sm:text-3xl text-[#2C6A4F] hover:text-[#A6281D] hover:underline inline-flex items-center gap-1"
+                >
+                  <span>{timedOpen.linggui.primaryPoint}</span>
+                  <ArrowUpRight className="w-4 h-4 shrink-0" />
+                </button>
+                <span className="text-xs font-serif text-[#2A2016]">
+                  {timedOpen.linggui.meridian} · <strong>{timedOpen.linggui.extraVessel}</strong>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openPointDrawer(timedOpen.linggui.pairedPoint)}
+                className="px-2.5 py-1 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-xs font-serif font-bold text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors inline-flex items-center gap-1"
+              >
+                <span>客穴配伍：{timedOpen.linggui.pairedPoint}（{timedOpen.linggui.pairedVessel}）</span>
+                <ArrowUpRight className="w-3 h-3 shrink-0" />
+              </button>
+            </div>
+
+            <div className="text-[11px] font-mono text-[#6B5644] bg-[#F4EBD9]/65 border border-[#E8DBC5] px-3 py-1.5 flex items-center justify-between flex-wrap gap-2">
+              <span>
+                日干({timedOpen.linggui.dayStemNum}) + 日支({timedOpen.linggui.dayBranchNum}) + 时干({timedOpen.linggui.hourStemNum}) + 时支({timedOpen.linggui.hourBranchNum}) = <strong className="text-[#2A2016]">{timedOpen.linggui.totalSum}</strong>
+              </span>
+              <span>
+                ÷ {timedOpen.linggui.divisor} 余 <strong className="text-[#A6281D]">{timedOpen.linggui.remainder}</strong>
+              </span>
+            </div>
+
+            <p className="text-xs text-[#6B5644] leading-relaxed font-serif">
+              <strong className="text-[#2A2016]">主治合参：</strong>
+              {timedOpen.linggui.indication}
+              {timedOpen.linggui.fiveNote && (
+                <span className="block mt-1 text-[#B45309]">{timedOpen.linggui.fiveNote}</span>
+              )}
+            </p>
+          </div>
+        </div>
+
+        {/* Today's Open Hours Quick Jump Strip */}
+        <div className="pt-3 border-t border-[#E8DBC5] flex items-center gap-2 flex-wrap text-xs">
+          <span className="font-serif font-bold text-[#6B5644] shrink-0">
+            {timedOpen.pillars.day}日纳甲正开时刻：
+          </span>
+          {timedOpen.daySchedule
+            .filter(s => s.najia.isOpen)
+            .map(slot => (
+              <button
+                key={slot.branchIdx}
+                type="button"
+                onClick={() => setSelectedIdx(slot.branchIdx)}
+                className={`px-2 py-0.5 border text-[11px] font-serif transition-colors ${
+                  selectedIdx === slot.branchIdx
+                    ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
+                    : 'border-[#D8C6A8] bg-[#F4EBD9]/60 text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D]'
+                }`}
+              >
+                {slot.hourGanZhi}（{slot.branchName}）· {slot.najia.primaryPoint}
+              </button>
+            ))}
+        </div>
+      </section>
+
+      {/* Main Split: Left Interactive SVG Astronomical Dial + Right Song-Edition Meridian Monograph */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        {/* Left Column: Interactive SVG ShichenDial (5 cols) */}
+        <aside className="lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 flex flex-col items-center space-y-5">
+          <div className="w-full text-center border-b border-[#E8DBC5] pb-2">
+            <span className="text-[11px] font-serif text-[#8A7662] tracking-[0.2em]">
+              十二时辰天时流注罗盘 · 点击地支切换
+            </span>
           </div>
 
+          <ShichenDial
+            now={effectiveDate}
+            onNavigate={(tab, itemId) => onNavigate && onNavigate(tab, itemId)}
+            onOpenReference={onOpenReference}
+            selectedIndex={selectedIdx}
+            onSelectIndex={setSelectedIdx}
+            hideFooterLink
+          />
+
+          {selectedIdx !== currentIdx && (
+            <button
+              type="button"
+              onClick={() => setSelectedIdx(currentIdx)}
+              className="text-xs font-serif text-[#A6281D] hover:underline"
+            >
+              回归此刻当令（{meridianData[currentIdx].shichen} · {meridianData[currentIdx].organ}经）
+            </button>
+          )}
+        </aside>
+
+        {/* Right Column: Song-Edition Meridian, Wushu & Mother-Child Sheet (7 cols) */}
+        <div className="lg:col-span-7">
+          <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
+            <div
+              aria-hidden="true"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+            >
+              子午流注开穴考 · {activeItem.shichen}
+            </div>
+
+            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
+              <div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="vermilion-stamp">{activeItem.shichen}当令</span>
+                  <span className="text-xs font-mono tabular-nums text-[#6B5644]">
+                    {activeItem.timeRange}
+                  </span>
+                </div>
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                  {activeItem.meridian}
+                </h3>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('acupuncture', `meridian:${activeItem.meridian}`)}
+                    className="px-3 py-1.5 bg-[#2C6A4F] hover:opacity-90 text-[#FBF6EB] text-xs font-serif font-bold transition-opacity flex items-center gap-1.5"
+                  >
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>铜人演练本经流注</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenReference
+                      ? onOpenReference({ type: 'acupoint', id: primaryKeyPoint })
+                      : onNavigate && onNavigate('acupuncture', primaryKeyPoint)
+                  }
+                  className="px-3 py-1.5 border border-[#A6281D]/40 text-xs font-serif font-bold text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors flex items-center gap-1.5"
+                >
+                  <Activity className="w-3.5 h-3.5" />
+                  <span>要穴浮笺：{primaryKeyPoint}</span>
+                </button>
+              </div>
+            </header>
+
+            {/* 3-Column Hairline Attribute Strip */}
+            <dl className="grid grid-cols-3 border-b border-[#E8DBC5] pb-4 text-center pr-0 xl:pr-5">
+              <div>
+                <dt className="text-[11px] font-serif text-[#8A7662]">脏腑归属</dt>
+                <dd className="text-base font-serif font-bold text-[#2A2016] mt-0.5">{activeItem.organ}</dd>
+              </div>
+              <div className="border-x border-[#E8DBC5]">
+                <dt className="text-[11px] font-serif text-[#8A7662]">阴阳属性</dt>
+                <dd className="text-base font-serif font-bold text-[#2A2016] mt-0.5">{activeItem.yinYang}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-serif text-[#8A7662]">五行定位</dt>
+                <dd className="text-base font-serif font-bold text-[#A6281D] mt-0.5">{activeItem.element}</dd>
+              </div>
+            </dl>
+
+            {/* Ni Health Tips Marginalia */}
+            <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>倪师时辰脏腑病机心悟</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+                {activeItem.niHealthTips}
+              </p>
+            </section>
+
+            {/* Wushu Points Precision Table (clickable acupoints open ReferenceDrawer) */}
+            <section className="space-y-2.5 pr-0 xl:pr-5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h4 className="font-serif font-bold text-sm text-[#2A2016] flex items-center gap-1.5 tracking-wider">
+                  <Compass className="w-4 h-4 text-[#A6281D]" />
+                  <span>{activeItem.meridian} · 五输穴全表（井荥俞经合原）</span>
+                </h4>
+                <span className="text-[11px] font-serif text-[#8A7662]">带「↗」者可直开朱批浮笺</span>
+              </div>
+              <div className="border-y border-[#D8C6A8]">
+                <table className="w-full text-left text-xs sm:text-sm border-collapse">
+                  <tbody className="divide-y divide-[#E8DBC5]">
+                    {wushuRows.map((row) => {
+                      const matchedName = resolveLibraryAcupointName(row.value);
+                      return (
+                        <tr key={row.type}>
+                          <td className="py-2 font-serif font-bold text-[#6B5644] w-16">{row.type}</td>
+                          <td className="py-2 text-xs text-[#8A7662]">{row.meaning}</td>
+                          <td className="py-2 text-right font-serif font-bold">
+                            {matchedName && (onOpenReference || onNavigate) ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onOpenReference
+                                    ? onOpenReference({ type: 'acupoint', id: matchedName })
+                                    : onNavigate?.('acupuncture', matchedName)
+                                }
+                                className={`inline-flex items-center gap-1 hover:underline transition-colors ${
+                                  row.highlight ? 'text-[#A6281D]' : 'text-[#2C6A4F] hover:text-[#A6281D]'
+                                }`}
+                              >
+                                <span>{row.value}</span>
+                                <ArrowUpRight className="w-3 h-3 shrink-0" />
+                              </button>
+                            ) : (
+                              <span className={row.highlight ? 'text-[#A6281D]' : 'text-[#2A2016]'}>
+                                {row.value}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {/* Mother-Child Tonification / Sedation */}
+            <section className="space-y-3 pt-2 pr-0 xl:pr-5">
+              <h4 className="font-serif font-bold text-sm text-[#2A2016] flex items-center gap-1.5 tracking-wider">
+                <Shield className="w-4 h-4 text-[#A6281D]" />
+                <span>《难经》子母补泻取穴法则（虚则补其母 · 实则泻其子）</span>
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {(() => {
+                  const motherName = resolveLibraryAcupointName(activeItem.motherChild.mother);
+                  const childName = resolveLibraryAcupointName(activeItem.motherChild.child);
+                  return (
+                    <>
+                      <div className="border-l-2 border-[#2C6A4F] pl-3.5 py-1 space-y-1">
+                        <span className="text-[11px] font-serif font-bold text-[#2C6A4F]">【本经补穴 · 虚证用】</span>
+                        <div className="text-sm sm:text-base font-serif font-bold text-[#2A2016]">
+                          {motherName && (onOpenReference || onNavigate) ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenReference
+                                  ? onOpenReference({ type: 'acupoint', id: motherName })
+                                  : onNavigate?.('acupuncture', motherName)
+                              }
+                              className="text-left hover:text-[#2C6A4F] hover:underline inline-flex items-center gap-1"
+                            >
+                              <span>{activeItem.motherChild.mother}</span>
+                              <ArrowUpRight className="w-3.5 h-3.5 text-[#2C6A4F] shrink-0" />
+                            </button>
+                          ) : (
+                            activeItem.motherChild.mother
+                          )}
+                        </div>
+                        <p className="text-xs text-[#6B5644]">久病体虚、经气不足之虚证，顺经补之。</p>
+                      </div>
+                      <div className="border-l-2 border-[#A6281D] pl-3.5 py-1 space-y-1">
+                        <span className="text-[11px] font-serif font-bold text-[#A6281D]">【本经泻穴 · 实证用】</span>
+                        <div className="text-sm sm:text-base font-serif font-bold text-[#2A2016]">
+                          {childName && (onOpenReference || onNavigate) ? (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenReference
+                                  ? onOpenReference({ type: 'acupoint', id: childName })
+                                  : onNavigate?.('acupuncture', childName)
+                              }
+                              className="text-left hover:text-[#A6281D] hover:underline inline-flex items-center gap-1"
+                            >
+                              <span>{activeItem.motherChild.child}</span>
+                              <ArrowUpRight className="w-3.5 h-3.5 text-[#A6281D] shrink-0" />
+                            </button>
+                          ) : (
+                            activeItem.motherChild.child
+                          )}
+                        </div>
+                        <p className="text-xs text-[#6B5644]">初病暴痛、红肿热痛之实证，逆经泻之。</p>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+            </section>
+          </article>
         </div>
 
       </div>

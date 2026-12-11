@@ -24,8 +24,8 @@
     @apply font-sans;
     background-color: var(--bg-main);
     color: var(--text-main);
-    background-image: radial-gradient(#D3C3A4 0.75px, transparent 0.75px);
-    background-size: 18px 18px;
+    background-image: radial-gradient(rgba(196, 176, 145, 0.35) 0.75px, transparent 0.75px);
+    background-size: 20px 20px;
     background-attachment: fixed;
   }
   
@@ -50,6 +50,14 @@
   }
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* ======================================================= */
 /* ANCIENT CHINESE AESTHETIC UTILITIES                     */
 /* ======================================================= */
@@ -63,6 +71,73 @@
   border: 3px double #A6281D;
 }
 
+/* Song Woodblock Editorial Frame (宋刻版心书框) */
+.song-frame {
+  border-top: 2px solid #2A2016;
+  border-bottom: 1px solid #CBB592;
+  position: relative;
+}
+
+.song-frame::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: #D8C6A8;
+}
+
+/* Vertical Editorial Marginalia (古籍竖排题签) */
+.vertical-marginalia {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.24em;
+}
+
+/* Square Vermilion Seal Stamp (汉唐朱砂方印) */
+.vermilion-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  border: 1.5px solid #A6281D;
+  color: #A6281D;
+  background-color: rgba(166, 40, 29, 0.05);
+  font-family: serif;
+  font-weight: 700;
+  line-height: 1.1;
+  border-radius: 0;
+}
+
+/* Interactive Classical Term Highlight (原文朱批浮笺触发词) */
+.annotated-entity {
+  display: inline;
+  cursor: pointer;
+  color: #8F2016;
+  border-bottom: 1.5px dotted rgba(166, 40, 29, 0.65);
+  padding: 0 1px;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.annotated-entity:hover {
+  background-color: rgba(166, 40, 29, 0.1);
+  border-bottom-style: solid;
+  border-bottom-color: #A6281D;
+}
+
+.annotated-entity-acu {
+  color: #2C6A4F;
+  border-bottom-color: rgba(44, 106, 79, 0.65);
+}
+
+.annotated-entity-acu:hover {
+  background-color: rgba(44, 106, 79, 0.1);
+  border-bottom-color: #2C6A4F;
+}
+
 /* Vermilion Seal Stamp (朱砂印章效果) */
 .ancient-seal {
   position: relative;
@@ -70,20 +145,223 @@
   align-items: center;
   justify-content: center;
   color: #A6281D;
-  border: 1.5px solid #A6281D;
+  border: 1px solid rgba(166, 40, 29, 0.75);
   background-color: rgba(166, 40, 29, 0.05);
   font-family: serif;
   font-weight: bold;
   letter-spacing: 0.05em;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 0;
+}
+
+/* Archival Hairline Metadata Tag (去气泡化典籍标引) */
+.archival-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 1.4;
+  border-radius: 0;
+  border: 1px solid #D8C6A8;
+  background-color: #F4EBD9;
+  color: #6B5644;
+  font-weight: 600;
+}
+
+/* Song Editorial Sheet (宋版正文纸面 - 去圆角卡片感) */
+.song-sheet {
+  background-color: var(--card-bg);
+  border-top: 2px solid #2A2016;
+  border-bottom: 1px solid #CBB592;
+  border-left: 1px solid #E8DBC5;
+  border-right: 1px solid #E8DBC5;
+}
+
+html.theme-ink .song-sheet {
+  border-top-color: #7D6A56;
+  border-bottom-color: #3B3127;
+  border-left-color: #2F261E;
+  border-right-color: #2F261E;
+}
+
+/* Editorial Hairline Margin Callout (朱批眉注条，取代圆角黄框) */
+.song-marginalia-note {
+  border-left: 2.5px solid #A6281D;
+  padding-left: 1rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+html.theme-ink .song-marginalia-note {
+  border-left-color: #E26D5E;
+}
+
+/* Tactile Song-Edition Flashcard Flip (温习笺双面翻页) */
+.flashcard-perspective {
+  perspective: 1400px;
+}
+
+.flashcard-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-face-back {
+  transform: rotateY(180deg);
+}
+
+/* Song Dynasty Tiansheng Bronze Figure Plate Tokens (宋版天圣铜人明堂图谱配色) */
+.bronze-plate {
+  --plate-bg-inner: #F6EFE0;
+  --plate-bg-outer: #EAE0CA;
+  --plate-frame: #8B7254;
+  --plate-frame-inner: #CBB797;
+  --plate-grid: rgba(139, 114, 84, 0.14);
+  --bronze-specular: #EFE0C1;
+  --bronze-light: #DEC497;
+  --bronze-mid: #C19D6A;
+  --bronze-deep: #967244;
+  --bronze-shadow: #6D502C;
+  --bronze-stroke: #6A4E2D;
+  --bronze-detail: #7A5C38;
+  --bronze-plinth: #B49669;
+  --meridian-cinnabar: #A6281D;
+  --meridian-jade: #2C6A4F;
+  --meridian-ochre: #9A6324;
+  --plate-ink: #2A2016;
+  --plate-ink-muted: #6B5644;
+  --plate-leader: #9A8468;
+  --plate-pin-ring: #FBF6EB;
+}
+
+html.theme-ink .bronze-plate {
+  --plate-bg-inner: #211B15;
+  --plate-bg-outer: #14100C;
+  --plate-frame: #6B5741;
+  --plate-frame-inner: #3D3126;
+  --plate-grid: rgba(182, 166, 144, 0.08);
+  --bronze-specular: #786248;
+  --bronze-light: #5C4934;
+  --bronze-mid: #403223;
+  --bronze-deep: #2A2016;
+  --bronze-shadow: #1A140E;
+  --bronze-stroke: #A88D68;
+  --bronze-detail: #8F7554;
+  --bronze-plinth: #4F3E2D;
+  --meridian-cinnabar: #E26D5E;
+  --meridian-jade: #6CC29B;
+  --meridian-ochre: #DDA557;
+  --plate-ink: #EDE4D4;
+  --plate-ink-muted: #B6A690;
+  --plate-leader: #7E6B55;
+  --plate-pin-ring: #18130E;
+}
+
+/* Dynamic Meridian Qi-Flow & Deqi Point-Strike Animations (经脉流注动效与点穴得气涟漪) */
+@keyframes meridianQiFlow {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.meridian-flow-active {
+  stroke-dasharray: 8 6;
+  animation: meridianQiFlow 1.85s linear infinite;
+}
+
+@keyframes deqiRippleExpand {
+  0% {
+    r: 4;
+    opacity: 0.92;
+    stroke-width: 2;
+  }
+  100% {
+    r: 26;
+    opacity: 0;
+    stroke-width: 0.6;
+  }
+}
+
+.deqi-ripple-ring {
+  animation: deqiRippleExpand 880ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.deqi-ripple-ring-delayed {
+  animation: deqiRippleExpand 960ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
+}
+
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0.85;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.drawer-backdrop-in {
+  animation: backdropFadeIn 180ms ease-out forwards;
+}
+
+.drawer-slide-in {
+  animation: drawerSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meridian-flow-active,
+  .deqi-ripple-ring,
+  .deqi-ripple-ring-delayed,
+  .drawer-backdrop-in,
+  .drawer-slide-in {
+    animation: none !important;
+  }
+}
+
+/* Global Architectural De-boxing for Interior Pages (统一宋版直角极细线边框) */
+.interior-workspace .rounded-2xl,
+.interior-workspace .rounded-xl,
+.interior-workspace .rounded-lg,
+.interior-workspace .rounded-md,
+.interior-workspace .rounded-sm,
+.interior-workspace .rounded {
+  border-radius: 0 !important;
+}
+
+.interior-workspace .shadow-md,
+.interior-workspace .shadow-sm {
+  box-shadow: 0 1px 2px rgba(42, 32, 22, 0.04) !important;
 }
 
 /* Ancient Paper Card Shadow */
 .parchment-card {
   background-color: var(--card-bg);
   border: 1px solid var(--card-border);
-  box-shadow: 0 4px 12px rgba(110, 60, 20, 0.04), 0 1px 3px rgba(110, 60, 20, 0.02);
+  box-shadow: 0 2px 8px rgba(110, 60, 20, 0.03), 0 1px 2px rgba(110, 60, 20, 0.02);
 }
 
 .parchment-card:hover {
@@ -136,6 +414,302 @@
   header, footer, nav, button, .no-print {
     display: none !important;
   }
+}
+
+/* ======================================================= */
+/* DARK-INK NIGHT READING THEME (暗墨护眼模式)             */
+/* ======================================================= */
+html.theme-ink {
+  --bg-main: #16120E;
+  --bg-secondary: #1E1914;
+  --card-bg: #201A15;
+  --card-border: #3B3127;
+  --card-border-subtle: #2F261E;
+  --text-main: #EDE4D4;
+  --text-muted: #B6A690;
+  --accent: #DC6456;
+  --accent-hover: #E8796C;
+  --accent-light: rgba(220, 100, 86, 0.14);
+  --accent-border: rgba(220, 100, 86, 0.35);
+  color-scheme: dark;
+}
+
+html.theme-ink body {
+  background-color: #16120E;
+  color: #EDE4D4;
+  background-image: radial-gradient(rgba(182, 166, 144, 0.1) 0.75px, transparent 0.75px);
+}
+
+html.theme-ink ::-webkit-scrollbar-track {
+  background: #1B1611;
+}
+html.theme-ink ::-webkit-scrollbar-thumb {
+  background: #463A2E;
+}
+
+html.theme-ink .bg-white,
+html.theme-ink .bg-\[\#FBF6EB\],
+html.theme-ink .bg-\[\#FBF6EB\]\/95,
+html.theme-ink .bg-\[\#FBF6EB\]\/80,
+html.theme-ink .bg-\[\#FBF6EB\]\/55 {
+  background-color: #201A15 !important;
+}
+
+html.theme-ink .bg-white\/80,
+html.theme-ink .bg-white\/90,
+html.theme-ink .bg-white\/95 {
+  background-color: rgba(32, 26, 21, 0.94) !important;
+}
+
+html.theme-ink .bg-\[\#F4EBD9\],
+html.theme-ink .bg-\[\#F4EBD9\]\/95,
+html.theme-ink .bg-\[\#F4EBD9\]\/75,
+html.theme-ink .bg-\[\#F4EBD9\]\/70,
+html.theme-ink .bg-\[\#F4EBD9\]\/65,
+html.theme-ink .bg-\[\#F4EBD9\]\/60,
+html.theme-ink .bg-\[\#F4EBD9\]\/55,
+html.theme-ink .bg-\[\#F4EBD9\]\/50,
+html.theme-ink .bg-\[\#F4EBD9\]\/45,
+html.theme-ink .bg-\[\#F6EFE2\]\/60,
+html.theme-ink .bg-\[\#FAF7F2\],
+html.theme-ink .bg-\[\#FAF8F5\],
+html.theme-ink .bg-\[\#FAF8F4\] {
+  background-color: #1A1511 !important;
+}
+
+html.theme-ink .bg-\[\#D8C6A8\],
+html.theme-ink .bg-\[\#E8DBC5\] {
+  background-color: #3B3127 !important;
+}
+
+html.theme-ink .bg-\[\#EFE4CE\],
+html.theme-ink .bg-\[\#EFE4CE\]\/70,
+html.theme-ink .hover\:bg-\[\#EAE3D6\]:hover,
+html.theme-ink .hover\:bg-\[\#EFE4CE\]:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/75:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/70:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/60:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/50:hover,
+html.theme-ink .hover\:bg-\[\#FBF6EB\]:hover,
+html.theme-ink .hover\:bg-\[\#FBF6EB\]\/70:hover,
+html.theme-ink .hover\:bg-\[\#FBF6EB\]\/60:hover {
+  background-color: #2A221B !important;
+}
+
+html.theme-ink .border-\[\#D8C6A8\],
+html.theme-ink .border-\[\#D8C6A8\]\/80,
+html.theme-ink .border-\[\#D8C6A8\]\/70,
+html.theme-ink .border-\[\#E8DBC5\],
+html.theme-ink .border-\[\#E8DBC5\]\/70,
+html.theme-ink .border-\[\#E8DFD1\],
+html.theme-ink .border-\[\#E5DCD0\],
+html.theme-ink .border-\[\#D5C7B3\],
+html.theme-ink .border-\[\#CBB592\],
+html.theme-ink .divide-\[\#E8DBC5\] > :not([hidden]) ~ :not([hidden]),
+html.theme-ink .divide-\[\#D8C6A8\] > :not([hidden]) ~ :not([hidden]),
+html.theme-ink .divide-\[\#D8C6A8\]\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #3B3127 !important;
+}
+
+html.theme-ink .border-\[\#2A2016\] {
+  border-color: #7D6A56 !important;
+}
+
+html.theme-ink .border-\[\#A6281D\],
+html.theme-ink .border-t-\[\#A6281D\],
+html.theme-ink .hover\:border-\[\#A6281D\]:hover {
+  border-color: #E26D5E !important;
+}
+
+html.theme-ink .border-\[\#A6281D\]\/50,
+html.theme-ink .border-\[\#A6281D\]\/40,
+html.theme-ink .border-\[\#A6281D\]\/35,
+html.theme-ink .border-\[\#A6281D\]\/30,
+html.theme-ink .border-\[\#A6281D\]\/25,
+html.theme-ink .hover\:border-\[\#A6281D\]\/60:hover {
+  border-color: rgba(226, 109, 94, 0.45) !important;
+}
+
+html.theme-ink .border-\[\#2C6A4F\],
+html.theme-ink .hover\:border-\[\#2C6A4F\]:hover {
+  border-color: #6CC29B !important;
+}
+
+html.theme-ink .border-\[\#2C6A4F\]\/60,
+html.theme-ink .border-\[\#2C6A4F\]\/50,
+html.theme-ink .border-\[\#2C6A4F\]\/40 {
+  border-color: rgba(108, 194, 155, 0.5) !important;
+}
+
+html.theme-ink .border-\[\#B45309\],
+html.theme-ink .border-\[\#B45309\]\/50 {
+  border-color: #E3A857 !important;
+}
+
+html.theme-ink .text-\[\#2A2016\],
+html.theme-ink .text-\[\#2A2421\],
+html.theme-ink .text-\[\#3E342F\],
+html.theme-ink .hover\:text-\[\#2A2016\]:hover {
+  color: #EDE4D4 !important;
+}
+
+html.theme-ink .text-\[\#4A3B2C\],
+html.theme-ink .text-\[\#4A3F36\] {
+  color: #D7CBB8 !important;
+}
+
+html.theme-ink .text-\[\#6B5644\],
+html.theme-ink .text-\[\#5A4837\],
+html.theme-ink .text-\[\#5A4F46\],
+html.theme-ink .text-\[\#7A6E65\],
+html.theme-ink .text-\[\#8A7662\],
+html.theme-ink .text-\[\#A08B73\],
+html.theme-ink .text-\[\#A89680\],
+html.theme-ink .text-\[\#A89F95\] {
+  color: #B6A690 !important;
+}
+
+html.theme-ink .text-\[\#A6281D\],
+html.theme-ink .text-\[\#A6281D\]\/80,
+html.theme-ink .text-\[\#8A241B\],
+html.theme-ink .text-\[\#b9382c\],
+html.theme-ink .hover\:text-\[\#A6281D\]:hover {
+  color: #E26D5E !important;
+}
+
+html.theme-ink .text-\[\#2C6A4F\],
+html.theme-ink .hover\:text-\[\#2C6A4F\]:hover {
+  color: #6CC29B !important;
+}
+
+html.theme-ink .text-\[\#B45309\] {
+  color: #E3A857 !important;
+}
+
+html.theme-ink .bg-\[\#A6281D\] {
+  background-color: #B83D30 !important;
+}
+
+html.theme-ink .hover\:bg-\[\#8F2016\]:hover {
+  background-color: #CE4B3D !important;
+}
+
+html.theme-ink .bg-\[\#2C6A4F\] {
+  background-color: #245941 !important;
+}
+
+html.theme-ink .hover\:bg-\[\#2C6A4F\]:hover {
+  background-color: #2D6E51 !important;
+}
+
+html.theme-ink .bg-\[\#B45309\] {
+  background-color: #DDA557 !important;
+}
+
+html.theme-ink .border-\[\#8F2016\] {
+  border-color: #E26D5E !important;
+}
+
+html.theme-ink .archival-tag {
+  background-color: #2A221B;
+  border-color: #463A2E;
+  color: #CDBFA8;
+}
+
+html.theme-ink .song-frame {
+  border-top-color: #7D6A56;
+  border-bottom-color: #3B3127;
+}
+
+html.theme-ink .song-frame::before {
+  background-color: #3B3127;
+}
+
+html.theme-ink .vermilion-stamp {
+  border-color: #E26D5E;
+  color: #E26D5E;
+  background-color: rgba(226, 109, 94, 0.1);
+}
+
+html.theme-ink .annotated-entity {
+  color: #EC8678;
+  border-bottom-color: rgba(236, 134, 120, 0.55);
+}
+
+html.theme-ink .annotated-entity:hover {
+  background-color: rgba(236, 134, 120, 0.16);
+  border-bottom-color: #EC8678;
+}
+
+html.theme-ink .annotated-entity-acu {
+  color: #6CC29B;
+  border-bottom-color: rgba(108, 194, 155, 0.55);
+}
+
+html.theme-ink .annotated-entity-acu:hover {
+  background-color: rgba(108, 194, 155, 0.16);
+  border-bottom-color: #6CC29B;
+}
+
+html.theme-ink .bg-amber-50\/80,
+html.theme-ink .bg-amber-50\/70,
+html.theme-ink .bg-amber-50\/60,
+html.theme-ink .bg-amber-50,
+html.theme-ink .bg-amber-100 {
+  background-color: #292117 !important;
+  border-color: #4D3D27 !important;
+}
+html.theme-ink .text-amber-950,
+html.theme-ink .text-amber-900 {
+  color: #EAD8B8 !important;
+}
+html.theme-ink .text-amber-700 {
+  color: #DFAA5B !important;
+}
+
+html.theme-ink .bg-rose-50,
+html.theme-ink .bg-rose-50\/60,
+html.theme-ink .bg-rose-50\/70,
+html.theme-ink .bg-rose-50\/80,
+html.theme-ink .bg-rose-50\/90,
+html.theme-ink .bg-rose-100 {
+  background-color: #2C1B19 !important;
+  border-color: #5A312C !important;
+}
+html.theme-ink .text-rose-950,
+html.theme-ink .text-rose-900 {
+  color: #F2CFC9 !important;
+}
+
+html.theme-ink .bg-emerald-50\/80,
+html.theme-ink .bg-emerald-50\/75,
+html.theme-ink .bg-emerald-50,
+html.theme-ink .bg-emerald-100 {
+  background-color: #16261E !important;
+  border-color: #2A4B3B !important;
+}
+html.theme-ink .text-emerald-950,
+html.theme-ink .text-emerald-900 {
+  color: #CBE7D7 !important;
+}
+
+html.theme-ink .bg-stone-200,
+html.theme-ink .bg-stone-100,
+html.theme-ink .bg-stone-50 {
+  background-color: #241E18 !important;
+  border-color: #3B3127 !important;
+}
+html.theme-ink .text-stone-900,
+html.theme-ink .text-stone-800,
+html.theme-ink .text-stone-700 {
+  color: #E2D8C7 !important;
+}
+
+html.theme-ink input,
+html.theme-ink textarea,
+html.theme-ink select {
+  color: #EDE4D4;
 }
 
 /* ======================================================= */
