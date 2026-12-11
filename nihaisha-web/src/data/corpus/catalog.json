@@ -1,0 +1,62 @@
+[
+  {
+    "id": "shanghan_full",
+    "title": "人纪·伤寒论（全本倪注全文）",
+    "sectionCount": 42,
+    "jsonFile": "shanghan_full.json"
+  },
+  {
+    "id": "jingui_full",
+    "title": "人纪·金匮要略（全本倪注全文）",
+    "sectionCount": 53,
+    "jsonFile": "jingui_full.json"
+  },
+  {
+    "id": "neijing_full",
+    "title": "人纪·黄帝内经（全本倪注全文）",
+    "sectionCount": 47,
+    "jsonFile": "neijing_full.json"
+  },
+  {
+    "id": "bencao_full",
+    "title": "人纪·神农本草经（全本倪注全文）",
+    "sectionCount": 31,
+    "jsonFile": "bencao_full.json"
+  },
+  {
+    "id": "zhenjiu_full",
+    "title": "人纪·针灸学（全本倪注全文）",
+    "sectionCount": 36,
+    "jsonFile": "zhenjiu_full.json"
+  },
+  {
+    "id": "tianji_tianji_full",
+    "title": "天纪·天机道（紫微斗数全文）",
+    "sectionCount": 15,
+    "jsonFile": "tianji_tianji_full.json"
+  },
+  {
+    "id": "tianji_renjian_full",
+    "title": "天纪·人间道（64卦图解全文）",
+    "sectionCount": 17,
+    "jsonFile": "tianji_renjian_full.json"
+  },
+  {
+    "id": "hantang_fangji_full",
+    "title": "汉唐中医方剂讲解（全本）",
+    "sectionCount": 40,
+    "jsonFile": "hantang_fangji_full.json"
+  },
+  {
+    "id": "zhongjing_xinfan_full",
+    "title": "人纪·仲景心法传讲（视频文稿）",
+    "sectionCount": 47,
+    "jsonFile": "zhongjing_xinfan_full.json"
+  },
+  {
+    "id": "tianji_dimai_full",
+    "title": "天纪·地脉道（阳宅地理全文）",
+    "sectionCount": 65,
+    "jsonFile": "tianji_dimai_full.json"
+  }
+]

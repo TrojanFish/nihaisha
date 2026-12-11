@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-main: #F4EBD9;
+    --bg-secondary: #EFE4CE;
+    --card-bg: #FBF6EB;
+    --card-border: #D8C6A8;
+    --card-border-subtle: #E8DBC5;
+    --text-main: #2A2016;
+    --text-muted: #6B5644;
+    --accent: #A6281D;
+    --accent-hover: #8F2016;
+    --accent-light: #F8ECE2;
+    --accent-border: #E8C8B8;
+    --gold: #B45309;
+    --green: #2C6A4F;
+    color-scheme: light;
+  }
+
+  body {
+    @apply font-sans;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    background-image: radial-gradient(#D3C3A4 0.75px, transparent 0.75px);
+    background-size: 18px 18px;
+    background-attachment: fixed;
+  }
+  
+  h1, h2, h3, h4, .font-classic {
+    @apply font-serif;
+  }
+
+  /* Custom Parchment Scrollbars */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #EFE4CE;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #C4B091;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #A6281D;
+  }
+}
+
+/* ======================================================= */
+/* ANCIENT CHINESE AESTHETIC UTILITIES                     */
+/* ======================================================= */
+
+/* Song Dynasty Double Border (宋版书双线边框) */
+.ancient-double-border {
+  border: 3px double #D8C6A8;
+}
+
+.ancient-double-border-accent {
+  border: 3px double #A6281D;
+}
+
+/* Vermilion Seal Stamp (朱砂印章效果) */
+.ancient-seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #A6281D;
+  border: 1.5px solid #A6281D;
+  background-color: rgba(166, 40, 29, 0.05);
+  font-family: serif;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* Ancient Paper Card Shadow */
+.parchment-card {
+  background-color: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 4px 12px rgba(110, 60, 20, 0.04), 0 1px 3px rgba(110, 60, 20, 0.02);
+}
+
+.parchment-card:hover {
+  border-color: rgba(166, 40, 29, 0.4);
+}
+
+/* Universal Soft Overrides for Parchment Harmony */
+.bg-white {
+  background-color: #FBF6EB !important;
+}
+
+.bg-white\/80, .bg-white\/90, .bg-white\/95 {
+  background-color: rgba(251, 246, 235, 0.94) !important;
+}
+
+.bg-\[\#FAF7F2\], .bg-\[\#FAF8F5\], .bg-\[\#FAF8F4\] {
+  background-color: #F4EBD9 !important;
+}
+
+.border-\[\#E5DCD0\], .border-\[\#D5C7B3\] {
+  border-color: #D8C6A8 !important;
+}
+
+.text-\[\#2A2421\] {
+  color: #2A2016 !important;
+}
+
+.text-\[\#5A4F46\], .text-\[\#7A6E65\] {
+  color: #6B5644 !important;
+}
+
+.bg-rose-50, .bg-rose-50\/60, .bg-rose-50\/70, .bg-rose-50\/80 {
+  background-color: #F9EFE6 !important;
+  border-color: #EACEC0 !important;
+}
+
+.bg-amber-50\/80, .bg-amber-50\/70 {
+  background-color: #F5E8D2 !important;
+  border-color: #E2CFB0 !important;
+}
+
+/* ======================================================= */
+/* HIGH-QUALITY ANCIENT PAPER PRINT RULES                  */
+/* ======================================================= */
+@media print {
+  body {
+    background: #FFF !important;
+    color: #000 !important;
+  }
+  header, footer, nav, button, .no-print {
+    display: none !important;
+  }
+}
+
+/* ======================================================= */
+/* HARDWARE ACCELERATED TRADITIONAL CHINESE OPENTYPE       */
+/* ======================================================= */
+html.lang-traditional,
+.lang-traditional {
+  font-variant-east-asian: traditional;
+  -webkit-font-feature-settings: "trad" 1;
+  font-feature-settings: "trad" 1;
+}

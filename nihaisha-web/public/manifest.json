@@ -1,0 +1,16 @@
+{
+  "name": "倪海厦经方数字化智库",
+  "short_name": "倪海厦智库",
+  "description": "倪海厦中医经方与天纪数术全量数字化知识大典",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#b9382c",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23b9382c'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='white' font-family='serif' font-weight='bold'>倪</text></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

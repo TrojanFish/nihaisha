@@ -1,0 +1,15 @@
+# Dependencies and build outputs
+node_modules/
+nihaisha-web/node_modules/
+nihaisha-web/dist/
+dist/
+
+# Environment files
+.env
+.env.*
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
