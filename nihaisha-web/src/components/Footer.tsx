@@ -34,7 +34,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBackup, onOpenShortcuts })
           </p>
 
           <div className="pt-3.5 border-t border-[#E8DBC5] text-[11px] text-[#8A7662] tracking-[0.08em] flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <span>人纪五经 · 天纪三道 · 汉唐方剂</span>
+            <span>人纪五经 · 天纪三道 · 地纪遗稿 · 汉唐方剂</span>
             <span aria-hidden="true">·</span>
             <span>尊经重道 · 守正传薪</span>
             <span aria-hidden="true">·</span>

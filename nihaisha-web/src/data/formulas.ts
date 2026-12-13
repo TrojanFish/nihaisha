@@ -1,4 +1,5 @@
 import { formulasExtendedData } from './formulasExtended';
+import { formulasExtended2Data } from './formulasExtended2';
 
 export interface Formula {
   id: string;
@@ -1601,10 +1602,21 @@ const baseFormulasData: Formula[] = [
   }
 ];
 
-const baseFormulaIds = new Set(baseFormulasData.map(f => f.id));
+const seenFormulaIds = new Set<string>();
+const seenFormulaNames = new Set<string>();
 export const formulasData: Formula[] = [
   ...baseFormulasData,
-  ...formulasExtendedData.filter(f => !baseFormulaIds.has(f.id)),
-];
+  ...formulasExtendedData,
+  ...formulasExtended2Data,
+].filter(f => {
+  const canonicalName = f.name.replace(/\s*\([^)]*\)/g, '').trim();
+  if (seenFormulaIds.has(f.id) || seenFormulaNames.has(canonicalName)) {
+    return false;
+  }
+  seenFormulaIds.add(f.id);
+  seenFormulaNames.add(canonicalName);
+  return true;
+});
+
 
 

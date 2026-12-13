@@ -100,7 +100,7 @@ export const SPACE_DEFINITIONS: SpaceDefinition[] = [
     defaultTab: 'reader',
     subTabs: [
       { id: 'reader', label: '典籍精读', shortDesc: '13 部经典原文、地纪遗稿与朱批浮笺' },
-      { id: 'bencao', label: '神农本草典', shortDesc: '三品药性、炮制剂量与16组经典药对' },
+      { id: 'bencao', label: '神农本草典', shortDesc: '百味三品药典、炮制剂量与16组经典药对' },
       { id: 'flashcards', label: '记忆复习', shortDesc: '收藏条目与经方主证 SM-2 自测' },
     ],
   },
@@ -111,7 +111,7 @@ export const SPACE_DEFINITIONS: SpaceDefinition[] = [
     subtitle: '症状辨证、六经传变治未病、脉腹压痛诊法、汉唐百方与1257真案',
     defaultTab: 'matcher',
     subTabs: [
-      { id: 'matcher', label: '辨证查方', shortDesc: '89 经方与伤寒金匮合方查证' },
+      { id: 'matcher', label: '辨证查方', shortDesc: '135+ 经方反查与现代药理文献矩阵' },
       { id: 'transmission', label: '六经传变图', shortDesc: '六经传变、五行治未病与危重决策树' },
       { id: 'diagnostics', label: '脉诊与腹诊', shortDesc: '仲景脉波图、腹诊九区与胸椎压痛点' },
       { id: 'cases', label: '1257 医案', shortDesc: '佛州汉唐实证医案检索' },
@@ -127,7 +127,7 @@ export const SPACE_DEFINITIONS: SpaceDefinition[] = [
     subtitle: '针灸五大配穴、64卦纳甲变爻、紫微飞星、人相望诊、阳宅与节气',
     defaultTab: 'acupuncture',
     subTabs: [
-      { id: 'acupuncture', label: '经络与配穴', shortDesc: '铜人定位、五输母子补泻与俞募原络' },
+      { id: 'acupuncture', label: '经络与配穴', shortDesc: '160+ 腧穴铜人、五输补泻与俞募原络' },
       { id: 'hexagrams', label: '64 卦变爻台', shortDesc: '金钱起卦、纳甲变爻与天纪精解' },
       { id: 'tianji_calc', label: '紫微飞星盘', shortDesc: '庙旺六煞、大小限与宫干飞星自化' },
       { id: 'xiangfa', label: '相法与望诊', shortDesc: '面相十二宫、五色辨生死、手诊测字' },

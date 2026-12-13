@@ -25,10 +25,10 @@ export function normalizeBaseHerbName(raw: string): string {
   if (raw.includes('附子')) return '附子';
   if (raw.includes('干姜')) return '干姜';
   if (raw.includes('生姜')) return '生姜';
-  if (raw.includes('生地')) return '生地黄';
+  if (raw.includes('生地') || raw.includes('干地黄')) return '地黄';
   if (raw.includes('熟地')) return '熟地黄';
   if (raw.includes('甘草')) return '甘草';
-  if (raw.includes('芍药') || raw.includes('白芍')) return '芍药';
+  if (raw.includes('芍药') || raw.includes('白芍') || raw.includes('赤芍')) return '芍药';
   if (raw.includes('半夏')) return '半夏';
   if (raw.includes('石膏')) return '石膏';
   if (raw.includes('桂枝')) return '桂枝';
@@ -52,6 +52,14 @@ export function normalizeBaseHerbName(raw: string): string {
   if (raw.includes('葛根')) return '葛根';
   if (raw.includes('吴茱萸')) return '吴茱萸';
   if (raw.includes('五味子')) return '五味子';
+  if (raw.includes('牡丹皮') || raw.includes('丹皮')) return '牡丹皮';
+  if (raw.includes('麻子仁') || raw.includes('火麻仁') || raw === '麻仁') return '火麻仁';
+  if (raw.includes('防己')) return '防己';
+  if (raw.includes('瓜蒌') || raw.includes('栝楼')) return '瓜蒌实';
+  if (raw.includes('蜀椒') || raw.includes('川椒') || raw.includes('花椒')) return '蜀椒';
+  if (raw.includes('茵陈')) return '茵陈蒿';
+  if (raw.includes('橘皮') || raw.includes('陈皮')) return '陈皮';
+  if (raw.includes('麦冬') || raw.includes('麦门冬')) return '麦门冬';
   return cleaned || raw.trim();
 }
 

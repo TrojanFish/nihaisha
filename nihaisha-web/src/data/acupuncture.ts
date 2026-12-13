@@ -1,3 +1,5 @@
+import { acupunctureExtendedData } from './acupunctureExtended';
+
 export interface Acupoint {
   name: string;
   pinyin: string;
@@ -8,7 +10,7 @@ export interface Acupoint {
   niNeedleMethod: string;
 }
 
-export const acupunctureData: Acupoint[] = [
+const baseAcupunctureData: Acupoint[] = [
   // ========================================================
   // 1. 任脉 (Ren Meridian - 腹部/胸部/会阴核心)
   // ========================================================
@@ -1208,3 +1210,15 @@ export const acupunctureData: Acupoint[] = [
     niNeedleMethod: '倪师曰：十指连心，阴阳经脉交接之极处！遇中风牙关紧闭、高热抽搐，以三棱针依次点刺十指尖端，各挤出黑紫血一两滴，瞬间泄热开窍、化险为夷。'
   }
 ];
+
+const seenAcupointNames = new Set<string>();
+export const acupunctureData: Acupoint[] = [
+  ...baseAcupunctureData,
+  ...acupunctureExtendedData,
+].filter(p => {
+  const key = p.name.replace(/穴$/, '').trim();
+  if (seenAcupointNames.has(key)) return false;
+  seenAcupointNames.add(key);
+  return true;
+});
+

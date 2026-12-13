@@ -39,6 +39,8 @@ import {
 } from '../src/utils/herbIndex';
 import { formulasData } from '../src/data/formulas';
 import { bencaoHerbsData, CLASSIC_HERB_PAIRS } from '../src/data/bencaoHerbs';
+import { acupunctureData } from '../src/data/acupuncture';
+import { getHerbPharmacology, PHARMACOLOGY_COVERED_COUNT } from '../src/data/herbPharmacology';
 import { deduceWuShuMotherChild } from '../src/data/acupointPairing';
 import {
   solarToLunar,
@@ -168,6 +170,10 @@ describe('3. herbIndex (Reverse Herb Lookup & Formula Comparison Matrix)', () =>
     expect(normalizeBaseHerbName('炙甘草')).toBe('甘草');
     expect(normalizeBaseHerbName('炒白术')).toBe('白术');
     expect(normalizeBaseHerbName('白芍')).toBe('芍药');
+    expect(normalizeBaseHerbName('丹皮')).toBe('牡丹皮');
+    expect(normalizeBaseHerbName('干地黄')).toBe('地黄');
+    expect(normalizeBaseHerbName('麦冬')).toBe('麦门冬');
+    expect(normalizeBaseHerbName('橘皮')).toBe('陈皮');
   });
 
   test('builds reverse herb index sorted by formula frequency', () => {
@@ -396,15 +402,34 @@ describe('7. Ziwei Transit & Tianji Archive (ZiweiProfile + FengshuiPlan)', () =
 });
 
 describe('8. Complete Renji + Tianji + Diji Knowledge Engines', () => {
-  test('contains >= 85 deduplicated Shanghan & Jingui formulas and complete Bencao grades + 16 drug pairs', () => {
-    expect(formulasData.length).toBeGreaterThanOrEqual(85);
+  test('contains >= 135 deduplicated Shanghan & Jingui formulas, >= 100 Bencao herbs, >= 160 acupoints, and >= 40 pharmacology entries', () => {
+    expect(formulasData.length).toBeGreaterThanOrEqual(135);
     const idSet = new Set(formulasData.map(f => f.id));
     expect(idSet.size).toBe(formulasData.length);
+    const canonicalNameSet = new Set(
+      formulasData.map(f => f.name.replace(/[（(][^）)]*[）)]/g, '').trim())
+    );
+    expect(canonicalNameSet.size).toBe(formulasData.length);
 
+    expect(bencaoHerbsData.length).toBeGreaterThanOrEqual(100);
     expect(bencaoHerbsData.some(h => h.grade === '上品')).toBe(true);
     expect(bencaoHerbsData.some(h => h.grade === '中品')).toBe(true);
     expect(bencaoHerbsData.some(h => h.grade === '下品')).toBe(true);
     expect(CLASSIC_HERB_PAIRS).toHaveLength(16);
+
+    expect(acupunctureData.length).toBeGreaterThanOrEqual(160);
+    const acupointNames = new Set(acupunctureData.map(p => p.name));
+    expect(acupointNames.has('胆囊穴')).toBe(true);
+    expect(acupointNames.has('阑尾穴')).toBe(true);
+
+    expect(PHARMACOLOGY_COVERED_COUNT).toBeGreaterThanOrEqual(40);
+    for (const sampleHerb of ['生附子', '桂枝', '丹皮', '炙甘草']) {
+      const pharm = getHerbPharmacology(sampleHerb);
+      expect(pharm).not.toBeNull();
+      expect(pharm!.activeCompounds.length).toBeGreaterThan(0);
+      expect(pharm!.mechanisms.length).toBeGreaterThan(0);
+      expect(pharm!.references.length).toBeGreaterThan(0);
+    }
   });
 
   test('deduces WuShu five-element mother-child acupuncture points accurately', () => {

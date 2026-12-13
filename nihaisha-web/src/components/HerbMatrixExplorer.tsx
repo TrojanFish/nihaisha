@@ -9,7 +9,9 @@ import {
 } from '../utils/herbIndex';
 import { TabId, RecentStudyItem } from '../utils/navigation';
 import { ReferenceTarget } from './ReferenceDrawer';
-import { Search, ArrowUpRight, Check, Columns2, X, Leaf } from 'lucide-react';
+import { HerbPharmacologyTooltip } from './HerbPharmacologyTooltip';
+import { getHerbPharmacology } from '../data/herbPharmacology';
+import { Search, ArrowUpRight, Check, Columns2, X, Leaf, FlaskConical } from 'lucide-react';
 
 interface HerbMatrixExplorerProps {
   allCases: MergedCase[];
@@ -40,6 +42,11 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
   const activeEntry = useMemo(
     () => herbIndex.find(e => e.baseName === selectedHerb) || herbIndex[0],
     [herbIndex, selectedHerb]
+  );
+
+  const activePharmacology = useMemo(
+    () => (activeEntry ? getHerbPharmacology(activeEntry.baseName) : null),
+    [activeEntry]
   );
 
   const relatedHanTang = useMemo(
@@ -150,10 +157,13 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                       收载经方 {activeEntry.formulaCount} 首 · 关联汉唐 {relatedHanTang.length} 首 · 关联医案 {relatedCases.length} 例
                     </span>
                   </div>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] flex items-center gap-2">
-                    <Leaf className="w-5 h-5 text-[#2C6A4F]" />
-                    <span>{activeEntry.baseName}</span>
-                  </h3>
+                  <div className="flex items-center flex-wrap gap-2.5">
+                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] flex items-center gap-2">
+                      <Leaf className="w-5 h-5 text-[#2C6A4F]" />
+                      <span>{activeEntry.baseName}</span>
+                    </h3>
+                    <HerbPharmacologyTooltip herbName={activeEntry.baseName} />
+                  </div>
                 </div>
 
                 {activeEntry.usages.length >= 2 && (
@@ -167,6 +177,45 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                   </button>
                 )}
               </header>
+
+              {/* Compact Modern Pharmacology Glance Bar (Hover/Click above for full references) */}
+              {activePharmacology && (
+                <div className="p-3.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif space-y-1.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[var(--jade)]">
+                      <FlaskConical className="w-3.5 h-3.5" />
+                      <span>现代药理活性成分速览</span>
+                      <span className="font-normal text-[var(--text-subtle)]">
+                        · {activePharmacology.chemicalClass}
+                      </span>
+                    </span>
+                    <span className="text-[11px] font-sans italic text-[var(--text-subtle)]">
+                      {activePharmacology.latinName}
+                    </span>
+                  </div>
+                  <div className="text-[var(--text-main)] leading-relaxed">
+                    {activePharmacology.activeCompounds.map((c, idx) => (
+                      <span key={c.name}>
+                        <span className="font-bold text-[var(--accent)]">{c.name}</span>
+                        {c.english && (
+                          <span className="text-[10px] font-mono text-[var(--text-subtle)] ml-0.5">
+                            ({c.english})
+                          </span>
+                        )}
+                        {idx < activePharmacology.activeCompounds.length - 1 && (
+                          <span className="mx-1.5 text-[var(--text-subtle)]">·</span>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)]">
+                    机制提要：{activePharmacology.mechanisms[0]}
+                    <span className="text-[var(--text-subtle)] ml-1.5">
+                      （悬停或点击上方「现代药理 · 文献注」展开完整靶点与研究文献）
+                    </span>
+                  </div>
+                </div>
+              )}
 
               {/* 1. Jingfang Formulas Containing This Herb */}
               <div className="space-y-3">
@@ -412,14 +461,17 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                     className={row.isSharedByAll ? 'bg-[#2C6A4F]/[0.05]' : 'bg-[#FBF6EB]'}
                   >
                     <td className="border border-[#D8C6A8] px-3 py-2 font-bold text-[#2A2016] whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={
-                            row.isSharedByAll ? 'song-kicker-mark-jade' : 'song-kicker-mark'
-                          }
-                          aria-hidden="true"
-                        />
-                        <span>{row.baseHerb}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={
+                              row.isSharedByAll ? 'song-kicker-mark-jade' : 'song-kicker-mark'
+                            }
+                            aria-hidden="true"
+                          />
+                          <span>{row.baseHerb}</span>
+                        </div>
+                        <HerbPharmacologyTooltip herbName={row.baseHerb} compact />
                       </div>
                       <div className="text-[10px] font-normal text-[#8A7662] mt-0.5">
                         {row.isSharedByAll ? '诸方共药' : '加减差异'}

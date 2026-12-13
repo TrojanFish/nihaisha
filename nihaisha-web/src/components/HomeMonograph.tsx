@@ -1,9 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { formulasData } from '../data/formulas';
+import { bencaoHerbsData, CLASSIC_HERB_PAIRS } from '../data/bencaoHerbs';
 import { hantangData } from '../data/hantangFormulas';
 import { acupunctureData } from '../data/acupuncture';
 import { hexagramsData } from '../data/hexagrams';
 import { booksData } from '../data/books';
+import { ZHONGJING_PULSES, ABDOMINAL_ZONES, TENDER_POINT_DIAGNOSTICS } from '../data/diagnostics';
+import { FACE_ZONES } from '../data/xiangfa';
 import { loadAllMergedCases, MergedCase } from '../data/cases';
 import { matchPinyinQuery } from '../utils/pinyin';
 import {
@@ -113,10 +116,58 @@ const NEWCOMER_PATHS: Array<{
 const QUICK_QUERIES = [
   { label: '失眠', query: '失眠' },
   { label: '怕冷', query: '怕冷' },
-  { label: '胃痛', query: '胃痛' },
+  { label: '生附子', query: '生附子' },
   { label: '桂枝汤', query: '桂枝汤' },
   { label: '足三里', query: '足三里' },
   { label: '乾为天', query: '乾为天' },
+];
+
+const SPECIALTY_HALLS: Array<{
+  id: string;
+  numeral: string;
+  kicker: string;
+  tab: TabId;
+  itemId?: string;
+  title: string;
+  desc: string;
+  metric: string;
+}> = [
+  {
+    id: 'hall-bencao',
+    numeral: '甲',
+    kicker: '研经书房 · 药性配伍',
+    tab: 'bencao',
+    title: '神农本草典与药对台',
+    desc: '三品气味归经、生熟炮制剂量禁忌，与经方十六组经典药对协同机理对照。',
+    metric: `${bencaoHerbsData.length} 味本草 · ${CLASSIC_HERB_PAIRS.length} 组药对`,
+  },
+  {
+    id: 'hall-transmission',
+    numeral: '乙',
+    kicker: '临证案台 · 治未病',
+    tab: 'transmission',
+    title: '六经传变与危重决策树',
+    desc: '六经传变路径、见肝传脾五行截断轮，与阴虚→阳虚→阴实重症四径辨治。',
+    metric: '六经图谱 · 五行截断 · 四大危重',
+  },
+  {
+    id: 'hall-diagnostics',
+    numeral: '丙',
+    kicker: '临证案台 · 切诊腹诊',
+    tab: 'diagnostics',
+    title: '仲景脉波 · 腹诊 · 压痛点',
+    desc: '十二核心脉象波形、胸腹九区按诊鉴别，及胸椎 T3–T10 与胆囊/阑尾压痛铁证。',
+    metric: `${ZHONGJING_PULSES.length} 脉 · ${ABDOMINAL_ZONES.length} 腹区 · ${TENDER_POINT_DIAGNOSTICS.length} 压痛`,
+  },
+  {
+    id: 'hall-xiangfa',
+    numeral: '丁',
+    kicker: '天时象数 · 医相同参',
+    tab: 'xiangfa',
+    title: '天纪相法与望诊气色台',
+    desc: '面相十二宫望诊、五色入五脏辨常病真脏色、额凉足温阴阳手诊与测字拆字。',
+    metric: `${FACE_ZONES.length} 宫望诊 · 五色手诊 · 测字`,
+  },
 ];
 
 export const HomeMonograph: React.FC<HomeMonographProps> = ({
@@ -268,6 +319,25 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
         });
       });
 
+    bencaoHerbsData
+      .filter(
+        h =>
+          matchPinyinQuery(h.name, q) ||
+          (h.alias && matchPinyinQuery(h.alias, q)) ||
+          matchPinyinQuery(h.niCommentary, q)
+      )
+      .slice(0, 2)
+      .forEach(h => {
+        results.push({
+          key: `bencao-${h.id}`,
+          tab: 'bencao',
+          itemId: h.id,
+          title: `${h.name} · ${h.grade}`,
+          subtitle: h.niCommentary,
+          categoryLabel: '本草',
+        });
+      });
+
     hantangData
       .filter(
         h =>
@@ -400,7 +470,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
 
             <div className="flex-1 min-w-0 space-y-5">
               <div className="text-xs font-serif tracking-[0.2em] text-[#6B5644]">
-                人纪五经 · 佛州汉唐医案 · 天纪易理
+                人纪五经 · 天纪三道 · 地纪药石 · 佛州汉唐医案
               </div>
 
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#2A2016] leading-[1.2] tracking-[0.03em]">
@@ -409,7 +479,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               </h1>
 
               <p className="text-sm sm:text-base font-serif text-[#6B5644] max-w-xl leading-[1.88] tracking-[0.03em]">
-                以《伤寒杂病论》与《黄帝内经》为骨，融典籍朱批伴读、症状辨证查方、1,257 例汉唐真案与十二时辰象数于一案。
+                贯通人纪、天纪与地纪药石，融十三部典籍朱批、伤寒金匮经方、本草药对、脉腹诊法、针灸配穴、1,257 例汉唐真案与紫微易理相法于一案。
               </p>
 
               {/* Unified Context Search Bar */}
@@ -518,17 +588,21 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 </div>
               </div>
 
-              {/* Unboxed Archival Metrics + Trust Note */}
-              <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#6B5644] tabular-nums">
-                <span>12 部典籍</span>
+              {/* Unboxed Archival Metrics + Trust Note (Live Dataset Counts) */}
+              <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#6B5644] tabular-nums">
+                <span>{booksData.length} 部典籍</span>
                 <span aria-hidden="true" className="text-[#C4B091]">·</span>
-                <span>320+ 经方</span>
+                <span>{formulasData.length} 首经方</span>
                 <span aria-hidden="true" className="text-[#C4B091]">·</span>
-                <span>1,257 例汉唐医案</span>
+                <span>{bencaoHerbsData.length} 味本草</span>
                 <span aria-hidden="true" className="text-[#C4B091]">·</span>
-                <span>100 首 HT 方</span>
+                <span>{hantangData.length} 首 HT 方</span>
                 <span aria-hidden="true" className="text-[#C4B091]">·</span>
-                <span>64 卦象数</span>
+                <span>{acupunctureData.length} 穴位</span>
+                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span>1,257 例医案</span>
+                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span>{hexagramsData.length} 卦象数</span>
                 <span className="w-full text-[11px] text-[#8A7662] mt-1">
                   学术研读与文化整理 · 临证用药请在执业中医师指导下辨证施治
                 </span>
@@ -974,6 +1048,96 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                   <div className="text-[11px] font-serif text-[#6B5644] leading-relaxed mt-1">
                     {step.note}
                   </div>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Direct Companion Bridges: Diji Canon + Acupuncture 5-Law Pairing Studio */}
+          <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-center justify-between gap-3 text-xs font-serif">
+            <span className="text-[#6B5644]">
+              进阶拓展：读完人纪五经，可续参《地纪》药石遗稿与针灸五大配穴实操
+            </span>
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() =>
+                  handleSelectItem({
+                    tab: 'reader',
+                    itemId: 'diji-canon',
+                    title: '地纪·遗稿与经方药石考',
+                    subtitle: '山河风土、地道药材与扶阳破阴实心法',
+                    categoryLabel: '研经书房',
+                  })
+                }
+                className="font-bold text-[#A6281D] hover:underline underline-offset-4 inline-flex items-center gap-1"
+              >
+                <span>展读《地纪·遗稿考》</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  handleSelectItem({
+                    tab: 'acupuncture',
+                    itemId: 'pairing',
+                    title: '针灸五大配穴心法推演台',
+                    subtitle: '五输母子补泻、俞募、原络、会郄与对称针法',
+                    categoryLabel: '天时象数',
+                  })
+                }
+                className="font-bold text-[#2C6A4F] hover:underline underline-offset-4 inline-flex items-center gap-1"
+              >
+                <span>进入针灸五大配穴推演</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 4 Newly Completed Specialty Halls (本草 · 传变 · 脉腹 · 相法) */}
+        <div className="space-y-3">
+          <div className="flex items-baseline justify-between flex-wrap gap-2">
+            <div className="text-xs font-serif font-bold text-[var(--accent)] tracking-[0.14em]">
+              精研专席 · 本草药对 · 传变治未病 · 脉腹诊法 · 医相同参
+            </div>
+            <span className="text-xs font-serif text-[var(--text-subtle)]">
+              直达四大新开临证与象数案台
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
+            {SPECIALTY_HALLS.map(hall => (
+              <button
+                key={hall.id}
+                type="button"
+                onClick={() =>
+                  handleSelectItem({
+                    tab: hall.tab,
+                    itemId: hall.itemId,
+                    title: hall.title,
+                    subtitle: hall.desc,
+                    categoryLabel: hall.kicker.split(' · ')[0],
+                  })
+                }
+                className="text-left p-5 sm:p-6 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] group flex flex-col justify-between gap-4 transition-colors"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-serif">
+                    <span className="text-[var(--accent)] font-bold">{hall.kicker}</span>
+                    <span className="text-[var(--text-subtle)]">{hall.numeral}</span>
+                  </div>
+                  <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug group-hover:text-[var(--accent)] transition-colors">
+                    {hall.title}
+                  </h3>
+                  <p className="text-xs font-serif text-[var(--text-muted)] leading-relaxed">
+                    {hall.desc}
+                  </p>
+                </div>
+                <div className="pt-3 border-t border-[var(--card-border)] flex items-center justify-between gap-2 text-xs font-serif">
+                  <span className="text-[var(--text-subtle)] tabular-nums truncate">
+                    {hall.metric}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)] group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
               </button>
             ))}

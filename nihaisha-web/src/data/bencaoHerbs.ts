@@ -1,3 +1,5 @@
+import { bencaoHerbsExtendedData } from './bencaoHerbsExtended';
+
 export type BencaoGrade = '上品' | '中品' | '下品';
 export type BencaoNature = '大热' | '热' | '温' | '微温' | '平' | '凉' | '微寒' | '寒' | '大寒';
 
@@ -29,7 +31,7 @@ export interface ClassicHerbPair {
   formulas: string[];
 }
 
-export const bencaoHerbsData: BencaoHerb[] = [
+const baseBencaoHerbsData: BencaoHerb[] = [
   // ======================= 上品（养命应天） =======================
   {
     id: 'herb-guizhi',
@@ -1112,6 +1114,16 @@ export const bencaoHerbsData: BencaoHerb[] = [
     relatedFormulas: ['白头翁汤'],
   },
 ];
+
+const seenHerbIds = new Set<string>();
+export const bencaoHerbsData: BencaoHerb[] = [
+  ...baseBencaoHerbsData,
+  ...bencaoHerbsExtendedData,
+].filter(h => {
+  if (seenHerbIds.has(h.id)) return false;
+  seenHerbIds.add(h.id);
+  return true;
+});
 
 export const CLASSIC_HERB_PAIRS: ClassicHerbPair[] = [
   {
