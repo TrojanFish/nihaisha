@@ -9,17 +9,30 @@
     --font-mono-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --bg-main: #F4EBD9;
     --bg-secondary: #EFE4CE;
+    --bg-parchment: #FBF6EB;
+    --bg-surface-soft: #F4EBD9;
+    --bg-surface-hover: #EFE4CE;
     --card-bg: #FBF6EB;
     --card-border: #D8C6A8;
     --card-border-subtle: #E8DBC5;
     --text-main: #2A2016;
     --text-muted: #5C4938;
+    --text-subtle: #6A5745;
     --accent: #A6281D;
+    --accent-solid: #A6281D;
     --accent-hover: #8F2016;
-    --accent-light: #F8ECE2;
-    --accent-border: #E8C8B8;
+    --accent-on-solid: #FBF6EB;
+    --accent-light: rgba(166, 40, 29, 0.08);
+    --accent-border: rgba(166, 40, 29, 0.48);
     --gold: #B45309;
+    --gold-soft: rgba(180, 83, 9, 0.09);
     --green: #2C6A4F;
+    --jade: #2C6A4F;
+    --jade-solid: #2C6A4F;
+    --jade-soft: rgba(44, 106, 79, 0.09);
+    --yao-yang: #2A2016;
+    --yao-yin: #5C4938;
+    --yao-moving: #A6281D;
     /* Song-Edition CJK Reading Rhythm Tokens (宋刻本行气与字距规范) */
     --song-prose-leading: 1.88;
     --song-classical-leading: 2.12;
@@ -824,16 +837,30 @@ svg g[font-family="serif"]:not([font-weight]) {
 html.theme-ink {
   --bg-main: #16120E;
   --bg-secondary: #1E1914;
+  --bg-parchment: #201A15;
+  --bg-surface-soft: #1A1511;
+  --bg-surface-hover: #2C241D;
   --card-bg: #201A15;
-  --card-border: #3B3127;
+  --card-border: #3F3429;
   --card-border-subtle: #2F261E;
   --text-main: #F2EAE0;
   --text-muted: #C6B7A2;
-  --accent: #DC6456;
-  --accent-hover: #E8796C;
-  --accent-light: rgba(220, 100, 86, 0.14);
-  --accent-border: rgba(220, 100, 86, 0.35);
+  --text-subtle: #A89882;
+  --accent: #E26D5E;
+  --accent-solid: #B83D30;
+  --accent-hover: #D44E40;
+  --accent-on-solid: #FAF3E8;
+  --accent-light: rgba(226, 109, 94, 0.16);
+  --accent-border: rgba(226, 109, 94, 0.48);
   --gold: #E3A857;
+  --gold-soft: rgba(227, 168, 87, 0.14);
+  --green: #6CC29B;
+  --jade: #6CC29B;
+  --jade-solid: #245941;
+  --jade-soft: rgba(108, 194, 155, 0.14);
+  --yao-yang: #EFE6D9;
+  --yao-yin: #B7A68F;
+  --yao-moving: #EC796B;
   --song-cjk-tracking: 0.042em;
   --song-heading-tracking: 0.038em;
   --song-marginalia-tracking: 0.045em;
@@ -868,8 +895,17 @@ html.theme-ink ::-webkit-scrollbar-thumb {
 html.theme-ink .bg-white,
 html.theme-ink .bg-\[\#FBF6EB\],
 html.theme-ink .bg-\[\#FBF6EB\]\/95,
+html.theme-ink .bg-\[\#FBF6EB\]\/90,
+html.theme-ink .bg-\[\#FBF6EB\]\/85,
 html.theme-ink .bg-\[\#FBF6EB\]\/80,
-html.theme-ink .bg-\[\#FBF6EB\]\/55 {
+html.theme-ink .bg-\[\#FBF6EB\]\/75,
+html.theme-ink .bg-\[\#FBF6EB\]\/70,
+html.theme-ink .bg-\[\#FBF6EB\]\/65,
+html.theme-ink .bg-\[\#FBF6EB\]\/60,
+html.theme-ink .bg-\[\#FBF6EB\]\/55,
+html.theme-ink .bg-\[\#FBF6EB\]\/50,
+html.theme-ink .bg-\[\#FBF6EB\]\/45,
+html.theme-ink .bg-\[\#FBF6EB\]\/40 {
   background-color: #201A15 !important;
 }
 
@@ -881,6 +917,9 @@ html.theme-ink .bg-white\/95 {
 
 html.theme-ink .bg-\[\#F4EBD9\],
 html.theme-ink .bg-\[\#F4EBD9\]\/95,
+html.theme-ink .bg-\[\#F4EBD9\]\/90,
+html.theme-ink .bg-\[\#F4EBD9\]\/85,
+html.theme-ink .bg-\[\#F4EBD9\]\/80,
 html.theme-ink .bg-\[\#F4EBD9\]\/75,
 html.theme-ink .bg-\[\#F4EBD9\]\/70,
 html.theme-ink .bg-\[\#F4EBD9\]\/65,
@@ -888,6 +927,9 @@ html.theme-ink .bg-\[\#F4EBD9\]\/60,
 html.theme-ink .bg-\[\#F4EBD9\]\/55,
 html.theme-ink .bg-\[\#F4EBD9\]\/50,
 html.theme-ink .bg-\[\#F4EBD9\]\/45,
+html.theme-ink .bg-\[\#F4EBD9\]\/40,
+html.theme-ink .bg-\[\#F4EBD9\]\/35,
+html.theme-ink .bg-\[\#F4EBD9\]\/25,
 html.theme-ink .bg-\[\#F6EFE2\]\/60,
 html.theme-ink .bg-\[\#FAF7F2\],
 html.theme-ink .bg-\[\#FAF8F5\],
@@ -897,22 +939,38 @@ html.theme-ink .bg-\[\#FAF8F4\] {
 
 html.theme-ink .bg-\[\#D8C6A8\],
 html.theme-ink .bg-\[\#E8DBC5\] {
-  background-color: #3B3127 !important;
+  background-color: #3F3429 !important;
 }
 
 html.theme-ink .bg-\[\#EFE4CE\],
+html.theme-ink .bg-\[\#EFE4CE\]\/90,
+html.theme-ink .bg-\[\#EFE4CE\]\/85,
+html.theme-ink .bg-\[\#EFE4CE\]\/80,
 html.theme-ink .bg-\[\#EFE4CE\]\/70,
+html.theme-ink .bg-\[\#EFE4CE\]\/60,
 html.theme-ink .hover\:bg-\[\#EAE3D6\]:hover,
 html.theme-ink .hover\:bg-\[\#EFE4CE\]:hover,
+html.theme-ink .hover\:bg-\[\#EFE4CE\]\/85:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/85:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/75:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/70:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/65:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/60:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/55:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/50:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/45:hover,
 html.theme-ink .hover\:bg-\[\#FBF6EB\]:hover,
 html.theme-ink .hover\:bg-\[\#FBF6EB\]\/70:hover,
 html.theme-ink .hover\:bg-\[\#FBF6EB\]\/60:hover {
-  background-color: #2A221B !important;
+  background-color: #2B231C !important;
+}
+
+html.theme-ink .bg-\[\#A6281D\]\/\[0\.06\],
+html.theme-ink .bg-\[\#A6281D\]\/\[0\.07\],
+html.theme-ink .bg-\[\#A6281D\]\/\[0\.08\],
+html.theme-ink .bg-\[\#A6281D\]\/\[0\.11\] {
+  background-color: rgba(226, 109, 94, 0.16) !important;
 }
 
 html.theme-ink .border-\[\#D8C6A8\],
@@ -924,14 +982,25 @@ html.theme-ink .border-\[\#E8DFD1\],
 html.theme-ink .border-\[\#E5DCD0\],
 html.theme-ink .border-\[\#D5C7B3\],
 html.theme-ink .border-\[\#CBB592\],
+html.theme-ink .border-\[\#DFD2BC\],
 html.theme-ink .divide-\[\#E8DBC5\] > :not([hidden]) ~ :not([hidden]),
 html.theme-ink .divide-\[\#D8C6A8\] > :not([hidden]) ~ :not([hidden]),
 html.theme-ink .divide-\[\#D8C6A8\]\/60 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #3B3127 !important;
+  border-color: #3F3429 !important;
 }
 
-html.theme-ink .border-\[\#2A2016\] {
+html.theme-ink .border-\[\#2A2016\],
+html.theme-ink .border-\[\#6B5644\],
+html.theme-ink .border-\[\#6B5644\]\/50 {
   border-color: #7D6A56 !important;
+}
+
+html.theme-ink .ancient-double-border {
+  border-color: #463A2E !important;
+}
+
+html.theme-ink .ancient-double-border-accent {
+  border-color: #E26D5E !important;
 }
 
 html.theme-ink .border-\[\#A6281D\],
@@ -941,13 +1010,22 @@ html.theme-ink .hover\:border-\[\#A6281D\]:hover {
   border-color: #E26D5E !important;
 }
 
+html.theme-ink .border-\[\#A6281D\]\/70,
+html.theme-ink .border-\[\#A6281D\]\/60,
+html.theme-ink .border-\[\#A6281D\]\/55,
 html.theme-ink .border-\[\#A6281D\]\/50,
+html.theme-ink .border-\[\#A6281D\]\/45,
 html.theme-ink .border-\[\#A6281D\]\/40,
 html.theme-ink .border-\[\#A6281D\]\/35,
 html.theme-ink .border-\[\#A6281D\]\/30,
 html.theme-ink .border-\[\#A6281D\]\/25,
 html.theme-ink .hover\:border-\[\#A6281D\]\/60:hover {
-  border-color: rgba(226, 109, 94, 0.45) !important;
+  border-color: rgba(226, 109, 94, 0.5) !important;
+}
+
+html.theme-ink .ring-\[\#A6281D\],
+html.theme-ink .ring-\[\#A6281D\]\/70 {
+  --tw-ring-color: #E26D5E !important;
 }
 
 html.theme-ink .border-\[\#2C6A4F\],
@@ -956,12 +1034,15 @@ html.theme-ink .hover\:border-\[\#2C6A4F\]:hover {
 }
 
 html.theme-ink .border-\[\#2C6A4F\]\/60,
+html.theme-ink .border-\[\#2C6A4F\]\/55,
 html.theme-ink .border-\[\#2C6A4F\]\/50,
+html.theme-ink .border-\[\#2C6A4F\]\/45,
 html.theme-ink .border-\[\#2C6A4F\]\/40 {
-  border-color: rgba(108, 194, 155, 0.5) !important;
+  border-color: rgba(108, 194, 155, 0.52) !important;
 }
 
 html.theme-ink .border-\[\#B45309\],
+html.theme-ink .border-\[\#B45309\]\/60,
 html.theme-ink .border-\[\#B45309\]\/50 {
   border-color: #E3A857 !important;
 }
@@ -1009,7 +1090,8 @@ html.theme-ink .text-\[\#B45309\] {
   color: #E3A857 !important;
 }
 
-html.theme-ink .bg-\[\#A6281D\] {
+html.theme-ink .bg-\[\#A6281D\],
+html.theme-ink .hover\:bg-\[\#A6281D\]:hover {
   background-color: #B83D30 !important;
 }
 
@@ -1026,7 +1108,7 @@ html.theme-ink .hover\:bg-\[\#2C6A4F\]:hover {
 }
 
 html.theme-ink .bg-\[\#B45309\] {
-  background-color: #DDA557 !important;
+  background-color: #C78B36 !important;
 }
 
 html.theme-ink .border-\[\#8F2016\] {
@@ -1240,6 +1322,264 @@ html.theme-ink .bg-\[\#C4594B\] {
 html.theme-ink mark {
   background-color: rgba(217, 107, 94, 0.25) !important;
   color: #F08A7E !important;
+}
+
+/* ======================================================= */
+/* I-CHING RITUAL STUDIO & YAO MORPH VFX (铜钱掷卦 · 变爻) */
+/* ======================================================= */
+.song-coin-stage {
+  perspective: 960px;
+}
+
+@keyframes songCoinToss3D {
+  0% {
+    transform: translateY(0) rotateX(0deg) rotateY(0deg) scale(1);
+    filter: drop-shadow(0 2px 3px rgba(42, 32, 22, 0.22));
+  }
+  34% {
+    transform: translateY(-28px) rotateX(320deg) rotateY(360deg) scale(1.1);
+    filter: drop-shadow(0 18px 12px rgba(42, 32, 22, 0.34));
+  }
+  70% {
+    transform: translateY(3px) rotateX(680deg) rotateY(700deg) scale(0.96);
+    filter: drop-shadow(0 2px 2px rgba(42, 32, 22, 0.38));
+  }
+  84% {
+    transform: translateY(-6px) rotateX(720deg) rotateY(720deg) scale(1.02);
+    filter: drop-shadow(0 6px 6px rgba(42, 32, 22, 0.26));
+  }
+  100% {
+    transform: translateY(0) rotateX(720deg) rotateY(720deg) scale(1);
+    filter: drop-shadow(0 3px 4px rgba(42, 32, 22, 0.24));
+  }
+}
+
+@keyframes songCoinImpactRipple {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  58% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  68% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes songYaoEmerge {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scaleX(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scaleX(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scaleX(1);
+  }
+}
+
+@keyframes songYaoEnergySweep {
+  0% {
+    transform: translateX(-110%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateX(130%);
+    opacity: 0;
+  }
+}
+
+@keyframes songYaoMorphPop {
+  0% {
+    transform: scaleX(0.86) scaleY(1.28);
+    filter: brightness(1.35);
+  }
+  55% {
+    transform: scaleX(1.03) scaleY(0.95);
+    filter: brightness(1.1);
+  }
+  100% {
+    transform: scaleX(1) scaleY(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes songMovingAura {
+  0%, 100% {
+    box-shadow: inset 0 0 0 1px var(--accent-border), 0 0 0 0 rgba(166, 40, 29, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 0 1px var(--accent), 0 0 16px -2px var(--accent-border);
+  }
+}
+
+.song-coin-toss {
+  animation: songCoinToss3D 0.74s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-style: preserve-3d;
+}
+
+.song-coin-ripple {
+  animation: songCoinImpactRipple 0.78s ease-out both;
+}
+
+.song-yao-emerge {
+  animation: songYaoEmerge 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.song-yao-morph {
+  animation: songYaoMorphPop 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.song-yao-sweep-bar {
+  position: relative;
+  overflow: hidden;
+}
+
+.song-yao-sweep-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(251, 246, 235, 0.75) 50%,
+    transparent 100%
+  );
+  animation: songYaoEnergySweep 0.56s ease-out both;
+  pointer-events: none;
+}
+
+.song-moving-aura {
+  animation: songMovingAura 2.6s ease-in-out infinite;
+}
+
+/* Enhanced Song Xuan-Paper Plaque Surface (澄心堂宣纸 · 松烟暗墨双版通用) */
+.song-xuan-plaque {
+  background-color: var(--bg-surface-soft);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.04'/%3E%3C/svg%3E");
+  border: 1px solid var(--card-border);
+}
+
+@keyframes songSeamFlare {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.25);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.1);
+  }
+}
+
+@keyframes songChangedReveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes songBridgeFlow {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(220%);
+    opacity: 0;
+  }
+}
+
+@keyframes songDeskImpact {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  44% {
+    transform: translateY(0);
+  }
+  52% {
+    transform: translateY(2.5px);
+  }
+  62% {
+    transform: translateY(-1px);
+  }
+  72% {
+    transform: translateY(0.8px);
+  }
+}
+
+.song-seam-flare {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  background: radial-gradient(circle, var(--gold) 0%, var(--accent) 52%, transparent 74%);
+  animation: songSeamFlare 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+  pointer-events: none;
+}
+
+.song-changed-reveal {
+  animation: songChangedReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.song-bridge-filament {
+  position: relative;
+  overflow: hidden;
+  height: 1.5px;
+  background: var(--accent-border);
+}
+
+.song-bridge-filament::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--accent), transparent);
+  animation: songBridgeFlow 1.65s ease-in-out infinite;
+}
+
+.song-desk-impact {
+  animation: songDeskImpact 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .song-coin-toss,
+  .song-coin-ripple,
+  .song-yao-emerge,
+  .song-yao-morph,
+  .song-yao-sweep-bar::after,
+  .song-moving-aura,
+  .song-seam-flare,
+  .song-changed-reveal,
+  .song-bridge-filament::after,
+  .song-desk-impact {
+    animation: none !important;
+  }
 }
 
 /* ======================================================= */

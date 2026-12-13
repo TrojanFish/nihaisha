@@ -1,60 +1,151 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { hexagramsData, Hexagram } from '../data/hexagrams';
 import {
-  EIGHT_PALACES_CONFIG,
-  getHexLines,
-  findHexByLines,
+  XIANTIAN_TRIGRAMS_META,
   buildHexagramNajia,
-  tossThreeCoins,
-  castMeihuaByTime,
-  castMeihuaByNumbers,
-  CoinTossResult,
+  evaluateMovingYaoTransform,
+  findHexByLines,
+  getHexLines,
+  getSixRelation,
   MeihuaReading,
 } from '../utils/ichingEngine';
+import {
+  isHapticSupported,
+  isIchingHapticEnabled,
+  isIchingSoundEnabled,
+  playYaoToggleSound,
+  setIchingHapticEnabled,
+  setIchingSoundEnabled,
+} from '../utils/ichingSoundEngine';
+import { getDivinationRecords, subscribeDivinationRecords } from '../utils/studyProgress';
 import { PageHeader } from './PageHeader';
-import { MobileBackBar } from './MobileBackBar';
 import { BookmarkButton } from './BookmarkButton';
 import { ClassicRecitationBar } from './ClassicRecitationBar';
+import { ExportCardModal } from './ExportCardModal';
+import { HexagramAtlasMatrix } from './iching/HexagramAtlasMatrix';
+import {
+  DivinationOutcomePayload,
+  DivinationRitualStudio,
+} from './iching/DivinationRitualStudio';
+import {
+  YaoSublimationParticles,
+  YaoSublimationParticlesHandle,
+} from './iching/YaoSublimationParticles';
 import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
 import {
-  Compass,
-  Search,
-  Copy,
-  Check,
-  BookOpen,
   ArrowRight,
-  RotateCcw,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   Coins,
-  Clock,
+  Compass,
+  Copy,
+  FileText,
+  Grid3X3,
   Layers,
+  RotateCcw,
+  Vibrate,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 
+type StageAct = 'deduce' | 'divine' | 'atlas';
+
 const YAO_POS_LABELS = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
+
+/** Zhuxi (朱熹《易学启蒙》) classical moving-line oracle interpretation rule */
+function getZhuxiOracleGuidance(
+  baseHex: Hexagram,
+  changedHex: Hexagram | null,
+  movingYaos: number[],
+  baseClassicalNames: string[],
+  changedClassicalNames: string[]
+): { ruleTag: string; detail: string } {
+  const count = movingYaos.length;
+  if (count === 0) {
+    return {
+      ruleTag: '六爻安静',
+      detail: `依《易学启蒙》古法，六爻皆静则专以本卦「${baseHex.name}」卦辞与大象断事。`,
+    };
+  }
+  if (count === 1) {
+    const idx = movingYaos[0];
+    return {
+      ruleTag: '一爻动',
+      detail: `以本卦「${baseHex.name}」变爻【${baseClassicalNames[idx]}】之爻位辞理与纳甲化出六亲为主断。`,
+    };
+  }
+  if (count === 2) {
+    const [low, high] = movingYaos;
+    return {
+      ruleTag: '二爻动',
+      detail: `参看本卦【${baseClassicalNames[low]}】【${baseClassicalNames[high]}】两变爻，以上位【${baseClassicalNames[high]}】为主断。`,
+    };
+  }
+  if (count === 3) {
+    return {
+      ruleTag: '三爻动',
+      detail: `贞悔并观：以本卦「${baseHex.name}」卦辞为贞（当前），之卦「${changedHex?.name || baseHex.name}」卦辞为悔（趋向），主看本卦。`,
+    };
+  }
+  if (count === 4) {
+    const staticYaos = [0, 1, 2, 3, 4, 5].filter(i => !movingYaos.includes(i));
+    const lowStatic = staticYaos[0];
+    return {
+      ruleTag: '四爻动',
+      detail: `动极反静：改看之卦「${changedHex?.name || baseHex.name}」二静爻，以下位静爻【${changedClassicalNames[lowStatic]}】为主断。`,
+    };
+  }
+  if (count === 5) {
+    const onlyStatic = [0, 1, 2, 3, 4, 5].find(i => !movingYaos.includes(i)) ?? 0;
+    return {
+      ruleTag: '五爻动',
+      detail: `专取之卦「${changedHex?.name || baseHex.name}」唯一静爻【${changedClassicalNames[onlyStatic]}】之象数义理为主断。`,
+    };
+  }
+  if (baseHex.num === 1) {
+    return {
+      ruleTag: '六爻皆动 · 乾用九',
+      detail: '乾卦六爻全动，用「用九：见群龙无首，吉」断之，刚健而不自居其首。',
+    };
+  }
+  if (baseHex.num === 2) {
+    return {
+      ruleTag: '六爻皆动 · 坤用六',
+      detail: '坤卦六爻全动，用「用六：利永贞」断之，守柔顺正道而终成大业。',
+    };
+  }
+  return {
+    ruleTag: '六爻皆动',
+    detail: `物极必反：全变而化之卦「${changedHex?.name || baseHex.name}」，直以之卦卦辞与大象为主断。`,
+  };
+}
 
 const MiniYaoGlyph: React.FC<{ lines: number[]; movingSet?: Set<number> }> = ({
   lines,
   movingSet,
 }) => (
-  <div className="w-8 flex flex-col gap-[2px] shrink-0" aria-hidden="true">
+  <div className="w-8 flex flex-col gap-[2.5px] shrink-0" aria-hidden="true">
     {[5, 4, 3, 2, 1, 0].map(idx => {
       const isMoving = movingSet?.has(idx);
       return lines[idx] === 1 ? (
         <span
           key={idx}
-          className={`h-[2.5px] w-full block ${
-            isMoving ? 'bg-[#A6281D]' : 'bg-[var(--text-main)]'
+          className={`h-[3px] w-full block ${
+            isMoving ? 'bg-[var(--yao-moving)]' : 'bg-[var(--yao-yang)]'
           }`}
         />
       ) : (
-        <span key={idx} className="h-[2.5px] w-full flex items-center gap-[3px]">
+        <span key={idx} className="h-[3px] w-full flex items-center gap-[3.5px]">
           <span
             className={`h-full flex-1 block ${
-              isMoving ? 'bg-[#A6281D]' : 'bg-[var(--text-muted)]'
+              isMoving ? 'bg-[var(--yao-moving)]' : 'bg-[var(--yao-yin)]'
             }`}
           />
           <span
             className={`h-full flex-1 block ${
-              isMoving ? 'bg-[#A6281D]' : 'bg-[var(--text-muted)]'
+              isMoving ? 'bg-[var(--yao-moving)]' : 'bg-[var(--yao-yin)]'
             }`}
           />
         </span>
@@ -63,18 +154,138 @@ const MiniYaoGlyph: React.FC<{ lines: number[]; movingSet?: Set<number> }> = ({
   </div>
 );
 
-const SongCoinGlyph: React.FC<{ isBack: boolean }> = ({ isBack }) => (
-  <span
-    className={`w-7 h-7 rounded-full border-2 inline-flex items-center justify-center text-[10px] font-serif font-bold select-none ${
-      isBack
-        ? 'border-[#A6281D] bg-[#F4EBD9] text-[#A6281D]'
-        : 'border-[#6B5644] bg-[#EFE4CE] text-[#2A2016]'
-    }`}
-    title={isBack ? '背（花 · 阳面）' : '字（开元 · 阴面）'}
-  >
-    {isBack ? '背' : '字'}
-  </span>
+/** Monumental interactive carved 6-Yao Seal Altar in the Hero Plaque */
+const HeroCarvedHexMonument: React.FC<{
+  lines: number[];
+  movingSet: Set<number>;
+  lastToggled: { idx: number; tick: number } | null;
+  onToggleYao: (yaoIdx: number) => void;
+}> = ({ lines, movingSet, lastToggled, onToggleYao }) => (
+  <div className="song-colophon-frame song-xuan-plaque p-4 w-36 sm:w-44 shrink-0 select-none">
+    <div className="flex items-center justify-between text-[10px] font-serif text-[var(--text-subtle)] mb-2.5 border-b border-[var(--card-border-subtle)] pb-1.5">
+      <span className="font-bold text-[var(--text-muted)]">卦象立极</span>
+      <span>点爻设动</span>
+    </div>
+    <div className="flex flex-col gap-2">
+      {[5, 4, 3, 2, 1, 0].map(yaoIdx => {
+        const isYang = lines[yaoIdx] === 1;
+        const isMoving = movingSet.has(yaoIdx);
+        const isJustToggled = lastToggled?.idx === yaoIdx;
+        return (
+          <React.Fragment key={yaoIdx}>
+            <button
+              type="button"
+              onClick={() => onToggleYao(yaoIdx)}
+              title={`点击切换${YAO_POS_LABELS[yaoIdx]}为动爻`}
+              className="w-full py-0.5 flex items-center gap-1.5 group focus:outline-none"
+            >
+              <div
+                key={isJustToggled ? `hero-yao-${yaoIdx}-${lastToggled.tick}` : `hero-yao-${yaoIdx}`}
+                className={`w-full relative flex items-center ${isJustToggled ? 'song-yao-morph' : ''}`}
+              >
+                {isJustToggled && isMoving && (
+                  <span aria-hidden="true" className="song-seam-flare" />
+                )}
+                {isYang ? (
+                  <span
+                    className={`h-3.5 w-full block transition-colors ${
+                      isMoving
+                        ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                        : 'bg-[var(--yao-yang)] group-hover:bg-[var(--yao-moving)]'
+                    }`}
+                  />
+                ) : (
+                  <span className="h-3.5 w-full flex items-center gap-3">
+                    <span
+                      className={`h-full flex-1 block transition-colors ${
+                        isMoving
+                          ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                          : 'bg-[var(--yao-yin)] group-hover:bg-[var(--yao-moving)]'
+                      }`}
+                    />
+                    <span
+                      className={`h-full flex-1 block transition-colors ${
+                        isMoving
+                          ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                          : 'bg-[var(--yao-yin)] group-hover:bg-[var(--yao-moving)]'
+                      }`}
+                    />
+                  </span>
+                )}
+              </div>
+            </button>
+            {yaoIdx === 3 && (
+              <div
+                aria-hidden="true"
+                className="border-t border-dashed border-[var(--card-border)] my-0.5"
+              />
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  </div>
 );
+
+/** Visual Resonance Brackets connecting 初↔四, 二↔五, 三↔上 in Zhouyi Yili mode */
+const ResonanceArcRail: React.FC<{ lines: number[] }> = ({ lines }) => {
+  const pairs = [
+    { topRow: 0, bottomRow: 3, resonant: lines[5] !== lines[2], x: 16, label: '三上' },
+    { topRow: 1, bottomRow: 4, resonant: lines[4] !== lines[1], x: 40, label: '二五' },
+    { topRow: 2, bottomRow: 5, resonant: lines[3] !== lines[0], x: 64, label: '初四' },
+  ];
+  const rowY = (r: number) => r * 52 + 26;
+
+  return (
+    <div
+      className="hidden md:flex flex-col items-center justify-between w-24 shrink-0 border-l border-[var(--card-border-subtle)] pl-2"
+      aria-label="上下卦相应图谱"
+    >
+      <svg viewBox="0 0 88 312" className="w-full h-[312px]">
+        {pairs.map(p => {
+          const y1 = rowY(p.topRow);
+          const y2 = rowY(p.bottomRow);
+          const midY = (y1 + y2) / 2;
+          const strokeColor = p.resonant ? 'var(--jade)' : 'var(--text-subtle)';
+          return (
+            <g key={p.label}>
+              <path
+                d={`M 4 ${y1} L ${p.x} ${y1} L ${p.x} ${y2} L 4 ${y2}`}
+                fill="none"
+                stroke={strokeColor}
+                strokeWidth={p.resonant ? 1.8 : 1.1}
+                strokeDasharray={p.resonant ? undefined : '3 3'}
+                strokeOpacity={p.resonant ? 0.92 : 0.6}
+              />
+              <circle cx="4" cy={y1} r="2.5" fill={strokeColor} />
+              <circle cx="4" cy={y2} r="2.5" fill={strokeColor} />
+              <rect
+                x={p.x - 9}
+                y={midY - 9}
+                width="18"
+                height="18"
+                fill="var(--card-bg)"
+                stroke={strokeColor}
+                strokeWidth="1"
+              />
+              <text
+                x={p.x}
+                y={midY + 3.5}
+                textAnchor="middle"
+                fontSize="9.5"
+                fontFamily="serif"
+                fontWeight="700"
+                fill={strokeColor}
+              >
+                {p.resonant ? '应' : '敌'}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+};
 
 const findHexById = (itemId?: string): Hexagram | undefined => {
   if (!itemId) return undefined;
@@ -87,46 +298,78 @@ interface HexagramMatrixProps {
 }
 
 export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, onNavigate }) => {
+  const [activeAct, setActiveAct] = useState<StageAct>('deduce');
   const [selectedHex, setSelectedHex] = useState<Hexagram>(
     () => findHexById(initialItemId) || hexagramsData[0]
   );
-  // Multi-moving-line support (0..5 indices) without overwriting base hexagram
   const [movingYaos, setMovingYaos] = useState<number[]>([]);
+  const [lastToggledYao, setLastToggledYao] = useState<{ idx: number; tick: number } | null>(null);
   const [yaoViewMode, setYaoViewMode] = useState<'najia' | 'yili'>('najia');
-  const [query, setQuery] = useState('');
-  const [activePalace, setActivePalace] = useState('all');
   const [copied, setCopied] = useState(false);
-  const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
-    initialItemId ? 'detail' : 'list'
-  );
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isIchingSoundEnabled());
+  const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => isIchingHapticEnabled());
+  const hapticSupported = useMemo(() => isHapticSupported(), []);
+  const altarParticlesRef = useRef<YaoSublimationParticlesHandle | null>(null);
+  const burstTimerRef = useRef<number | null>(null);
 
-  // Divination Studio State (金钱课 / 梅花易数)
-  const [showDivination, setShowDivination] = useState(false);
-  const [divMethod, setDivMethod] = useState<'coins' | 'meihua'>('coins');
-  const [coinTosses, setCoinTosses] = useState<CoinTossResult[]>([]);
-  const [meihuaNumA, setMeihuaNumA] = useState('5');
-  const [meihuaNumB, setMeihuaNumB] = useState('8');
-  const [meihuaNumC, setMeihuaNumC] = useState('');
+  useEffect(() => {
+    return () => {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Active cast context banner (from Divination Studio or replayed record)
+  const [castQuestion, setCastQuestion] = useState<string | null>(null);
+  const [castSourceLabel, setCastSourceLabel] = useState<string | null>(null);
   const [meihuaReading, setMeihuaReading] = useState<MeihuaReading | null>(null);
-  const [castBanner, setCastBanner] = useState<string | null>(null);
+  const [archiveCount, setArchiveCount] = useState<number>(() => getDivinationRecords().length);
+
+  useEffect(() => {
+    return subscribeDivinationRecords(list => setArchiveCount(list.length));
+  }, []);
 
   useEffect(() => {
     const found = findHexById(initialItemId);
     if (found) {
       setSelectedHex(found);
       setMovingYaos([]);
+      setLastToggledYao(null);
+      setCastQuestion(null);
+      setCastSourceLabel(null);
       setMeihuaReading(null);
-      setCastBanner(null);
-      setActivePalace('all');
-      setQuery('');
-      setMobilePane('detail');
+      setActiveAct('deduce');
     }
   }, [initialItemId]);
 
-  const selectHexAndTrack = (hex: Hexagram, nextMoving: number[] = []) => {
+  const handleToggleSound = () => {
+    setSoundEnabled(prev => {
+      const next = !prev;
+      setIchingSoundEnabled(next);
+      return next;
+    });
+  };
+
+  const handleToggleHaptic = () => {
+    setHapticEnabled(prev => {
+      const next = !prev;
+      setIchingHapticEnabled(next);
+      return next;
+    });
+  };
+
+  const selectHexAndTrack = (hex: Hexagram, nextMoving: number[] = [], keepCastContext = false) => {
     setSelectedHex(hex);
     setMovingYaos(nextMoving);
-    setMobilePane('detail');
+    setLastToggledYao(null);
+    if (!keepCastContext) {
+      setCastQuestion(null);
+      setCastSourceLabel(null);
+      setMeihuaReading(null);
+    }
+    setActiveAct('deduce');
     recordRecentStudyItem({
       tab: 'hexagrams',
       itemId: String(hex.num),
@@ -134,6 +377,19 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
       subtitle: hex.niTianjiInsights,
       categoryLabel: '天纪易经',
     });
+  };
+
+  const handleApplyDivination = (payload: DivinationOutcomePayload) => {
+    setCastQuestion(payload.question);
+    setCastSourceLabel(payload.sourceLabel);
+    setMeihuaReading(payload.meihuaReading);
+    selectHexAndTrack(payload.baseHex, payload.movingYaos, true);
+  };
+
+  const handleStepHex = (delta: number) => {
+    const idx = hexagramsData.findIndex(h => h.num === selectedHex.num);
+    const nextIdx = (idx + delta + hexagramsData.length) % hexagramsData.length;
+    selectHexAndTrack(hexagramsData[nextIdx], []);
   };
 
   const currentLines = useMemo(() => getHexLines(selectedHex), [selectedHex]);
@@ -154,7 +410,10 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
     ],
     [currentLines]
   );
-  const nuclearHex = useMemo(() => findHexByLines(nuclearLines) || selectedHex, [nuclearLines, selectedHex]);
+  const nuclearHex = useMemo(
+    () => findHexByLines(nuclearLines) || selectedHex,
+    [nuclearLines, selectedHex]
+  );
 
   const changedLines = useMemo(() => {
     if (movingYaos.length === 0) return currentLines;
@@ -166,787 +425,1027 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
     [movingYaos.length, changedLines, selectedHex]
   );
 
-  const relatedTransforms = useMemo(() => {
+  const changedNajia = useMemo(
+    () => (changedHex ? buildHexagramNajia(changedHex) : null),
+    [changedHex]
+  );
+
+  const zhuxiGuidance = useMemo(
+    () =>
+      getZhuxiOracleGuidance(
+        selectedHex,
+        changedHex,
+        movingYaos,
+        najia.lines.map(l => l.classicalName),
+        (changedNajia || najia).lines.map(l => l.classicalName)
+      ),
+    [selectedHex, changedHex, movingYaos, najia, changedNajia]
+  );
+
+  const upperMeta = useMemo(
+    () => XIANTIAN_TRIGRAMS_META.find(t => t.key === selectedHex.upperTrigram),
+    [selectedHex.upperTrigram]
+  );
+  const lowerMeta = useMemo(
+    () => XIANTIAN_TRIGRAMS_META.find(t => t.key === selectedHex.lowerTrigram),
+    [selectedHex.lowerTrigram]
+  );
+
+  const evolutionChain = useMemo(() => {
     const oppositeLines = currentLines.map(b => (b === 1 ? 0 : 1));
     const overturnedLines = [...currentLines].reverse();
-    return [
+    const list: Array<{
+      tag: string;
+      note: string;
+      hex: Hexagram | undefined;
+      lines: number[];
+      highlight?: boolean;
+      hlSet?: Set<number>;
+    }> = [
       {
-        tag: '互卦',
-        note: '中爻藏机（事态演变过程）',
+        tag: '互卦 · 过程',
+        note: '二三四五中爻藏机',
         hex: nuclearHex,
         lines: nuclearLines,
       },
       {
-        tag: '错卦',
-        note: '阴阳旁通（立场截然相反）',
+        tag: '错卦 · 旁通',
+        note: '六爻阴阳尽反，换位省察',
         hex: findHexByLines(oppositeLines),
         lines: oppositeLines,
       },
       {
-        tag: '综卦',
-        note: '反覆易位（换位客观看待）',
+        tag: '综卦 · 反覆',
+        note: '上下倒置，观彼方立场',
         hex: findHexByLines(overturnedLines),
         lines: overturnedLines,
       },
     ];
-  }, [currentLines, nuclearHex, nuclearLines]);
+    if (changedHex) {
+      list.unshift({
+        tag: '之卦 · 归宿',
+        note: `动${movingYaos.map(i => i + 1).join('·')}爻所化终局`,
+        hex: changedHex,
+        lines: changedLines,
+        highlight: true,
+        hlSet: movingSet,
+      });
+    }
+    return list;
+  }, [currentLines, nuclearHex, nuclearLines, changedHex, changedLines, movingYaos, movingSet]);
 
   const handleToggleMovingYao = (yaoIdx: number) => {
     setMeihuaReading(null);
-    setCastBanner(null);
+    const willBeMoving = !movingYaos.includes(yaoIdx);
+    const isYang = currentLines[yaoIdx] === 1;
+    const willBeDual = willBeMoving || movingYaos.length > 1;
+    playYaoToggleSound(willBeMoving, isYang);
+    setLastToggledYao(prev => ({ idx: yaoIdx, tick: (prev?.tick ?? 0) + 1 }));
     setMovingYaos(prev =>
-      prev.includes(yaoIdx) ? prev.filter(i => i !== yaoIdx) : [...prev, yaoIdx].sort((a, b) => a - b)
+      prev.includes(yaoIdx)
+        ? prev.filter(i => i !== yaoIdx)
+        : [...prev, yaoIdx].sort((a, b) => a - b)
     );
-  };
 
-  // === Coin Divination Handlers ===
-  const finalizeCoinCast = (tosses: CoinTossResult[]) => {
-    const bits = tosses.map(t => t.bit);
-    const movings = tosses
-      .map((t, idx) => (t.isMoving ? idx : -1))
-      .filter(idx => idx !== -1);
-    const hex = findHexByLines(bits);
-    if (hex) {
-      setMeihuaReading(null);
-      setCastBanner(
-        `金钱课成卦 · 本卦「${hex.name}」${
-          movings.length > 0
-            ? `，动爻：${movings.map(i => YAO_POS_LABELS[i]).join('、')}`
-            : '（六爻安静，以本卦卦辞断）'
-        }`
-      );
-      selectHexAndTrack(hex, movings);
-    }
-  };
-
-  const handleSingleCoinToss = () => {
-    if (coinTosses.length >= 6) {
-      const fresh = [tossThreeCoins()];
-      setCoinTosses(fresh);
-      return;
-    }
-    const next = [...coinTosses, tossThreeCoins()];
-    setCoinTosses(next);
-    if (next.length === 6) {
-      finalizeCoinCast(next);
-    }
-  };
-
-  const handleFullSixCoinToss = () => {
-    const allSix = Array.from({ length: 6 }, () => tossThreeCoins());
-    setCoinTosses(allSix);
-    finalizeCoinCast(allSix);
-  };
-
-  // === Meihua Handlers ===
-  const applyMeihuaReading = (reading: MeihuaReading | null) => {
-    if (!reading) return;
-    setMeihuaReading(reading);
-    setCastBanner(reading.sourceLabel);
-    selectHexAndTrack(reading.baseHex, [reading.movingYaoIdx]);
-  };
-
-  const handleMeihuaTime = () => {
-    applyMeihuaReading(castMeihuaByTime(new Date()));
-  };
-
-  const handleMeihuaNumbers = () => {
-    const a = parseInt(meihuaNumA, 10) || 1;
-    const b = parseInt(meihuaNumB, 10) || 1;
-    const c = parseInt(meihuaNumC, 10) || 0;
-    applyMeihuaReading(castMeihuaByNumbers(a, b, c));
-  };
-
-  const filteredHex = useMemo(() => {
-    return hexagramsData.filter(h => {
-      if (activePalace !== 'all') {
-        const pal = EIGHT_PALACES_CONFIG.find(p => p.id === activePalace);
-        if (pal && pal.range && !pal.range.includes(h.num)) {
-          return false;
-        }
-      }
-      if (!query.trim()) return true;
-      const q = query.trim().toLowerCase();
-      return (
-        h.name.toLowerCase().includes(q) ||
-        h.pinyin.toLowerCase().includes(q) ||
-        h.divinationKey.toLowerCase().includes(q) ||
-        h.judgment.toLowerCase().includes(q)
-      );
+    // Fire ink-cinnabar & gold-leaf sublimation particles aligned to the toggled Yao row
+    const rowRatioY = (5 - yaoIdx + 0.5) / 6;
+    const mode = willBeMoving ? (isYang ? 'yang-to-yin' : 'yin-to-yang') : 'settle';
+    altarParticlesRef.current?.burstYaoSublimation({
+      rowRatioY,
+      centerRatioX: willBeDual ? 0.32 : 0.5,
+      mode,
     });
-  }, [activePalace, query]);
+    if (willBeMoving) {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+      }
+      burstTimerRef.current = window.setTimeout(() => {
+        altarParticlesRef.current?.burstYaoSublimation({
+          rowRatioY,
+          centerRatioX: 0.7,
+          mode: isYang ? 'yang-to-yin' : 'yin-to-yang',
+        });
+      }, 125);
+    }
+  };
+
+  const buildFormattedReadingText = () => {
+    const linesArr: string[] = [];
+    if (castQuestion) {
+      linesArr.push(`【所问占题】${castQuestion}`);
+    }
+    if (castSourceLabel) {
+      linesArr.push(`【起卦源流】${castSourceLabel}`);
+    }
+    linesArr.push(
+      `【本卦象数】第${selectedHex.num}卦 ${selectedHex.name}（${selectedHex.symbol}）· ${najia.palaceLabel}（五行属${najia.palaceElement}）· ${najia.rankLabel} · 日辰${najia.todayDayGanzhi}`
+    );
+    linesArr.push(`【上下经卦】上${selectedHex.upperTrigram} · 下${selectedHex.lowerTrigram}`);
+    linesArr.push(`【朱熹占断法则 · ${zhuxiGuidance.ruleTag}】${zhuxiGuidance.detail}`);
+    if (changedHex && changedNajia) {
+      linesArr.push(
+        `【本互之三联】本卦「${selectedHex.name}」→ 互卦「${nuclearHex.name}」→ 之卦「${changedHex.name}」（动爻：${movingYaos
+          .map(i => YAO_POS_LABELS[i])
+          .join('、')}）`
+      );
+      const transformSummary = movingYaos
+        .map(idx => {
+          const b = najia.lines[idx];
+          const c = changedNajia.lines[idx];
+          const rel = getSixRelation(najia.palaceElement, c.element);
+          const evalRes = evaluateMovingYaoTransform(b.element, c.element);
+          return `  · ${b.classicalName}（${b.sixRelation}${b.stemBranch}${b.element}）${
+            b.isYang ? '○' : '×'
+          } 化 ${rel}${c.stemBranch}${c.element}【${evalRes.label}】`;
+        })
+        .join('\n');
+      linesArr.push(`【动爻化出六亲与生克】\n${transformSummary}`);
+    }
+    if (meihuaReading) {
+      linesArr.push(`【梅花体用】${meihuaReading.verdictTitle} — ${meihuaReading.verdictDetail}`);
+    }
+    linesArr.push(`\n【卦辞 · 彖传】\n${selectedHex.judgment}`);
+    linesArr.push(`\n【大象传 · 君子以】\n${selectedHex.image}`);
+    linesArr.push(`\n【占断要诀】\n${selectedHex.divinationKey}`);
+    linesArr.push(`\n【倪海厦《天纪 · 人间道》心法】\n${selectedHex.niTianjiInsights}`);
+    return linesArr.join('\n');
+  };
 
   const handleCopyHex = () => {
-    const triadNote = changedHex
-      ? `\n【变卦推演】本卦「${selectedHex.name}」→ 互卦「${nuclearHex.name}」→ 之卦「${changedHex.name}」（动爻：${movingYaos.map(i => YAO_POS_LABELS[i]).join('、')}）`
-      : '';
-    const text = `【第${selectedHex.num}卦】${selectedHex.name} (${selectedHex.symbol}) · ${najia.palaceLabel} ${najia.rankLabel}${triadNote}\n【卦辞】${selectedHex.judgment}\n【大象】${selectedHex.image}\n【人间道】${selectedHex.niTianjiInsights}`;
-    navigator.clipboard.writeText(text);
+    navigator.clipboard.writeText(buildFormattedReadingText());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const resonantPairsCount = useMemo(() => {
+    let count = 0;
+    if (currentLines[0] !== currentLines[3]) count++;
+    if (currentLines[1] !== currentLines[4]) count++;
+    if (currentLines[2] !== currentLines[5]) count++;
+    return count;
+  }, [currentLines]);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
       <PageHeader
         icon={Compass}
-        badgeText="天时象数 · 64 卦变爻台"
-        badgeSubtext="京房纳甲装卦 · 金钱课与梅花易数 · 本互之三联"
+        badgeText="天纪象数 · 宋刻推演殿"
+        badgeSubtext="京房纳甲全盘 · 古法金钱课与梅花易数 · 先天 8×8 重卦阵"
         title="易经六十四卦纳甲变爻与起卦推演台"
-        description="完整集成京房八宫纳甲世应六亲六神、古法三枚铜钱金钱课、梅花易数时辰/报数起卦，以及多动爻「本卦→互卦→之卦」并排推演。"
+        description="三幕式宋刻宽屏象数研习殿：一幕主台全景装卦与本之生克对照，二幕开元铜钱与梅花体用起卦并留存占例簿，三幕先天 8×8 重卦与京房八宫全景选卦。"
         rightAction={
-          <button
-            type="button"
-            onClick={() => setShowDivination(prev => !prev)}
-            className={`px-3 py-1.5 border text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-              showDivination
-                ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
-                : 'bg-[#FBF6EB] text-[#A6281D] border-[#A6281D]/55 hover:bg-[#A6281D] hover:text-[#FBF6EB]'
-            }`}
-          >
-            <Coins className="w-3.5 h-3.5" />
-            <span>{showDivination ? '收起起卦仪轨' : '起卦仪轨 · 金钱/梅花'}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              title={soundEnabled ? '点击静音（铜钱落盘与变爻磬音）' : '点击开启铜钱与变爻雅乐音效'}
+            >
+              {soundEnabled ? (
+                <>
+                  <Volume2 className="w-3.5 h-3.5 text-[var(--accent)]" />
+                  <span>掷卦磬音：开</span>
+                </>
+              ) : (
+                <>
+                  <VolumeX className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
+                  <span>掷卦磬音：静</span>
+                </>
+              )}
+            </button>
+            {hapticSupported && (
+              <button
+                type="button"
+                onClick={handleToggleHaptic}
+                className="px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                title={hapticEnabled ? '关闭触觉震动反馈' : '开启铜钱落地与变爻触觉震动'}
+              >
+                <Vibrate
+                  className={`w-3.5 h-3.5 ${
+                    hapticEnabled ? 'text-[var(--jade)]' : 'text-[var(--text-subtle)]'
+                  }`}
+                />
+                <span className="hidden sm:inline">
+                  {hapticEnabled ? '震动：开' : '震动：关'}
+                </span>
+              </button>
+            )}
+          </div>
         }
       />
 
-      {/* Collapsible Divination Studio (金钱课 / 梅花易数) */}
-      {showDivination && (
-        <section className="song-sheet p-5 sm:p-6 mb-6 space-y-4">
-          <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-3">
-            <div className="flex items-center gap-2">
-              <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">诚心起卦</span>
-              <div className="inline-flex border border-[#D8C6A8] divide-x divide-[#D8C6A8]">
-                <button
-                  type="button"
-                  onClick={() => setDivMethod('coins')}
-                  className={`px-3 py-1 text-xs font-serif font-bold transition-colors ${
-                    divMethod === 'coins'
-                      ? 'bg-[#A6281D] text-[#FBF6EB]'
-                      : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
-                  }`}
-                >
-                  古法金钱课（六掷铜钱）
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDivMethod('meihua')}
-                  className={`px-3 py-1 text-xs font-serif font-bold transition-colors ${
-                    divMethod === 'meihua'
-                      ? 'bg-[#A6281D] text-[#FBF6EB]'
-                      : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
-                  }`}
-                >
-                  梅花易数（时辰 / 报数）
-                </button>
-              </div>
-            </div>
-            <span className="text-[11px] font-serif text-[#8A7662]">
-              不动不占，不因事不占 · 摇成即刻同步下方纳甲变爻台
+      {/* Three-Act Ceremonial Navigation Bar */}
+      <nav
+        aria-label="易经推演台三幕切换"
+        className="grid grid-cols-3 border border-[var(--card-border)] divide-x divide-[var(--card-border)] bg-[var(--card-bg)]"
+      >
+        <button
+          type="button"
+          onClick={() => setActiveAct('deduce')}
+          className={`px-3 sm:px-5 py-3 text-left transition-colors relative ${
+            activeAct === 'deduce'
+              ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+              : 'bg-[var(--card-bg)] text-[var(--text-main)] hover:bg-[var(--bg-surface-hover)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-serif font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>一 · 推演主台</span>
+            </span>
+            <span
+              className={`hidden md:inline text-[11px] font-serif whitespace-nowrap ${
+                activeAct === 'deduce' ? 'opacity-90' : 'text-[var(--text-muted)]'
+              }`}
+            >
+              {selectedHex.symbol} {selectedHex.name}
+              {movingYaos.length > 0 ? ` · ${movingYaos.length}动` : ''}
             </span>
           </div>
-
-          {divMethod === 'coins' ? (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-              <div className="lg:col-span-5 space-y-3">
-                <p className="text-xs font-serif text-[#6B5644] leading-relaxed">
-                  依《卜筮正宗》古法，自初爻至上爻连掷六次三枚铜钱：一背二字为少阳、二背一字为少阴、三背为老阳（○动）、三字为老阴（×动）。
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleSingleCoinToss}
-                    className="px-4 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold transition-colors"
-                  >
-                    {coinTosses.length >= 6
-                      ? '重新起第一爻'
-                      : `掷第 ${coinTosses.length + 1} 爻（${YAO_POS_LABELS[coinTosses.length]}）`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFullSixCoinToss}
-                    className="px-3.5 py-2 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs font-serif font-bold text-[#2A2016] hover:text-[#A6281D] transition-colors"
-                  >
-                    一键连掷六爻成卦
-                  </button>
-                  {coinTosses.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setCoinTosses([])}
-                      className="p-2 border border-[#D8C6A8] text-[#6B5644] hover:text-[#A6281D] hover:border-[#A6281D]"
-                      title="清空铜钱记录"
-                    >
-                      <RotateCcw className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* 6-Toss Display (Top = 上爻 .. Bottom = 初爻) */}
-              <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {[5, 4, 3, 2, 1, 0].map(idx => {
-                  const res = coinTosses[idx];
-                  return (
-                    <div
-                      key={idx}
-                      className={`p-2.5 border text-xs font-serif space-y-1.5 ${
-                        res?.isMoving
-                          ? 'border-[#A6281D]/60 bg-[#F4EBD9]'
-                          : 'border-[#E8DBC5] bg-[#FBF6EB]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-bold text-[#6B5644]">{YAO_POS_LABELS[idx]}</span>
-                        <span
-                          className={`font-bold ${
-                            res?.isMoving ? 'text-[#A6281D]' : 'text-[#2A2016]'
-                          }`}
-                        >
-                          {res ? res.label : '待掷'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {res ? (
-                          res.coins.map((c, ci) => <SongCoinGlyph key={ci} isBack={c} />)
-                        ) : (
-                          <span className="text-[11px] text-[#8A7662] py-1">···</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-              <div className="lg:col-span-5 space-y-2.5">
-                <p className="text-xs font-serif text-[#6B5644] leading-relaxed">
-                  依邵康节《梅花易数》先天八卦数（1乾2兑3离4震5巽6坎7艮8坤），支持按当下真实农历时辰一键起卦，或静心默念所问之事任报二至三个数成卦。
-                </p>
-                <button
-                  type="button"
-                  onClick={handleMeihuaTime}
-                  className="px-4 py-2 bg-[#2C6A4F] hover:opacity-90 text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-opacity"
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>以当前真实时辰起梅花卦</span>
-                </button>
-              </div>
-
-              <div className="lg:col-span-7 flex flex-wrap items-end gap-3 border-t lg:border-t-0 lg:border-l border-[#E8DBC5] pt-3 lg:pt-0 lg:pl-5">
-                <div>
-                  <label className="block text-[11px] font-serif font-bold text-[#6B5644] mb-1">
-                    上卦数
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="999"
-                    value={meihuaNumA}
-                    onChange={e => setMeihuaNumA(e.target.value)}
-                    className="w-20 px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-mono font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-serif font-bold text-[#6B5644] mb-1">
-                    下卦数
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="999"
-                    value={meihuaNumB}
-                    onChange={e => setMeihuaNumB(e.target.value)}
-                    className="w-20 px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-mono font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-serif font-bold text-[#6B5644] mb-1">
-                    动数（可选）
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    max="999"
-                    placeholder="留空求和"
-                    value={meihuaNumC}
-                    onChange={e => setMeihuaNumC(e.target.value)}
-                    className="w-24 px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-mono text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleMeihuaNumbers}
-                  className="px-4 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold transition-colors"
-                >
-                  按数成卦
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Meihua Ti-Yong Verdict Strip */}
-          {meihuaReading && (
-            <div className="border border-[#D8C6A8] bg-[#F4EBD9]/75 p-3.5 space-y-1 text-xs font-serif">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <span className="font-bold text-[#A6281D]">
-                  梅花体用生克断：{meihuaReading.verdictTitle}
-                </span>
-                <span className="text-[11px] text-[#6B5644]">{meihuaReading.sourceLabel}</span>
-              </div>
-              <p className="text-[#2A2016] leading-relaxed">{meihuaReading.verdictDetail}</p>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Hairlined Eight Palaces Filter */}
-      <div
-        className={`${
-          mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'
-        } items-center gap-5 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar`}
-      >
-        {EIGHT_PALACES_CONFIG.map(p => (
-          <button
-            key={p.id}
-            onClick={() => setActivePalace(p.id)}
-            className={`py-2.5 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors border-b-2 -mb-[1px] ${
-              activePalace === p.id
-                ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+          <div
+            className={`text-[10px] sm:text-[11px] font-serif mt-0.5 truncate ${
+              activeAct === 'deduce' ? 'opacity-80' : 'text-[var(--text-subtle)]'
             }`}
           >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Mobile Back Bar */}
-      {mobilePane === 'detail' && (
-        <MobileBackBar
-          onBack={() => setMobilePane('list')}
-          backLabel={`返回六十四卦 (${filteredHex.length})`}
-          currentTitle={`${selectedHex.symbol} ${selectedHex.name}`}
-          meta={`第 ${selectedHex.num} 卦`}
-        />
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Woodblock 64-Hexagram Hairlined Matrix (5 cols) */}
-        <aside
-          className={`${
-            mobilePane === 'detail' ? 'hidden lg:block' : 'block'
-          } lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-3`}
-        >
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
-            <input
-              type="text"
-              placeholder="搜索卦名、卦象或处世指引 (如: 乾为天、泰、既济)..."
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
-            />
+            本之纳甲对照 · 互错综演化 · 人间道朱批
           </div>
+        </button>
 
-          <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 border-t border-l border-[#D8C6A8] lg:max-h-[600px] lg:overflow-y-auto custom-scrollbar">
-            {filteredHex.map(h => {
-              const isSelected = selectedHex.num === h.num;
-              return (
+        <button
+          type="button"
+          onClick={() => setActiveAct('divine')}
+          className={`px-3 sm:px-5 py-3 text-left transition-colors relative ${
+            activeAct === 'divine'
+              ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+              : 'bg-[var(--card-bg)] text-[var(--text-main)] hover:bg-[var(--bg-surface-hover)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-serif font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Coins className="w-4 h-4 shrink-0" />
+              <span>二 · 起卦仪轨</span>
+            </span>
+            {archiveCount > 0 && (
+              <span
+                className={`hidden md:inline text-[11px] font-mono tabular-nums ${
+                  activeAct === 'divine' ? 'opacity-90' : 'text-[var(--accent)]'
+                }`}
+              >
+                占例 {archiveCount}
+              </span>
+            )}
+          </div>
+          <div
+            className={`text-[10px] sm:text-[11px] font-serif mt-0.5 truncate ${
+              activeAct === 'divine' ? 'opacity-80' : 'text-[var(--text-subtle)]'
+            }`}
+          >
+            开元通宝六掷 · 梅花体用图解 · 案头占例簿
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveAct('atlas')}
+          className={`px-3 sm:px-5 py-3 text-left transition-colors relative ${
+            activeAct === 'atlas'
+              ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+              : 'bg-[var(--card-bg)] text-[var(--text-main)] hover:bg-[var(--bg-surface-hover)]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-serif font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 whitespace-nowrap">
+              <Grid3X3 className="w-4 h-4 shrink-0" />
+              <span>三 · 8×8 重卦全景阵</span>
+            </span>
+            <span
+              className={`hidden md:inline text-[11px] font-mono tabular-nums ${
+                activeAct === 'atlas' ? 'opacity-90' : 'text-[var(--jade)]'
+              }`}
+            >
+              64 卦
+            </span>
+          </div>
+          <div
+            className={`text-[10px] sm:text-[11px] font-serif mt-0.5 truncate ${
+              activeAct === 'atlas' ? 'opacity-80' : 'text-[var(--text-subtle)]'
+            }`}
+          >
+            先天上下经卦交汇 · 京房八宫世序总图
+          </div>
+        </button>
+      </nav>
+
+      {/* ==================== ACT 1: WIDESCREEN DEDUCTION STAGE ==================== */}
+      {activeAct === 'deduce' && (
+        <div className="space-y-6">
+          {/* Optional Active Divination Plaque (所问之事) */}
+          {(castQuestion || castSourceLabel || meihuaReading) && (
+            <div className="border-2 border-double border-[var(--accent-border)] bg-[var(--bg-surface-soft)] p-4 sm:p-5 space-y-2">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">此占牌记</span>
+                    {castQuestion && (
+                      <span className="font-serif font-bold text-sm sm:text-base text-[var(--text-main)]">
+                        所问：{castQuestion}
+                      </span>
+                    )}
+                  </div>
+                  {castSourceLabel && (
+                    <div className="text-xs font-serif text-[var(--text-muted)]">
+                      {castSourceLabel}
+                    </div>
+                  )}
+                </div>
                 <button
-                  key={h.num}
                   type="button"
                   onClick={() => {
+                    setCastQuestion(null);
+                    setCastSourceLabel(null);
                     setMeihuaReading(null);
-                    setCastBanner(null);
-                    selectHexAndTrack(h, []);
                   }}
-                  className={`p-3 border-r border-b border-[#D8C6A8] text-center transition-colors ${
-                    isSelected
-                      ? 'bg-[#A6281D]/[0.07] text-[#A6281D]'
-                      : 'bg-[#FBF6EB]/55 hover:bg-[#FBF6EB] text-[#2A2016]'
-                  }`}
+                  className="text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 py-1 transition-colors"
                 >
-                  <div className="text-2xl leading-none mb-1">{h.symbol}</div>
-                  <div
-                    className={`font-serif text-xs sm:text-sm truncate ${
-                      isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'
-                    }`}
-                  >
-                    {h.name}
-                  </div>
-                  <div className="text-[10px] text-[#8A7662] mt-0.5 font-mono tabular-nums">
-                    第 {h.num} 卦
-                  </div>
+                  收起占题
                 </button>
-              );
-            })}
-          </div>
-        </aside>
+              </div>
+              {meihuaReading && (
+                <div className="pt-2 border-t border-[var(--card-border-subtle)] text-xs sm:text-sm font-serif text-[var(--text-main)]">
+                  <span className="font-bold text-[var(--accent)]">
+                    梅花体用断（{meihuaReading.verdictTitle}）：
+                  </span>
+                  <span>{meihuaReading.verdictDetail}</span>
+                </div>
+              )}
+            </div>
+          )}
 
-        {/* Right Column: Song-Edition Hexagram Monograph + Najia & Multi-Yao Workbench (7 cols) */}
-        <div
-          className={`${
-            mobilePane === 'list' ? 'hidden lg:block' : 'block'
-          } lg:col-span-7 lg:sticky lg:top-[76px]`}
-        >
-          <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
+          {/* Monumental Song Hexagram Hero Plaque */}
+          <section className="song-sheet p-5 sm:p-8 sm:pr-14 relative">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-70 select-none pointer-events-none"
             >
-              天纪易经六十四卦 · 第{selectedHex.num}卦
+              天纪易经六十四卦 · 第{selectedHex.num}卦 · {najia.palaceLabel}
             </div>
 
-            {castBanner && (
-              <div className="px-3.5 py-2 border border-[#A6281D]/40 bg-[#F4EBD9]/75 text-xs font-serif text-[#A6281D] font-bold flex items-center justify-between gap-2">
-                <span>{castBanner}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCastBanner(null);
-                    setMeihuaReading(null);
-                  }}
-                  className="text-[11px] text-[#6B5644] hover:text-[#A6281D] font-normal shrink-0"
-                >
-                  隐藏
-                </button>
-              </div>
-            )}
+            <div className="flex flex-col md:flex-row items-start gap-6">
+              {/* Interactive Carved 6-Yao Seal Monument */}
+              <HeroCarvedHexMonument
+                lines={currentLines}
+                movingSet={movingSet}
+                lastToggled={lastToggledYao}
+                onToggleYao={handleToggleMovingYao}
+              />
 
-            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
-              <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <span className="text-3xl font-serif leading-none text-[#2A2016]">
-                    {selectedHex.symbol}
-                  </span>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
-                    {selectedHex.name}
-                  </h3>
-                  <span className="vermilion-stamp font-mono">第 {selectedHex.num} 卦</span>
+              {/* Monumental Title, Unboxed Song Metadata, Key & Action Toolbar */}
+              <div className="flex-1 min-w-0 space-y-4 w-full">
+                <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[var(--card-border)] pb-4">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center gap-3 flex-wrap">
+                      <span className="text-3xl sm:text-4xl font-serif leading-none text-[var(--text-main)]">
+                        {selectedHex.symbol}
+                      </span>
+                      <h2 className="font-serif font-bold text-2xl sm:text-4xl text-[var(--text-main)] tracking-tight leading-none">
+                        {selectedHex.name}
+                      </h2>
+                      <span className="vermilion-stamp font-mono px-2 py-0.5 text-xs">
+                        第 {selectedHex.num} 卦
+                      </span>
+                      <span className="text-xs font-mono text-[var(--text-subtle)] tracking-wider">
+                        {selectedHex.pinyin}
+                      </span>
+                    </div>
+
+                    {/* Clean Song Unboxed Typographic Metadata Strip */}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-serif text-[var(--text-muted)]">
+                      <span className="text-[var(--jade)] font-bold">
+                        {najia.palaceLabel}（五行属{najia.palaceElement}）· {najia.rankLabel}
+                      </span>
+                      <span aria-hidden="true" className="opacity-45">
+                        /
+                      </span>
+                      <span className="text-[var(--text-main)]">
+                        上卦 {upperMeta?.glyph} {selectedHex.upperTrigram}（{upperMeta?.element}）
+                      </span>
+                      <span aria-hidden="true" className="opacity-45">
+                        ·
+                      </span>
+                      <span className="text-[var(--text-main)]">
+                        下卦 {lowerMeta?.glyph} {selectedHex.lowerTrigram}（{lowerMeta?.element}）
+                      </span>
+                      <span aria-hidden="true" className="opacity-45">
+                        /
+                      </span>
+                      <span className="font-mono tabular-nums text-[var(--text-subtle)]">
+                        日辰 {najia.todayDayGanzhi}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quick Sequential Hexagram Stepper */}
+                  <div className="inline-flex border border-[var(--card-border)] divide-x divide-[var(--card-border)] bg-[var(--bg-surface-soft)] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleStepHex(-1)}
+                      className="px-2.5 py-1.5 text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      title="上一卦"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>上一卦</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleStepHex(1)}
+                      className="px-2.5 py-1.5 text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      title="下一卦"
+                    >
+                      <span>下一卦</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div className="text-xs text-[#6B5644] mt-1.5 font-serif flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <span>
-                    上卦：{selectedHex.upperTrigram} · 下卦：{selectedHex.lowerTrigram}
-                  </span>
-                  <span className="text-[#2C6A4F] font-semibold">
-                    · {najia.palaceLabel}（{najia.palaceElement}）· {najia.rankLabel}
-                  </span>
+
+                {/* Key Verdict Line */}
+                <p className="text-sm sm:text-base font-serif text-[var(--text-main)] leading-relaxed">
+                  <span className="text-[var(--accent)] font-bold mr-1.5">【占断要诀】</span>
+                  {selectedHex.divinationKey}
+                </p>
+
+                {/* Ceremonial Action Bar */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveAct('divine')}
+                    className="px-3.5 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Coins className="w-3.5 h-3.5" />
+                    <span>诚心起一卦</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveAct('atlas')}
+                    className="px-3.5 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Grid3X3 className="w-3.5 h-3.5" />
+                    <span>8×8 阵中选卦</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowExportModal(true)}
+                    className="px-3 py-1.5 border border-[var(--accent-border)] bg-[var(--bg-surface-soft)] hover:bg-[var(--accent-solid)] text-xs font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>宣纸卦签</span>
+                  </button>
+                  <BookmarkButton
+                    tab="hexagrams"
+                    itemId={String(selectedHex.num)}
+                    title={`${selectedHex.symbol} ${selectedHex.name} · 第${selectedHex.num}卦`}
+                    subtitle={selectedHex.niTianjiInsights}
+                    categoryLabel="天纪易经"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleCopyHex}
+                    className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif font-medium text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                        <span className="text-[var(--jade)]">已复制</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>复制全文</span>
+                      </>
+                    )}
+                  </button>
                 </div>
               </div>
+            </div>
+          </section>
 
-              <div className="flex items-center gap-2">
-                <BookmarkButton
-                  tab="hexagrams"
-                  itemId={String(selectedHex.num)}
-                  title={`${selectedHex.symbol} ${selectedHex.name} · 第${selectedHex.num}卦`}
-                  subtitle={selectedHex.niTianjiInsights}
-                  categoryLabel="天纪易经"
-                />
-                <button
-                  onClick={handleCopyHex}
-                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
-                      <span className="text-[#2C6A4F]">已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>复制</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </header>
-
-            {/* Interactive 6-Yao Najia & Multi-Moving-Line Workbench */}
-            <section className="border-y border-[#D8C6A8] py-4 space-y-4">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.12em]">
-                    【六爻纳甲与互动变爻台】
-                  </span>
-                  <div className="inline-flex border border-[#D8C6A8] divide-x divide-[#D8C6A8] text-[11px] font-serif">
+          {/* Full-Width Interactive Six-Yao Najia & Dual Base-vs-Changed Deduction Altar */}
+          <section className="song-sheet p-5 sm:p-7 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--card-border)] pb-3.5">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-xs sm:text-sm font-serif font-bold text-[var(--accent)] tracking-[0.12em]">
+                  {changedHex
+                    ? '【本卦 ⇄ 动变生克 ⇄ 之卦 · 双盘并排推演坛】'
+                    : '【六爻纳甲与互动变爻推演坛】'}
+                </span>
+                {!changedHex && (
+                  <div className="inline-flex border border-[var(--card-border)] divide-x divide-[var(--card-border)] text-xs font-serif">
                     <button
                       type="button"
                       onClick={() => setYaoViewMode('najia')}
-                      className={`px-2 py-0.5 transition-colors ${
+                      className={`px-3 py-1 transition-colors whitespace-nowrap ${
                         yaoViewMode === 'najia'
-                          ? 'bg-[#2C6A4F] text-[#FBF6EB] font-bold'
-                          : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
+                          ? 'bg-[var(--jade-solid)] text-[var(--accent-on-solid)] font-bold'
+                          : 'bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
-                      纳甲全盘（{najia.todayDayGanzhi}日）
+                      京房纳甲全盘（{najia.todayDayGanzhi}日）
                     </button>
                     <button
                       type="button"
                       onClick={() => setYaoViewMode('yili')}
-                      className={`px-2 py-0.5 transition-colors ${
+                      className={`px-3 py-1 transition-colors whitespace-nowrap ${
                         yaoViewMode === 'yili'
-                          ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
-                          : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
+                          ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                          : 'bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
-                      周易位诀（中正/相应）
+                      周易位诀图谱（中正 · 相应）
                     </button>
                   </div>
-                </div>
-
-                {movingYaos.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMovingYaos([]);
-                      setMeihuaReading(null);
-                    }}
-                    className="text-xs font-serif text-[#A6281D] hover:underline font-medium"
-                  >
-                    清空动爻（{movingYaos.length}）
-                  </button>
                 )}
               </div>
 
-              {/* 6-Yao Interactive Rows (Top = 上爻 .. Bottom = 初爻) */}
-              <div className="space-y-1">
-                {[5, 4, 3, 2, 1, 0].map(yaoIdx => {
-                  const info = najia.lines[yaoIdx];
-                  const isMoving = movingSet.has(yaoIdx);
-                  const isCentralProper = info.isCentral && info.isProper;
-
-                  return (
-                    <button
-                      key={yaoIdx}
-                      type="button"
-                      onClick={() => handleToggleMovingYao(yaoIdx)}
-                      className={`w-full flex items-center gap-2 sm:gap-3 px-2.5 py-1.5 border transition-colors group text-left ${
-                        isMoving
-                          ? 'border-[#A6281D] bg-[#A6281D]/[0.06]'
-                          : 'border-transparent hover:border-[#D8C6A8] hover:bg-[#F4EBD9]/40'
-                      }`}
-                      title={`点击标记/取消${info.classicalName}为动爻`}
-                    >
-                      {/* Left column: Six Beasts + Six Relations (Najia) OR Classical Yao Name (Yili) */}
-                      {yaoViewMode === 'najia' ? (
-                        <div className="w-32 sm:w-40 flex items-center gap-1.5 text-[11px] font-serif shrink-0">
-                          <span className="text-[#8A7662] w-7">{info.sixBeast}</span>
-                          <span className="font-bold text-[#2A2016] w-8">{info.sixRelation}</span>
-                          <span className="font-mono text-[#6B5644]">
-                            {info.stemBranch}
-                            {info.element}
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="w-24 sm:w-28 flex items-center gap-1.5 text-[11px] font-serif shrink-0">
-                          <span className="font-bold text-[#2A2016] w-8">{info.classicalName}</span>
-                          <span
-                            className={`text-[10px] px-1 border ${
-                              isCentralProper
-                                ? 'border-[#A6281D]/60 text-[#A6281D] font-bold'
-                                : info.isProper
-                                ? 'border-[#2C6A4F]/45 text-[#2C6A4F]'
-                                : 'border-[#D8C6A8] text-[#8A7662]'
-                            }`}
-                          >
-                            {isCentralProper ? '中正' : info.isProper ? '当位' : '不当'}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Center: Yao Line Glyph */}
-                      <div className="flex-1 flex items-center gap-2 min-w-[70px]">
-                        {info.isYang ? (
-                          <span
-                            className={`h-2.5 w-full transition-colors ${
-                              isMoving
-                                ? 'bg-[#A6281D]'
-                                : 'bg-[var(--text-main)] group-hover:bg-[#A6281D]'
-                            }`}
-                          />
-                        ) : (
-                          <>
-                            <span
-                              className={`h-2.5 flex-1 transition-colors ${
-                                isMoving
-                                  ? 'bg-[#A6281D]'
-                                  : 'bg-[var(--text-muted)] group-hover:bg-[#A6281D]'
-                              }`}
-                            />
-                            <span className="w-4 sm:w-5 shrink-0" />
-                            <span
-                              className={`h-2.5 flex-1 transition-colors ${
-                                isMoving
-                                  ? 'bg-[#A6281D]'
-                                  : 'bg-[var(--text-muted)] group-hover:bg-[#A6281D]'
-                              }`}
-                            />
-                          </>
-                        )}
-                      </div>
-
-                      {/* Right column: Moving marker + Shi/Ying (Najia) OR Resonance + Xici (Yili) */}
-                      {yaoViewMode === 'najia' ? (
-                        <div className="w-20 sm:w-24 flex items-center justify-end gap-1.5 text-[11px] font-serif shrink-0">
-                          {isMoving && (
-                            <span className="font-bold text-[#A6281D]">
-                              {info.isYang ? '○动' : '×动'}
-                            </span>
-                          )}
-                          {info.roleMark ? (
-                            <span
-                              className={`px-1.5 py-0 border text-[10px] font-bold ${
-                                info.roleMark === '世'
-                                  ? 'border-[#A6281D] text-[#A6281D] bg-[#F4EBD9]'
-                                  : 'border-[#2C6A4F] text-[#2C6A4F] bg-[#F4EBD9]'
-                              }`}
-                            >
-                              {info.roleMark}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] text-[#8A7662]">{info.classicalName}</span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-36 sm:w-48 flex items-center justify-end gap-1.5 text-[10px] font-serif shrink-0">
-                          {isMoving && (
-                            <span className="font-bold text-[#A6281D]">
-                              {info.isYang ? '○动' : '×动'}
-                            </span>
-                          )}
-                          <span className={info.isResonant ? 'text-[#2C6A4F] font-semibold' : 'text-[#8A7662]'}>
-                            {info.isResonant ? '有应' : '无应'}
-                          </span>
-                          <span className="hidden sm:inline text-[#6B5644] truncate">
-                            {info.xiciNote.split('·')[1]?.trim()}
-                          </span>
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="text-[11px] font-serif text-[#8A7662]">
-                提示：点击任意一爻或多爻即可设为动爻（○老阳变阴 / ×老阴变阳），下方自动展开「本卦→互卦→之卦」三联推演。
-              </div>
-
-              {/* Side-by-Side Triad Comparison when Moving Lines are Active (本卦 → 互卦 → 之卦) */}
-              {changedHex && (
-                <div className="border border-[#A6281D]/45 bg-[#F4EBD9]/65 p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-serif">
-                    <span className="font-bold text-[#A6281D] flex items-center gap-1.5">
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>
-                        本卦 → 互卦 → 之卦 · 三联并排推演（动爻：
-                        {movingYaos.map(i => YAO_POS_LABELS[i]).join('、')}）
-                      </span>
-                    </span>
+              <div className="flex items-center gap-2.5 flex-wrap text-xs font-serif">
+                {changedHex ? (
+                  <>
                     <button
                       type="button"
                       onClick={() => selectHexAndTrack(changedHex, [])}
-                      className="text-[11px] font-bold text-[#2C6A4F] hover:underline"
+                      className="px-3 py-1 border border-[var(--jade)] bg-[var(--jade-soft)] hover:bg-[var(--jade-solid)] text-[var(--jade)] hover:text-[var(--accent-on-solid)] font-bold transition-colors whitespace-nowrap"
                     >
-                      切换主阅之卦「{changedHex.name}」→
+                      切为主阅之卦「{changedHex.name}」→
                     </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    {[
-                      {
-                        step: '一 · 本卦（当下）',
-                        hex: selectedHex,
-                        lines: currentLines,
-                        hlSet: movingSet,
-                        isCurrent: true,
-                      },
-                      {
-                        step: '二 · 互卦（过程）',
-                        hex: nuclearHex,
-                        lines: nuclearLines,
-                        hlSet: undefined,
-                        isCurrent: false,
-                      },
-                      {
-                        step: '三 · 之卦（归宿）',
-                        hex: changedHex,
-                        lines: changedLines,
-                        hlSet: movingSet,
-                        isCurrent: false,
-                      },
-                    ].map(col => (
-                      <button
-                        key={col.step}
-                        type="button"
-                        onClick={() => {
-                          if (!col.isCurrent) selectHexAndTrack(col.hex, []);
-                        }}
-                        className={`p-3 border text-left transition-colors flex items-start gap-2.5 ${
-                          col.isCurrent
-                            ? 'border-[#A6281D] bg-[#FBF6EB]'
-                            : 'border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D]'
-                        }`}
-                      >
-                        <MiniYaoGlyph lines={col.lines} movingSet={col.hlSet} />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="text-[10px] font-serif font-bold text-[#A6281D]">
-                            {col.step}
-                          </div>
-                          <div className="text-xs font-serif font-bold text-[#2A2016] truncate">
-                            {col.hex.symbol} {col.hex.name}
-                          </div>
-                          <p className="text-[10px] text-[#6B5644] line-clamp-2 leading-relaxed">
-                            {col.hex.divinationKey}
-                          </p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Four-Hexagram Classical Transform Strip (互卦 / 错卦 / 综卦) */}
-              <div className="pt-3 border-t border-[#E8DBC5] space-y-2">
-                <div className="text-[11px] font-serif font-bold text-[#6B5644] tracking-wider">
-                  易象结构推演（点击直达互卦 · 错卦 · 综卦）
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {relatedTransforms.map(item =>
-                    item.hex ? (
-                      <button
-                        key={item.tag}
-                        type="button"
-                        onClick={() => {
-                          setMeihuaReading(null);
-                          setCastBanner(null);
-                          selectHexAndTrack(item.hex!, []);
-                        }}
-                        className="p-2.5 border border-[#D8C6A8] bg-[#F4EBD9]/55 hover:border-[#A6281D] text-left transition-colors flex items-center gap-3 group"
-                      >
-                        <MiniYaoGlyph lines={item.lines} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[10px] font-serif font-bold text-[#A6281D]">
-                              {item.tag}
-                            </span>
-                            <span className="text-[10px] font-mono text-[#8A7662]">
-                              #{item.hex.num}
-                            </span>
-                          </div>
-                          <div className="text-xs font-serif font-bold text-[#2A2016] group-hover:text-[#A6281D] truncate mt-0.5">
-                            {item.hex.name}
-                          </div>
-                          <div className="text-[10px] text-[#6B5644] truncate">{item.note}</div>
-                        </div>
-                      </button>
-                    ) : null
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMovingYaos([]);
+                        setLastToggledYao(null);
+                        setMeihuaReading(null);
+                      }}
+                      className="px-2.5 py-1 border border-[var(--accent-border)] text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1 font-bold transition-colors whitespace-nowrap"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>清空动爻（{movingYaos.length}）</span>
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-[11px] text-[var(--text-subtle)]">
+                    点击任意一爻或多爻设动，即刻触发变爻光澜与本卦 ⇄ 之卦双盘生克对照
+                  </span>
+                )}
               </div>
-            </section>
+            </div>
 
-            <div>
+            {/* Classical Zhuxi Moving-Line Guidance Strip */}
+            <div className="song-xuan-plaque px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-serif">
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">
+                  {zhuxiGuidance.ruleTag}
+                </span>
+                <span className="text-[var(--text-main)]">{zhuxiGuidance.detail}</span>
+              </div>
+              <span className="text-[11px] text-[var(--text-subtle)] shrink-0">
+                朱熹《易学启蒙》变爻占法
+              </span>
+            </div>
+
+            <div className="relative">
+              <YaoSublimationParticles ref={altarParticlesRef} />
+
+              {changedHex && changedNajia ? (
+                /* === DUAL SIDE-BY-SIDE NAJIA COMPARISON (本卦 ⇄ 动变生克 ⇄ 之卦) === */
+                <div className="space-y-3 song-changed-reveal">
+                  {/* Column Subheaders */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 text-xs font-serif border-b border-[var(--card-border-subtle)] pb-2">
+                    <div className="lg:col-span-5 flex items-center justify-between px-2">
+                      <span className="font-bold text-[var(--text-main)]">
+                        本卦 · {selectedHex.symbol} {selectedHex.name}
+                      </span>
+                      <span className="text-[11px] text-[var(--jade)] font-semibold">
+                        {najia.palaceLabel}（{najia.palaceElement}）· {najia.rankLabel}
+                      </span>
+                    </div>
+                    <div className="hidden lg:flex lg:col-span-2 items-center justify-center text-[11px] font-bold text-[var(--accent)]">
+                      动变生克桥
+                    </div>
+                    <div className="lg:col-span-5 flex items-center justify-between px-2">
+                      <span className="font-bold text-[var(--accent)]">
+                        之卦 · {changedHex.symbol} {changedHex.name}
+                      </span>
+                      <span className="text-[11px] text-[var(--text-muted)]">
+                        化出六亲依本宫「{najia.palaceElement}」论
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* 6 Aligned Dual Rows (上爻 .. 初爻) */}
+                  <div className="space-y-1.5">
+                    {[5, 4, 3, 2, 1, 0].map(yaoIdx => {
+                      const baseInfo = najia.lines[yaoIdx];
+                      const chInfo = changedNajia.lines[yaoIdx];
+                      const isMoving = movingSet.has(yaoIdx);
+                      const isJustToggled = lastToggledYao?.idx === yaoIdx;
+                      const transformedSixRel = getSixRelation(najia.palaceElement, chInfo.element);
+                      const transformEval = isMoving
+                        ? evaluateMovingYaoTransform(baseInfo.element, chInfo.element)
+                        : null;
+
+                      return (
+                        <div
+                          key={yaoIdx}
+                          className={`grid grid-cols-1 lg:grid-cols-12 gap-2 items-center px-3 py-2 border transition-colors ${
+                            isMoving
+                              ? 'border-[var(--accent)] bg-[var(--accent-light)] song-moving-aura'
+                              : 'border-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)]'
+                          }`}
+                        >
+                          {/* Left: Base Hexagram Yao (Clickable to toggle moving) */}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleMovingYao(yaoIdx)}
+                            className="lg:col-span-5 flex items-center gap-2.5 text-left group focus:outline-none"
+                            title={`点击切换${baseInfo.classicalName}动静状态`}
+                          >
+                            <div className="w-36 sm:w-40 flex items-center gap-1.5 text-xs font-serif shrink-0">
+                              <span className="text-[var(--text-subtle)] w-8">
+                                {baseInfo.sixBeast}
+                              </span>
+                              <span className="font-bold text-[var(--text-main)] w-9">
+                                {baseInfo.sixRelation}
+                              </span>
+                              <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                                {baseInfo.stemBranch}
+                                {baseInfo.element}
+                              </span>
+                            </div>
+
+                            <div
+                              key={
+                                isJustToggled
+                                  ? `base-bar-${yaoIdx}-${lastToggledYao.tick}`
+                                  : `base-bar-${yaoIdx}`
+                              }
+                              className={`relative flex-1 flex items-center gap-2 min-w-[68px] ${
+                                isJustToggled ? 'song-yao-morph' : ''
+                              }`}
+                            >
+                              {isJustToggled && isMoving && (
+                                <span aria-hidden="true" className="song-seam-flare" />
+                              )}
+                              {baseInfo.isYang ? (
+                                <span
+                                  className={`h-3 w-full block transition-colors ${
+                                    isMoving
+                                      ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                                      : 'bg-[var(--yao-yang)] group-hover:bg-[var(--yao-moving)]'
+                                  }`}
+                                />
+                              ) : (
+                                <>
+                                  <span
+                                    className={`h-3 flex-1 block transition-colors ${
+                                      isMoving
+                                        ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                                        : 'bg-[var(--yao-yin)] group-hover:bg-[var(--yao-moving)]'
+                                    }`}
+                                  />
+                                  <span className="w-4 shrink-0" />
+                                  <span
+                                    className={`h-3 flex-1 block transition-colors ${
+                                      isMoving
+                                        ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                                        : 'bg-[var(--yao-yin)] group-hover:bg-[var(--yao-moving)]'
+                                    }`}
+                                  />
+                                </>
+                              )}
+                            </div>
+
+                            <div className="w-9 flex justify-end shrink-0">
+                              {baseInfo.roleMark ? (
+                                <span
+                                  className={`px-1.5 py-0 border text-[10px] font-serif font-bold ${
+                                    baseInfo.roleMark === '世'
+                                      ? 'border-[var(--accent)] text-[var(--accent)] bg-[var(--card-bg)]'
+                                      : 'border-[var(--jade)] text-[var(--jade)] bg-[var(--card-bg)]'
+                                  }`}
+                                >
+                                  {baseInfo.roleMark}
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-serif text-[var(--text-subtle)]">
+                                  {baseInfo.classicalName}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+
+                          {/* Center: Transformation Bridge with Animated Sublimation Filament */}
+                          <div className="lg:col-span-2 flex flex-col items-center justify-center gap-1 text-xs font-serif">
+                            {isMoving && transformEval ? (
+                              <div
+                                key={
+                                  isJustToggled
+                                    ? `bridge-${yaoIdx}-${lastToggledYao.tick}`
+                                    : `bridge-${yaoIdx}`
+                                }
+                                className={`w-full flex flex-col items-center gap-1 ${
+                                  isJustToggled ? 'song-yao-emerge' : ''
+                                }`}
+                              >
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-bold text-[var(--accent)]">
+                                    {baseInfo.isYang ? '○→' : '×→'}
+                                  </span>
+                                  <span
+                                    className={`px-2 py-0.5 border text-[11px] font-bold bg-[var(--card-bg)] ${
+                                      transformEval.tone === 'good'
+                                        ? 'border-[var(--jade)] text-[var(--jade)]'
+                                        : transformEval.tone === 'warn'
+                                        ? 'border-[var(--accent)] text-[var(--accent)]'
+                                        : 'border-[var(--gold)] text-[var(--gold)]'
+                                    }`}
+                                  >
+                                    {transformEval.label}
+                                  </span>
+                                </div>
+                                <div
+                                  aria-hidden="true"
+                                  className="hidden lg:block w-full song-bridge-filament"
+                                />
+                              </div>
+                            ) : (
+                              <span className="text-[var(--text-subtle)] opacity-60 text-[11px]">
+                                静爻
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Right: Changed Hexagram Yao (authentic base-palace Six Relation) */}
+                          <div className="lg:col-span-5 flex items-center gap-2.5 song-changed-reveal">
+                            <div
+                              key={
+                                isJustToggled
+                                  ? `ch-bar-${yaoIdx}-${lastToggledYao.tick}`
+                                  : `ch-bar-${yaoIdx}`
+                              }
+                              className={`relative flex-1 flex items-center gap-2 min-w-[68px] ${
+                                isJustToggled ? 'song-yao-morph' : ''
+                              }`}
+                            >
+                              {isJustToggled && isMoving && (
+                                <span
+                                  aria-hidden="true"
+                                  className="song-seam-flare"
+                                  style={{ animationDelay: '110ms' }}
+                                />
+                              )}
+                              {chInfo.isYang ? (
+                                <span
+                                  className={`h-3 w-full block ${
+                                    isMoving
+                                      ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                                      : 'bg-[var(--yao-yang)] opacity-55'
+                                  }`}
+                                />
+                              ) : (
+                                <>
+                                  <span
+                                    className={`h-3 flex-1 block ${
+                                      isMoving
+                                        ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                                        : 'bg-[var(--yao-yin)] opacity-55'
+                                    }`}
+                                  />
+                                  <span className="w-4 shrink-0" />
+                                  <span
+                                    className={`h-3 flex-1 block ${
+                                      isMoving
+                                        ? 'bg-[var(--yao-moving)] song-yao-sweep-bar'
+                                        : 'bg-[var(--yao-yin)] opacity-55'
+                                    }`}
+                                  />
+                                </>
+                              )}
+                            </div>
+
+                            <div className="w-40 sm:w-44 flex items-center justify-end gap-2 text-xs font-serif shrink-0">
+                              <span
+                                className={`font-bold ${
+                                  isMoving ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
+                                }`}
+                              >
+                                {transformedSixRel}
+                              </span>
+                              <span
+                                className={`font-mono tabular-nums ${
+                                  isMoving
+                                    ? 'text-[var(--text-main)] font-bold'
+                                    : 'text-[var(--text-subtle)]'
+                                }`}
+                              >
+                                {chInfo.stemBranch}
+                                {chInfo.element}
+                              </span>
+                              <span className="text-[10px] text-[var(--text-subtle)] w-7 text-right">
+                                {chInfo.classicalName}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+              /* === SINGLE WIDESCREEN 6-YAO ALTAR (NAJIA OR ZHOUYI YILI WITH RESONANCE ARCS) === */
+              <div className="flex items-stretch gap-2">
+                <div className="flex-1 space-y-1.5 min-w-0">
+                  {[5, 4, 3, 2, 1, 0].map(yaoIdx => {
+                    const info = najia.lines[yaoIdx];
+                    const isCentralProper = info.isCentral && info.isProper;
+
+                    return (
+                      <React.Fragment key={yaoIdx}>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleMovingYao(yaoIdx)}
+                          className="w-full h-[46px] flex items-center gap-3 sm:gap-4 px-3.5 border border-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] transition-colors group text-left"
+                          title={`点击标记${info.classicalName}为动爻`}
+                        >
+                          {/* Left Metadata */}
+                          {yaoViewMode === 'najia' ? (
+                            <div className="w-40 sm:w-52 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-serif shrink-0">
+                              <span className="text-[var(--text-subtle)] w-9">{info.sixBeast}</span>
+                              <span className="font-bold text-[var(--text-main)] w-10">
+                                {info.sixRelation}
+                              </span>
+                              <span className="font-mono tabular-nums text-[var(--text-muted)]">
+                                {info.stemBranch}
+                                {info.element}
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="w-32 sm:w-40 flex items-center gap-2 text-xs sm:text-sm font-serif shrink-0">
+                              <span className="font-bold text-[var(--text-main)] w-9">
+                                {info.classicalName}
+                              </span>
+                              <span
+                                className={`text-[11px] px-1.5 py-0.5 border ${
+                                  isCentralProper
+                                    ? 'border-[var(--accent)] text-[var(--accent)] bg-[var(--accent-light)] font-bold'
+                                    : info.isProper
+                                    ? 'border-[var(--jade)] text-[var(--jade)] bg-[var(--jade-soft)]'
+                                    : 'border-[var(--card-border)] text-[var(--text-subtle)]'
+                                }`}
+                              >
+                                {isCentralProper ? '中正' : info.isProper ? '当位' : '不当'}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Center Monumental Carved Yao Bar */}
+                          <div className="flex-1 flex items-center gap-2.5 min-w-[80px]">
+                            {info.isYang ? (
+                              <span className="h-3.5 w-full block bg-[var(--yao-yang)] group-hover:bg-[var(--yao-moving)] transition-colors" />
+                            ) : (
+                              <>
+                                <span className="h-3.5 flex-1 block bg-[var(--yao-yin)] group-hover:bg-[var(--yao-moving)] transition-colors" />
+                                <span className="w-6 sm:w-8 shrink-0" />
+                                <span className="h-3.5 flex-1 block bg-[var(--yao-yin)] group-hover:bg-[var(--yao-moving)] transition-colors" />
+                              </>
+                            )}
+                          </div>
+
+                          {/* Right Role / Position Note */}
+                          {yaoViewMode === 'najia' ? (
+                            <div className="w-28 sm:w-36 flex items-center justify-end gap-2 text-xs font-serif shrink-0">
+                              {info.roleMark && (
+                                <span
+                                  className={`px-1.5 py-0.5 border text-[11px] font-bold ${
+                                    info.roleMark === '世'
+                                      ? 'border-[var(--accent)] text-[var(--accent)] bg-[var(--card-bg)]'
+                                      : 'border-[var(--jade)] text-[var(--jade)] bg-[var(--card-bg)]'
+                                  }`}
+                                >
+                                  {info.roleMark}爻
+                                </span>
+                              )}
+                              <span className="text-[var(--text-muted)] w-9 text-right">
+                                {info.classicalName}
+                              </span>
+                              <span className="hidden sm:inline text-[10px] text-[var(--accent)] opacity-0 group-hover:opacity-100 transition-opacity">
+                                设动
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="w-40 sm:w-60 flex items-center justify-end gap-2 text-xs font-serif shrink-0">
+                              <span
+                                className={
+                                  info.isResonant
+                                    ? 'text-[var(--jade)] font-bold'
+                                    : 'text-[var(--text-subtle)]'
+                                }
+                              >
+                                {info.isResonant ? '有应' : '无应'}
+                              </span>
+                              <span className="hidden sm:inline text-[var(--text-muted)] truncate">
+                                {info.xiciNote.split('·')[1]?.trim()}
+                              </span>
+                            </div>
+                          )}
+                        </button>
+
+                        {/* Upper/Lower Trigram Dividing Hairline */}
+                        {yaoIdx === 3 && (
+                          <div className="flex items-center gap-3 py-0.5 text-[10px] font-serif text-[var(--text-subtle)]">
+                            <span className="flex-1 border-t border-dashed border-[var(--card-border)]" />
+                            <span>
+                              上卦 {selectedHex.upperTrigram} / 下卦 {selectedHex.lowerTrigram}
+                            </span>
+                            <span className="flex-1 border-t border-dashed border-[var(--card-border)]" />
+                          </div>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
+
+                {/* Right-side Resonance SVG Arcs in Zhouyi Yili Mode */}
+                {yaoViewMode === 'yili' && <ResonanceArcRail lines={currentLines} />}
+              </div>
+              )}
+            </div>
+          </section>
+
+          {/* Horizontal Four-Transform Evolution Chain (之卦 · 互卦 · 错卦 · 综卦) */}
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between px-1">
+              <span className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-[0.14em]">
+                【易象四维演化链 · 一键切入观象】
+              </span>
+              <span className="text-[11px] font-serif text-[var(--text-subtle)]">
+                {changedHex
+                  ? '本卦为当下 · 互卦为过程 · 之卦为归宿 · 错综为反观'
+                  : '互藏中机 · 错观旁通 · 综易立场'}
+              </span>
+            </div>
+
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-2 ${
+                evolutionChain.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+              } gap-3`}
+            >
+              {evolutionChain.map(item =>
+                item.hex ? (
+                  <button
+                    key={item.tag}
+                    type="button"
+                    onClick={() => selectHexAndTrack(item.hex!, [])}
+                    className={`p-4 border text-left transition-colors flex items-start gap-3.5 group ${
+                      item.highlight
+                        ? 'border-[var(--accent)] bg-[var(--accent-light)] hover:bg-[var(--bg-surface-hover)]'
+                        : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)]'
+                    }`}
+                  >
+                    <MiniYaoGlyph lines={item.lines} movingSet={item.hlSet} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[11px] font-serif font-bold ${
+                            item.highlight ? 'text-[var(--accent)]' : 'text-[var(--jade)]'
+                          }`}
+                        >
+                          {item.tag}
+                        </span>
+                        <span className="text-[10px] font-mono tabular-nums text-[var(--text-subtle)]">
+                          #{item.hex.num}
+                        </span>
+                      </div>
+                      <div className="font-serif font-bold text-sm text-[var(--text-main)] group-hover:text-[var(--accent)] truncate">
+                        {item.hex.symbol} {item.hex.name}
+                      </div>
+                      <div className="text-[11px] font-serif text-[var(--text-muted)] line-clamp-1">
+                        {item.note}
+                      </div>
+                    </div>
+                  </button>
+                ) : null
+              )}
+            </div>
+          </section>
+
+          {/* Song-Edition Fishtail Divider separating Altar & Classical Commentary */}
+          <div className="song-fishtail-divider" aria-hidden="true">
+            <span className="song-fishtail-glyph" />
+            <span className="song-fishtail-glyph song-fishtail-glyph-accent" />
+            <span className="song-fishtail-glyph" />
+          </div>
+
+          {/* Editorial Dual-Column Song Commentary: Classics + Six-Yao Register vs Ni Haisha Marginalia */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left (7 cols): Wusilan Judgment + Great Image + Full 6-Yao Najia & Yao-Position Register */}
+            <article className="lg:col-span-7 song-sheet p-6 sm:p-8 space-y-6">
               <ClassicRecitationBar
                 variant="reader"
                 track={{
@@ -958,72 +1457,235 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
                   keyPoints: [selectedHex.divinationKey],
                 }}
               />
-            </div>
 
-            <section className="space-y-4 text-sm sm:text-[15px]">
-              <div>
-                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-2">
-                  【卦辞 · 彖传】
+              {/* Tier 1: Judgment in Song Wusilan (乌丝栏) */}
+              <section className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold text-[var(--accent)] font-serif tracking-[0.16em]">
+                    【一 · 卦辞与彖传】
+                  </div>
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)]">
+                    一卦纲领
+                  </span>
                 </div>
-                <p className="text-[#2A2016] font-serif">{selectedHex.judgment}</p>
-              </div>
-              <div className="pt-4 border-t border-[#E8DBC5]">
-                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-2">
-                  【大象传 · 君子以】
+                <div className="song-wusilan px-4 py-3.5 text-base sm:text-lg font-serif text-[var(--text-main)] leading-[2.12]">
+                  {selectedHex.judgment}
                 </div>
-                <p className="text-[#2A2016] font-serif">{selectedHex.image}</p>
-              </div>
-            </section>
+              </section>
 
-            <section className="song-marginalia-note">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
-                <span className="song-kicker-mark" aria-hidden="true" />
-                <span>倪海厦《人间道》处世进退心法</span>
-              </div>
-              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
-                {selectedHex.niTianjiInsights}
-              </p>
-            </section>
+              {/* Tier 2: Great Image */}
+              <section className="pt-4 border-t border-[var(--card-border-subtle)] space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold text-[var(--jade)] font-serif tracking-[0.16em]">
+                    【二 · 大象传 · 君子以】
+                  </div>
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)]">
+                    观象修身
+                  </span>
+                </div>
+                <p className="text-sm sm:text-[15.5px] font-serif text-[var(--text-main)] leading-[1.95]">
+                  {selectedHex.image}
+                </p>
+              </section>
 
-            {onNavigate && (
-              <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onNavigate('reader', 'tianji-renjian', {
-                      tab: 'reader',
-                      itemId: 'tianji-renjian',
-                      title: '天纪·人间道',
-                      subtitle: `精读《人间道》64卦图解与「${selectedHex.name}」象数义理`,
-                      categoryLabel: '典籍经阁',
-                    })
-                  }
-                  className="inline-flex items-center gap-1 text-[#A6281D] font-bold hover:underline"
-                >
-                  <BookOpen className="w-3.5 h-3.5" />
-                  <span>精读《天纪·人间道》</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('tianji_calc')}
-                  className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
-                >
-                  <span>紫微四柱命卦排盘</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('fengshui')}
-                  className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
-                >
-                  <span>阳宅九宫方位立极</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              </footer>
-            )}
-          </article>
+              {/* Tier 3: Structured Song Woodblock Register of Six-Yao Najia & Classical Position Notes */}
+              <section className="pt-5 border-t border-[var(--card-border-subtle)] space-y-3">
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <div className="text-xs font-bold text-[var(--text-main)] font-serif tracking-[0.14em]">
+                    【三 · 六爻辞理与纳甲配干支详表】
+                  </div>
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)]">
+                    点选行亦可设动 · 世应与干支一目了然
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto border border-[var(--card-border)]">
+                  <table className="w-full border-collapse text-xs font-serif">
+                    <thead>
+                      <tr className="bg-[var(--bg-surface-soft)] border-b border-[var(--card-border)] text-[var(--text-muted)]">
+                        <th className="py-2 px-2.5 text-left font-bold">爻位</th>
+                        <th className="py-2 px-2 text-left font-bold">纳甲干支</th>
+                        <th className="py-2 px-2 text-left font-bold">六亲</th>
+                        <th className="py-2 px-2 text-left font-bold">六神</th>
+                        <th className="py-2 px-2 text-center font-bold">世应</th>
+                        <th className="py-2 px-2.5 text-left font-bold">系辞爻位辞理</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--card-border-subtle)]">
+                      {[5, 4, 3, 2, 1, 0].map(yaoIdx => {
+                        const info = najia.lines[yaoIdx];
+                        const isMoving = movingSet.has(yaoIdx);
+                        return (
+                          <tr
+                            key={yaoIdx}
+                            onClick={() => handleToggleMovingYao(yaoIdx)}
+                            className={`cursor-pointer transition-colors ${
+                              isMoving
+                                ? 'bg-[var(--accent-light)] text-[var(--text-main)]'
+                                : 'bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-main)]'
+                            }`}
+                          >
+                            <td className="py-2 px-2.5 font-bold whitespace-nowrap">
+                              <span className={isMoving ? 'text-[var(--accent)]' : ''}>
+                                {info.classicalName}
+                                {isMoving ? (info.isYang ? ' ○' : ' ×') : ''}
+                              </span>
+                            </td>
+                            <td className="py-2 px-2 font-mono tabular-nums whitespace-nowrap text-[var(--text-muted)]">
+                              {info.stemBranch}
+                              <span className="font-serif ml-0.5 text-[var(--text-main)]">
+                                {info.element}
+                              </span>
+                            </td>
+                            <td className="py-2 px-2 font-bold whitespace-nowrap">
+                              {info.sixRelation}
+                            </td>
+                            <td className="py-2 px-2 text-[var(--text-subtle)] whitespace-nowrap">
+                              {info.sixBeast}
+                            </td>
+                            <td className="py-2 px-2 text-center whitespace-nowrap">
+                              {info.roleMark ? (
+                                <span
+                                  className={`font-bold ${
+                                    info.roleMark === '世'
+                                      ? 'text-[var(--accent)]'
+                                      : 'text-[var(--jade)]'
+                                  }`}
+                                >
+                                  {info.roleMark}
+                                </span>
+                              ) : (
+                                <span className="text-[var(--text-subtle)] opacity-50">—</span>
+                              )}
+                            </td>
+                            <td className="py-2 px-2.5 text-[var(--text-muted)]">
+                              {info.xiciNote.split('·')[1]?.trim()}
+                              {info.isCentral && info.isProper
+                                ? '（中正）'
+                                : info.isProper
+                                ? '（当位）'
+                                : ''}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </article>
+
+            {/* Right (5 cols): Ni Haisha Renjiandao Marginalia + Structural Summary */}
+            <aside className="lg:col-span-5 song-sheet p-6 sm:p-7 space-y-6">
+              <section className="song-marginalia-note space-y-2.5">
+                <div className="text-xs font-bold text-[var(--accent)] flex items-center gap-2 font-serif tracking-[0.14em]">
+                  <span className="song-kicker-mark" aria-hidden="true" />
+                  <span>倪海厦《天纪 · 人间道》处世心法</span>
+                </div>
+                <p className="text-sm sm:text-[15px] text-[var(--text-main)] font-serif leading-[1.92]">
+                  {selectedHex.niTianjiInsights}
+                </p>
+              </section>
+
+              {/* Compact Structural Overview */}
+              <div className="border-t border-[var(--card-border-subtle)] pt-4 grid grid-cols-3 gap-2 text-center font-serif">
+                <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-2.5">
+                  <div className="text-[10px] text-[var(--text-subtle)]">世爻所在</div>
+                  <div className="text-sm font-bold text-[var(--accent)] mt-0.5">
+                    {YAO_POS_LABELS[najia.shiLine]}
+                  </div>
+                </div>
+                <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-2.5">
+                  <div className="text-[10px] text-[var(--text-subtle)]">应爻所在</div>
+                  <div className="text-sm font-bold text-[var(--jade)] mt-0.5">
+                    {YAO_POS_LABELS[najia.yingLine]}
+                  </div>
+                </div>
+                <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-2.5">
+                  <div className="text-[10px] text-[var(--text-subtle)]">上下相应</div>
+                  <div className="text-sm font-bold text-[var(--text-main)] mt-0.5 tabular-nums">
+                    {resonantPairsCount} / 3 对
+                  </div>
+                </div>
+              </div>
+
+              {/* Cross-Module Navigation Links */}
+              {onNavigate && (
+                <footer className="pt-4 border-t border-[var(--card-border-subtle)] flex flex-col gap-2 text-xs font-serif">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onNavigate('reader', 'tianji-renjian', {
+                        tab: 'reader',
+                        itemId: 'tianji-renjian',
+                        title: '天纪·人间道',
+                        subtitle: `精读《人间道》64卦图解与「${selectedHex.name}」象数义理`,
+                        categoryLabel: '典籍经阁',
+                      })
+                    }
+                    className="w-full px-3 py-2 border border-[var(--accent-border)] bg-[var(--bg-surface-soft)] hover:bg-[var(--accent-solid)] text-[var(--accent)] hover:text-[var(--accent-on-solid)] font-bold inline-flex items-center justify-between transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>精读《天纪 · 人间道》原篇</span>
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('tianji_calc')}
+                      className="px-3 py-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-[var(--text-main)] hover:text-[var(--accent)] inline-flex items-center justify-between transition-colors"
+                    >
+                      <span>紫微四柱排盘</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('fengshui')}
+                      className="px-3 py-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-[var(--text-main)] hover:text-[var(--accent)] inline-flex items-center justify-between transition-colors"
+                    >
+                      <span>阳宅九宫立极</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  </div>
+                </footer>
+              )}
+            </aside>
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* ==================== ACT 2: IMMERSIVE DIVINATION RITUAL STUDIO ==================== */}
+      {activeAct === 'divine' && (
+        <DivinationRitualStudio onApplyOutcome={handleApplyDivination} />
+      )}
+
+      {/* ==================== ACT 3: FULL-WIDTH 8×8 HEXAGRAM ATLAS MATRIX ==================== */}
+      {activeAct === 'atlas' && (
+        <HexagramAtlasMatrix
+          selectedHex={selectedHex}
+          onSelectHex={hex => selectHexAndTrack(hex, [])}
+        />
+      )}
+
+      {/* Song-Edition Printable Divination Plaque Modal (宣纸卦签) */}
+      <ExportCardModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        title={`第 ${selectedHex.num} 卦 · ${selectedHex.symbol} ${selectedHex.name}${
+          changedHex ? ` 之 ${changedHex.name}` : ''
+        }`}
+        subtitle={`${najia.palaceLabel}（${najia.palaceElement}）· ${najia.rankLabel} · ${najia.todayDayGanzhi}日`}
+        source="倪海厦《天纪 · 易经六十四卦推演殿》"
+        content={buildFormattedReadingText()}
+        tags={[
+          selectedHex.upperTrigram,
+          selectedHex.lowerTrigram,
+          najia.palaceLabel,
+          changedHex ? `变卦：${changedHex.name}` : '六爻安静',
+        ]}
+      />
     </div>
   );
 };

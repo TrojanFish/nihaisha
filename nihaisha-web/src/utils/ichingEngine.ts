@@ -67,6 +67,52 @@ export const TRIGRAM_ELEMENT: Record<string, FiveElement> = {
   '地 (坤)': '土',
 };
 
+export interface TrigramMeta {
+  key: string; // e.g. '天 (乾)'
+  name: string; // 乾
+  nature: string; // 天
+  glyph: string; // ☰
+  xiantianNum: number; // 1..8
+  element: FiveElement;
+  lines: [number, number, number];
+}
+
+export const XIANTIAN_TRIGRAMS_META: TrigramMeta[] = [
+  { key: '天 (乾)', name: '乾', nature: '天', glyph: '☰', xiantianNum: 1, element: '金', lines: [1, 1, 1] },
+  { key: '泽 (兑)', name: '兑', nature: '泽', glyph: '☱', xiantianNum: 2, element: '金', lines: [1, 1, 0] },
+  { key: '火 (离)', name: '离', nature: '火', glyph: '☲', xiantianNum: 3, element: '火', lines: [1, 0, 1] },
+  { key: '雷 (震)', name: '震', nature: '雷', glyph: '☳', xiantianNum: 4, element: '木', lines: [1, 0, 0] },
+  { key: '风 (巽)', name: '巽', nature: '风', glyph: '☴', xiantianNum: 5, element: '木', lines: [0, 1, 1] },
+  { key: '水 (坎)', name: '坎', nature: '水', glyph: '☵', xiantianNum: 6, element: '水', lines: [0, 1, 0] },
+  { key: '山 (艮)', name: '艮', nature: '山', glyph: '☶', xiantianNum: 7, element: '土', lines: [0, 0, 1] },
+  { key: '地 (坤)', name: '坤', nature: '地', glyph: '☷', xiantianNum: 8, element: '土', lines: [0, 0, 0] },
+];
+
+export function evaluateMovingYaoTransform(
+  baseEl: FiveElement,
+  changedEl: FiveElement
+): { label: string; tone: 'good' | 'warn' | 'neutral' } {
+  if (baseEl === changedEl) return { label: '化比和', tone: 'good' };
+  const generates: Record<FiveElement, FiveElement> = {
+    木: '火',
+    火: '土',
+    土: '金',
+    金: '水',
+    水: '木',
+  };
+  const controls: Record<FiveElement, FiveElement> = {
+    木: '土',
+    土: '水',
+    水: '火',
+    火: '金',
+    金: '木',
+  };
+  if (generates[changedEl] === baseEl) return { label: '回头生', tone: 'good' };
+  if (controls[changedEl] === baseEl) return { label: '回头克', tone: 'warn' };
+  if (generates[baseEl] === changedEl) return { label: '化泄气', tone: 'neutral' };
+  return { label: '化克出', tone: 'neutral' };
+}
+
 // Authentic Hun Tian Jia Zi (浑天甲子纳甲): [lower 3 stems+branches, upper 3 stems+branches]
 const NAJIA_TABLE: Record<
   string,

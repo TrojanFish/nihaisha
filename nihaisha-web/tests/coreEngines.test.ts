@@ -13,7 +13,17 @@ import {
   getFlashcardSrsMap,
   encodeSyncCode,
   importSyncCode,
+  saveDivinationRecord,
+  getDivinationRecords,
+  deleteDivinationRecord,
 } from '../src/utils/studyProgress';
+import {
+  XIANTIAN_TRIGRAMS_META,
+  evaluateMovingYaoTransform,
+  buildHexagramNajia,
+  getSixRelation,
+} from '../src/utils/ichingEngine';
+import { hexagramsData } from '../src/data/hexagrams';
 import {
   normalizeBaseHerbName,
   buildReverseHerbIndex,
@@ -225,3 +235,52 @@ describe('5. meridianOpenEngine (子午流注纳甲法 & 灵龟八法)', () => {
     expect(timed.linggui.primaryPoint.length).toBeGreaterThan(0);
   });
 });
+
+describe('6. ichingEngine & DivinationRecord archive', () => {
+  beforeEach(() => {
+    mockLocalStorage.clear();
+  });
+
+  test('evaluates five-element moving yao transformations accurately', () => {
+    expect(XIANTIAN_TRIGRAMS_META).toHaveLength(8);
+    expect(evaluateMovingYaoTransform('木', '水')).toEqual({ label: '回头生', tone: 'good' });
+    expect(evaluateMovingYaoTransform('木', '金')).toEqual({ label: '回头克', tone: 'warn' });
+    expect(evaluateMovingYaoTransform('火', '火')).toEqual({ label: '化比和', tone: 'good' });
+    expect(evaluateMovingYaoTransform('木', '火')).toEqual({ label: '化泄气', tone: 'neutral' });
+    expect(evaluateMovingYaoTransform('木', '土')).toEqual({ label: '化克出', tone: 'neutral' });
+
+    const qian = hexagramsData[0];
+    const najia = buildHexagramNajia(qian, new Date(2025, 3, 20, 10));
+    expect(najia.palaceElement).toBe('金');
+    expect(najia.lines).toHaveLength(6);
+    expect(getSixRelation(najia.palaceElement, '土')).toBe('父母');
+  });
+
+  test('persists DivinationRecord and restores via NI-SYNC-V1 sync code', () => {
+    const { record } = saveDivinationRecord({
+      question: '问疾求医气机转机',
+      method: 'coins',
+      sourceLabel: '金钱课成卦 · 动爻：初爻',
+      baseHexNum: 1,
+      baseHexName: '乾为天',
+      changedHexName: '天风姤',
+      movingYaos: [0],
+    });
+    expect(getDivinationRecords()).toHaveLength(1);
+
+    const code = encodeSyncCode();
+    mockLocalStorage.clear();
+    expect(getDivinationRecords()).toHaveLength(0);
+
+    const imported = importSyncCode(code);
+    expect(imported.ok).toBe(true);
+    const restored = getDivinationRecords();
+    expect(restored).toHaveLength(1);
+    expect(restored[0].baseHexName).toBe('乾为天');
+    expect(restored[0].movingYaos).toEqual([0]);
+
+    deleteDivinationRecord(record.id);
+    expect(getDivinationRecords()).toHaveLength(0);
+  });
+});
+

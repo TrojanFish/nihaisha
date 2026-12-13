@@ -86,6 +86,19 @@ export interface SavedPrescription {
   updatedAt: number;
 }
 
+export interface DivinationRecord {
+  id: string;
+  question: string;
+  method: 'coins' | 'meihua_time' | 'meihua_num';
+  sourceLabel: string;
+  baseHexNum: number;
+  baseHexName: string;
+  changedHexName?: string;
+  movingYaos: number[];
+  verdictSummary?: string;
+  createdAt: number;
+}
+
 export interface StudyBackupPayload {
   version: 1;
   exportedAt: string;
@@ -96,6 +109,7 @@ export interface StudyBackupPayload {
   chapterNotes?: Record<string, ChapterMarginaliaNote>;
   customFlashcards?: CustomFlashcard[];
   savedPrescriptions?: SavedPrescription[];
+  divinationRecords?: DivinationRecord[];
   caseDrillMap?: Record<string, CaseDrillStatus>;
   masteredCards: unknown[];
   flashcardSrs?: Record<string, FlashcardSrsState>;
@@ -110,6 +124,7 @@ const READER_NOTE_KEY = 'nihaixia_reader_note';
 const CHAPTER_NOTES_KEY = 'nihaixia_chapter_notes_v1';
 const CUSTOM_FLASHCARDS_KEY = 'nihaixia_custom_flashcards_v1';
 const SAVED_PRESCRIPTIONS_KEY = 'nihaixia_saved_prescriptions_v1';
+const DIVINATION_RECORDS_KEY = 'nihaixia_divination_records_v1';
 const CASE_DRILL_KEY = 'nihaixia_case_drill_v1';
 const MASTERED_CARDS_KEY = 'nihaixia_mastered_cards';
 const FLASHCARD_SRS_KEY = 'nihaixia_flashcard_srs_v1';
@@ -119,6 +134,7 @@ const BOOKMARKS_EVENT = 'nihaixia-bookmarks-updated';
 const CHAPTER_NOTES_EVENT = 'nihaixia-chapter-notes-updated';
 const CUSTOM_FLASHCARDS_EVENT = 'nihaixia-custom-flashcards-updated';
 const SAVED_PRESCRIPTIONS_EVENT = 'nihaixia-saved-prescriptions-updated';
+const DIVINATION_RECORDS_EVENT = 'nihaixia-divination-records-updated';
 const FLASHCARD_SRS_EVENT = 'nihaixia-flashcard-srs-updated';
 const STUDY_ACTIVITY_EVENT = 'nihaixia-study-activity-updated';
 
@@ -502,6 +518,67 @@ export function subscribeSavedPrescriptions(
   };
   window.addEventListener(SAVED_PRESCRIPTIONS_EVENT, handler);
   return () => window.removeEventListener(SAVED_PRESCRIPTIONS_EVENT, handler);
+}
+
+// --- I-Ching Divination History Records (易经占例档案簿) ---
+
+export function getDivinationRecords(): DivinationRecord[] {
+  try {
+    const raw = localStorage.getItem(DIVINATION_RECORDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DivinationRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveDivinationRecord(
+  input: Omit<DivinationRecord, 'id' | 'createdAt'>
+): { record: DivinationRecord; list: DivinationRecord[] } {
+  const existing = getDivinationRecords();
+  const now = Date.now();
+  const record: DivinationRecord = {
+    ...input,
+    id: `div-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    question: input.question.trim() || '静心自占 · 观象明理',
+    createdAt: now,
+  };
+  const next = [record, ...existing].slice(0, 40);
+  try {
+    localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: next }));
+  }
+  return { record, list: next };
+}
+
+export function deleteDivinationRecord(id: string): DivinationRecord[] {
+  const next = getDivinationRecords().filter(r => r.id !== id);
+  try {
+    localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: next }));
+  }
+  return next;
+}
+
+export function subscribeDivinationRecords(
+  listener: (list: DivinationRecord[]) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => {
+    const custom = e as CustomEvent<DivinationRecord[]>;
+    listener(Array.isArray(custom.detail) ? custom.detail : getDivinationRecords());
+  };
+  window.addEventListener(DIVINATION_RECORDS_EVENT, handler);
+  return () => window.removeEventListener(DIVINATION_RECORDS_EVENT, handler);
 }
 
 // --- Clinical Case Blind-Prescription Drill Status ---
@@ -905,6 +982,7 @@ export function buildStudyBackup(): StudyBackupPayload {
     chapterNotes: getAllChapterNotes(),
     customFlashcards: getCustomFlashcards(),
     savedPrescriptions: getSavedPrescriptions(),
+    divinationRecords: getDivinationRecords(),
     caseDrillMap: getCaseDrillMap(),
     masteredCards: safeParseArray(MASTERED_CARDS_KEY),
     flashcardSrs: getFlashcardSrsMap(),
@@ -930,6 +1008,7 @@ export function importStudyBackup(rawJson: string): {
       (parsed.chapterNotes && typeof parsed.chapterNotes === 'object') ||
       Array.isArray(parsed.customFlashcards) ||
       Array.isArray(parsed.savedPrescriptions) ||
+      Array.isArray(parsed.divinationRecords) ||
       (parsed.caseDrillMap && typeof parsed.caseDrillMap === 'object') ||
       Array.isArray(parsed.masteredCards) ||
       Array.isArray(parsed.healthHistory) ||
@@ -981,6 +1060,14 @@ export function importStudyBackup(rawJson: string): {
       localStorage.setItem(SAVED_PRESCRIPTIONS_KEY, JSON.stringify(slicedRx));
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent(SAVED_PRESCRIPTIONS_EVENT, { detail: slicedRx }));
+      }
+    }
+
+    if (Array.isArray(parsed.divinationRecords)) {
+      const slicedDiv = parsed.divinationRecords.slice(0, 40);
+      localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(slicedDiv));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: slicedDiv }));
       }
     }
 
