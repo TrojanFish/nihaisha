@@ -4,9 +4,12 @@ import {
   CoinTossResult,
   MeihuaReading,
   XIANTIAN_TRIGRAMS_META,
+  buildHexagramNajia,
   castMeihuaByNumbers,
   castMeihuaByTime,
+  evaluateMovingYaoTransform,
   findHexByLines,
+  getSixRelation,
   tossThreeCoins,
 } from '../../utils/ichingEngine';
 import {
@@ -15,12 +18,15 @@ import {
 } from '../../utils/ichingSoundEngine';
 import { EARTHLY_BRANCHES, HEAVENLY_STEMS, solarToLunar } from '../../utils/ziweiEngine';
 import {
+  DIVINATION_CATEGORIES,
   DivinationRecord,
-  deleteDivinationRecord,
-  getDivinationRecords,
+  PRESET_DIVINATION_TAGS,
   saveDivinationRecord,
-  subscribeDivinationRecords,
 } from '../../utils/studyProgress';
+import {
+  DivinationArchivePanel,
+  formatDivinationTime,
+} from './DivinationArchivePanel';
 import {
   YaoSublimationParticles,
   YaoSublimationParticlesHandle,
@@ -30,10 +36,11 @@ import {
   Clock,
   Coins,
   Hash,
-  History,
+  Plus,
   RotateCcw,
   Sparkles,
-  Trash2,
+  Tag,
+  X,
 } from 'lucide-react';
 
 const YAO_POS_LABELS = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'];
@@ -50,8 +57,9 @@ export interface DivinationOutcomePayload {
   movingYaos: number[];
   question: string;
   sourceLabel: string;
-  method: 'coins' | 'meihua_time' | 'meihua_num';
+  method: 'coins' | 'meihua_time' | 'meihua_num' | 'manual';
   meihuaReading: MeihuaReading | null;
+  recordId?: string;
 }
 
 interface DivinationRitualStudioProps {
@@ -208,13 +216,137 @@ const KaiyuanBronzeCoinSvg: React.FC<{
   );
 };
 
-const formatRecordTime = (ts: number): string => {
-  const d = new Date(ts);
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mi = String(d.getMinutes()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd} ${hh}:${mi}`;
+/** Compact inline Najia quick-glance strip rendered immediately upon hexagram formation */
+const InstantNajiaStrip: React.FC<{
+  baseHex: Hexagram;
+  changedHex: Hexagram | null;
+  movingYaos: number[];
+}> = ({ baseHex, changedHex, movingYaos }) => {
+  const najia = useMemo(() => buildHexagramNajia(baseHex), [baseHex]);
+  const changedNajia = useMemo(
+    () => (changedHex ? buildHexagramNajia(changedHex) : null),
+    [changedHex]
+  );
+  const movingSet = useMemo(() => new Set(movingYaos), [movingYaos]);
+
+  return (
+    <div className="border border-[var(--card-border)] bg-[var(--card-bg)] p-4 space-y-2.5 song-yao-emerge">
+      <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--card-border-subtle)] pb-2 text-xs font-serif">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-bold text-[var(--accent)] tracking-[0.1em]">
+            【即时纳甲 · 六亲世应速览】
+          </span>
+          <span className="text-[var(--jade)] font-bold">
+            {najia.palaceLabel}（{najia.palaceElement}）· {najia.rankLabel}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+          <span>
+            世居<strong className="text-[var(--accent)] ml-0.5">{YAO_POS_LABELS[najia.shiLine]}</strong>
+          </span>
+          <span aria-hidden="true" className="opacity-45">
+            ·
+          </span>
+          <span>
+            应居<strong className="text-[var(--jade)] ml-0.5">{YAO_POS_LABELS[najia.yingLine]}</strong>
+          </span>
+          <span aria-hidden="true" className="opacity-45">
+            ·
+          </span>
+          <span className="font-mono text-[var(--text-subtle)]">日辰 {najia.todayDayGanzhi}</span>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-xs font-serif">
+          <thead>
+            <tr className="bg-[var(--bg-surface-soft)] border-b border-[var(--card-border)] text-[var(--text-muted)]">
+              <th className="py-1.5 px-2 text-left font-bold">爻位</th>
+              <th className="py-1.5 px-2 text-left font-bold">六神</th>
+              <th className="py-1.5 px-2 text-left font-bold">六亲</th>
+              <th className="py-1.5 px-2 text-left font-bold">纳甲干支</th>
+              <th className="py-1.5 px-2 text-center font-bold">世应</th>
+              <th className="py-1.5 px-2 text-left font-bold">动静化变</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--card-border-subtle)]">
+            {[5, 4, 3, 2, 1, 0].map(yaoIdx => {
+              const line = najia.lines[yaoIdx];
+              const isMoving = movingSet.has(yaoIdx);
+              const chLine = isMoving && changedNajia ? changedNajia.lines[yaoIdx] : null;
+              const chRel = chLine ? getSixRelation(najia.palaceElement, chLine.element) : null;
+              const evalRes = chLine
+                ? evaluateMovingYaoTransform(line.element, chLine.element)
+                : null;
+              return (
+                <tr
+                  key={yaoIdx}
+                  className={
+                    isMoving
+                      ? 'bg-[var(--accent-light)] text-[var(--text-main)]'
+                      : 'bg-[var(--card-bg)] text-[var(--text-main)]'
+                  }
+                >
+                  <td className="py-1.5 px-2 font-bold whitespace-nowrap">
+                    <span className={isMoving ? 'text-[var(--accent)]' : ''}>
+                      {line.classicalName}
+                    </span>
+                  </td>
+                  <td className="py-1.5 px-2 text-[var(--text-subtle)] whitespace-nowrap">
+                    {line.sixBeast}
+                  </td>
+                  <td className="py-1.5 px-2 font-bold whitespace-nowrap">{line.sixRelation}</td>
+                  <td className="py-1.5 px-2 font-mono tabular-nums whitespace-nowrap text-[var(--text-muted)]">
+                    {line.stemBranch}
+                    <span className="font-serif ml-0.5 text-[var(--text-main)]">{line.element}</span>
+                  </td>
+                  <td className="py-1.5 px-2 text-center whitespace-nowrap">
+                    {line.roleMark ? (
+                      <span
+                        className={`font-bold ${
+                          line.roleMark === '世' ? 'text-[var(--accent)]' : 'text-[var(--jade)]'
+                        }`}
+                      >
+                        {line.roleMark}
+                      </span>
+                    ) : (
+                      <span className="text-[var(--text-subtle)] opacity-45">—</span>
+                    )}
+                  </td>
+                  <td className="py-1.5 px-2 whitespace-nowrap">
+                    {isMoving && chLine && chRel && evalRes ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="font-bold text-[var(--accent)]">
+                          {line.isYang ? '○ 动化' : '× 动化'}
+                        </span>
+                        <span className="font-bold text-[var(--text-main)]">
+                          {chRel} {chLine.stemBranch}
+                          {chLine.element}
+                        </span>
+                        <span
+                          className={`text-[11px] font-bold ${
+                            evalRes.tone === 'good'
+                              ? 'text-[var(--jade)]'
+                              : evalRes.tone === 'warn'
+                              ? 'text-[var(--accent)]'
+                              : 'text-[var(--gold)]'
+                          }`}
+                        >
+                          ({evalRes.label})
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-[11px] text-[var(--text-subtle)]">静爻</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 };
 
 export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
@@ -222,11 +354,15 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
 }) => {
   const [method, setMethod] = useState<'coins' | 'meihua'>('coins');
   const [question, setQuestion] = useState('');
+  const [category, setCategory] = useState<string>('观象自占');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState('');
 
   // Coins state
   const [coinTosses, setCoinTosses] = useState<CoinTossResult[]>([]);
   const [tossAnimKey, setTossAnimKey] = useState(0);
   const [isCascading, setIsCascading] = useState(false);
+  const [lastCoinRecordId, setLastCoinRecordId] = useState<string | undefined>(undefined);
   const cascadeTimersRef = useRef<number[]>([]);
   const coinParticlesRef = useRef<YaoSublimationParticlesHandle | null>(null);
   const towerParticlesRef = useRef<YaoSublimationParticlesHandle | null>(null);
@@ -239,17 +375,24 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
   const [meihuaMethodKind, setMeihuaMethodKind] = useState<'meihua_time' | 'meihua_num'>(
     'meihua_time'
   );
-
-  // Local archive state
-  const [records, setRecords] = useState<DivinationRecord[]>(() => getDivinationRecords());
+  const [lastMeihuaRecordId, setLastMeihuaRecordId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    const unsub = subscribeDivinationRecords(setRecords);
     return () => {
-      unsub();
       cascadeTimersRef.current.forEach(id => window.clearTimeout(id));
     };
   }, []);
+
+  const addCastTag = (raw: string) => {
+    const cleaned = raw.trim().replace(/^#+/, '').slice(0, 16);
+    if (!cleaned || selectedTags.includes(cleaned) || selectedTags.length >= 6) return;
+    setSelectedTags(prev => [...prev, cleaned]);
+    setTagInput('');
+  };
+
+  const removeCastTag = (tag: string) => {
+    setSelectedTags(prev => prev.filter(t => t !== tag));
+  };
 
   const clearCascadeTimers = () => {
     cascadeTimersRef.current.forEach(id => window.clearTimeout(id));
@@ -295,7 +438,7 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
         ? `动爻：${movings.map(i => YAO_POS_LABELS[i]).join('、')}`
         : '六爻安静，以本卦卦辞断'
     }`;
-    saveDivinationRecord({
+    const saved = saveDivinationRecord({
       question: question.trim() || '静心自占 · 金钱课观象',
       method: 'coins',
       sourceLabel,
@@ -303,7 +446,10 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
       baseHexName: baseHex.name,
       changedHexName: changedHex?.name,
       movingYaos: movings,
+      category,
+      tags: selectedTags,
     });
+    setLastCoinRecordId(saved.record.id);
   };
 
   const triggerCoinVisualImpact = (res: CoinTossResult, yaoIdx: number) => {
@@ -371,6 +517,7 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
     clearCascadeTimers();
     setCoinTosses([]);
     setTossAnimKey(0);
+    setLastCoinRecordId(undefined);
   };
 
   const handleEnterCoinReading = () => {
@@ -387,6 +534,7 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
       }`,
       method: 'coins',
       meihuaReading: null,
+      recordId: lastCoinRecordId,
     });
   };
 
@@ -395,7 +543,7 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
     setMeihuaReading(reading);
     setMeihuaMethodKind(kind);
     playHexagramCompleteSound();
-    saveDivinationRecord({
+    const saved = saveDivinationRecord({
       question: question.trim() || '梅花易数 · 体用观机',
       method: kind,
       sourceLabel: reading.sourceLabel,
@@ -404,7 +552,10 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
       changedHexName: reading.changedHex.name,
       movingYaos: [reading.movingYaoIdx],
       verdictSummary: reading.verdictTitle,
+      category,
+      tags: selectedTags,
     });
+    setLastMeihuaRecordId(saved.record.id);
   };
 
   const handleMeihuaTime = () => {
@@ -427,6 +578,7 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
       sourceLabel: meihuaReading.sourceLabel,
       method: meihuaMethodKind,
       meihuaReading,
+      recordId: lastMeihuaRecordId,
     });
   };
 
@@ -437,9 +589,10 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
       baseHex,
       movingYaos: rec.movingYaos,
       question: rec.question,
-      sourceLabel: `${rec.sourceLabel}（重开占例 · ${formatRecordTime(rec.createdAt)}）`,
+      sourceLabel: `${rec.sourceLabel}（重开占例 · ${formatDivinationTime(rec.createdAt)}）`,
       method: rec.method,
       meihuaReading: null,
+      recordId: rec.id,
     });
   };
 
@@ -455,13 +608,13 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
     <div className="space-y-6">
       {/* Ritual Studio Main Sheet */}
       <section className="song-sheet p-5 sm:p-8 space-y-6">
-        {/* Step 1: Question Plaque (所问之事) */}
-        <div className="border-b border-[var(--card-border)] pb-5 space-y-3">
+        {/* Step 1: Question Plaque & Archive Category / Tags (所问之事与归类标签) */}
+        <div className="border-b border-[var(--card-border)] pb-5 space-y-3.5">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">一 · 默念占题</span>
               <span className="text-xs font-serif text-[var(--text-muted)]">
-                不动不占，不因事不占；先定所问，方得感应。
+                不动不占，不因事不占；先定所问与事类，成卦自动归档。
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -469,7 +622,10 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
                 <button
                   key={p.label}
                   type="button"
-                  onClick={() => setQuestion(p.text)}
+                  onClick={() => {
+                    setQuestion(p.text);
+                    setCategory(p.label);
+                  }}
                   className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[11px] font-serif text-[var(--text-muted)] transition-colors"
                 >
                   {p.label}
@@ -482,9 +638,88 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
             type="text"
             value={question}
             onChange={e => setQuestion(e.target.value)}
-            placeholder="写下此刻所问之事（选填，将自动写入占例簿与宣纸卦签）..."
+            placeholder="写下此刻所问之事（选填，将自动写入占例归档阁与宣纸卦签）..."
             className="w-full px-3.5 py-2.5 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-sm font-serif text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
           />
+
+          {/* Archive Category & Optional Cast-Time Tags */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-[11px] font-serif">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[var(--text-subtle)]">归档事类：</span>
+              {DIVINATION_CATEGORIES.map(cat => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`px-2 py-0.5 border transition-colors whitespace-nowrap ${
+                    category === cat
+                      ? 'border-[var(--accent)] bg-[var(--accent-light)] text-[var(--accent)] font-bold'
+                      : 'border-[var(--card-border-subtle)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--card-border)] hover:text-[var(--text-main)]'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[var(--text-subtle)] inline-flex items-center gap-1">
+                <Tag className="w-3 h-3" />
+                <span>随卦标签：</span>
+              </span>
+              {selectedTags.map(tag => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 border border-[var(--accent-border)] bg-[var(--accent-light)] text-[var(--accent)]"
+                >
+                  <span>#{tag}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeCastTag(tag)}
+                    className="hover:opacity-70"
+                    aria-label={`移除标签 ${tag}`}
+                  >
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                </span>
+              ))}
+              {PRESET_DIVINATION_TAGS.slice(0, 3)
+                .filter(t => !selectedTags.includes(t))
+                .map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => addCastTag(t)}
+                    className="px-1.5 py-0.5 border border-dashed border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
+                  >
+                    + {t}
+                  </button>
+                ))}
+              <div className="inline-flex items-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)]">
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={e => setTagInput(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addCastTag(tagInput);
+                    }
+                  }}
+                  placeholder="自定标签"
+                  className="w-20 px-2 py-0.5 bg-transparent text-[11px] font-serif text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => addCastTag(tagInput)}
+                  className="px-1.5 py-0.5 border-l border-[var(--card-border)] text-[var(--text-muted)] hover:text-[var(--accent)]"
+                  title="添加标签"
+                >
+                  <Plus className="w-3 h-3" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Step 2: Method Switch */}
@@ -743,10 +978,21 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
                 </div>
               ) : (
                 <div className="border-t border-[var(--card-border-subtle)] pt-3 text-[11px] font-serif text-[var(--text-subtle)] text-center">
-                  满六爻后即可一键入殿，展开本卦 ⇄ 之卦纳甲生克全盘
+                  满六爻后即刻展开本卦纳甲六亲世应，并可一键入殿深研
                 </div>
               )}
             </div>
+
+            {/* Instant Najia Quick-Glance Table right below the casting desk once 6 lines are formed */}
+            {coinFormed && (
+              <div className="lg:col-span-12">
+                <InstantNajiaStrip
+                  baseHex={coinFormed.baseHex}
+                  changedHex={coinFormed.changedHex}
+                  movingYaos={coinFormed.movings}
+                />
+              </div>
+            )}
           </div>
         ) : (
           /* Meihua Yishu Studio */
@@ -913,6 +1159,12 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
                   {meihuaReading.verdictDetail}
                 </p>
 
+                <InstantNajiaStrip
+                  baseHex={meihuaReading.baseHex}
+                  changedHex={meihuaReading.changedHex}
+                  movingYaos={[meihuaReading.movingYaoIdx]}
+                />
+
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -929,95 +1181,8 @@ export const DivinationRitualStudio: React.FC<DivinationRitualStudioProps> = ({
         )}
       </section>
 
-      {/* Local Divination Archive (案头占例簿) */}
-      <section className="song-sheet p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
-          <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-[var(--accent)]" />
-            <h3 className="font-serif font-bold text-sm sm:text-base text-[var(--text-main)]">
-              案头占例档案簿
-            </h3>
-            <span className="text-xs font-mono text-[var(--text-subtle)] tabular-nums">
-              ({records.length})
-            </span>
-          </div>
-          <span className="text-[11px] font-serif text-[var(--text-subtle)]">
-            纯本地留存，支持随全站研习备份导出
-          </span>
-        </div>
-
-        {records.length === 0 ? (
-          <div className="py-8 text-center text-xs font-serif text-[var(--text-subtle)] border border-dashed border-[var(--card-border)] bg-[var(--bg-surface-soft)]">
-            案头尚无占例记录。在上方起得一卦后，将自动留档于此，随时可重开复盘。
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {records.map(rec => (
-              <div
-                key={rec.id}
-                className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-3.5 flex flex-col justify-between gap-2.5 hover:border-[var(--accent)] transition-colors"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap text-[11px] font-serif">
-                      <span
-                        className={`font-bold ${
-                          rec.method === 'coins' ? 'text-[var(--accent)]' : 'text-[var(--jade)]'
-                        }`}
-                      >
-                        {rec.method === 'coins'
-                          ? '金钱课'
-                          : rec.method === 'meihua_time'
-                          ? '梅花·时辰'
-                          : '梅花·报数'}
-                      </span>
-                      <span aria-hidden="true" className="text-[var(--text-subtle)]">
-                        ·
-                      </span>
-                      <span className="font-mono text-[var(--text-subtle)] tabular-nums">
-                        {formatRecordTime(rec.createdAt)}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm font-serif font-bold text-[var(--text-main)] mt-1 line-clamp-1">
-                      {rec.question}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteDivinationRecord(rec.id)}
-                    className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors shrink-0"
-                    title="删除此条占例"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--card-border-subtle)] text-xs font-serif">
-                  <div className="truncate text-[var(--text-muted)]">
-                    <span className="font-bold text-[var(--text-main)]">{rec.baseHexName}</span>
-                    {rec.changedHexName && (
-                      <span className="text-[var(--accent)] font-bold"> → {rec.changedHexName}</span>
-                    )}
-                    {rec.movingYaos.length > 0 && (
-                      <span className="text-[11px] text-[var(--text-subtle)] ml-1.5">
-                        动{rec.movingYaos.map(i => i + 1).join('·')}爻
-                      </span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleReplayRecord(rec)}
-                    className="text-[var(--accent)] font-bold hover:underline inline-flex items-center gap-1 shrink-0"
-                  >
-                    <span>重开此卦</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+      {/* Local Divination Archive, Tags & Retrospective Review Cabinet */}
+      <DivinationArchivePanel onReplayRecord={handleReplayRecord} />
     </div>
   );
 };

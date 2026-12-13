@@ -86,17 +86,76 @@ export interface SavedPrescription {
   updatedAt: number;
 }
 
+export type DivinationReviewOutcome = 'pending' | 'accurate' | 'partial' | 'missed';
+
+export const DIVINATION_CATEGORIES = [
+  '问疾求医',
+  '事业进退',
+  '家宅安泰',
+  '求学明道',
+  '观象自占',
+] as const;
+
+export const PRESET_DIVINATION_TAGS = [
+  '应验案例',
+  '医案参验',
+  '待追踪',
+  '重要节点',
+  '静爻观象',
+  '多爻乱动',
+] as const;
+
 export interface DivinationRecord {
   id: string;
   question: string;
-  method: 'coins' | 'meihua_time' | 'meihua_num';
+  method: 'coins' | 'meihua_time' | 'meihua_num' | 'manual';
   sourceLabel: string;
   baseHexNum: number;
   baseHexName: string;
   changedHexName?: string;
   movingYaos: number[];
   verdictSummary?: string;
+  category?: string;
+  tags?: string[];
+  archived?: boolean;
+  reviewOutcome?: DivinationReviewOutcome;
+  reviewNote?: string;
+  reviewedAt?: number;
   createdAt: number;
+}
+
+export interface ZiweiProfileRecord {
+  id: string;
+  name: string;
+  birthYear: number;
+  birthMonth: number;
+  birthDay: number;
+  birthHour: number;
+  gender: 'male' | 'female';
+  bureauName: string;
+  fourPillarsSummary: string;
+  mingPalaceSummary?: string;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FengshuiPlanRecord {
+  id: string;
+  name: string;
+  doorOrientation: string;
+  houseTypeLabel: string;
+  birthYear: number;
+  gender: 'male' | 'female';
+  familyRoleId: string;
+  roomLayout: Record<'masterBed' | 'kitchen' | 'toilet' | 'study', string>;
+  isHouseMatchMing: boolean;
+  goodCount: number;
+  warnCount: number;
+  dangerCount: number;
+  note?: string;
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface StudyBackupPayload {
@@ -110,6 +169,8 @@ export interface StudyBackupPayload {
   customFlashcards?: CustomFlashcard[];
   savedPrescriptions?: SavedPrescription[];
   divinationRecords?: DivinationRecord[];
+  ziweiProfiles?: ZiweiProfileRecord[];
+  fengshuiPlans?: FengshuiPlanRecord[];
   caseDrillMap?: Record<string, CaseDrillStatus>;
   masteredCards: unknown[];
   flashcardSrs?: Record<string, FlashcardSrsState>;
@@ -125,6 +186,8 @@ const CHAPTER_NOTES_KEY = 'nihaixia_chapter_notes_v1';
 const CUSTOM_FLASHCARDS_KEY = 'nihaixia_custom_flashcards_v1';
 const SAVED_PRESCRIPTIONS_KEY = 'nihaixia_saved_prescriptions_v1';
 const DIVINATION_RECORDS_KEY = 'nihaixia_divination_records_v1';
+const ZIWEI_PROFILES_KEY = 'nihaixia_ziwei_profiles_v1';
+const FENGSHUI_PLANS_KEY = 'nihaixia_fengshui_plans_v1';
 const CASE_DRILL_KEY = 'nihaixia_case_drill_v1';
 const MASTERED_CARDS_KEY = 'nihaixia_mastered_cards';
 const FLASHCARD_SRS_KEY = 'nihaixia_flashcard_srs_v1';
@@ -135,6 +198,8 @@ const CHAPTER_NOTES_EVENT = 'nihaixia-chapter-notes-updated';
 const CUSTOM_FLASHCARDS_EVENT = 'nihaixia-custom-flashcards-updated';
 const SAVED_PRESCRIPTIONS_EVENT = 'nihaixia-saved-prescriptions-updated';
 const DIVINATION_RECORDS_EVENT = 'nihaixia-divination-records-updated';
+const ZIWEI_PROFILES_EVENT = 'nihaixia-ziwei-profiles-updated';
+const FENGSHUI_PLANS_EVENT = 'nihaixia-fengshui-plans-updated';
 const FLASHCARD_SRS_EVENT = 'nihaixia-flashcard-srs-updated';
 const STUDY_ACTIVITY_EVENT = 'nihaixia-study-activity-updated';
 
@@ -522,12 +587,63 @@ export function subscribeSavedPrescriptions(
 
 // --- I-Ching Divination History Records (易经占例档案簿) ---
 
+function normalizeReviewOutcome(raw: unknown): DivinationReviewOutcome {
+  if (raw === 'accurate' || raw === 'partial' || raw === 'missed') {
+    return raw;
+  }
+  return 'pending';
+}
+
+function normalizeDivinationRecord(raw: DivinationRecord): DivinationRecord {
+  const method =
+    raw.method === 'coins' ||
+    raw.method === 'meihua_time' ||
+    raw.method === 'meihua_num' ||
+    raw.method === 'manual'
+      ? raw.method
+      : 'coins';
+  return {
+    ...raw,
+    method,
+    question:
+      typeof raw.question === 'string' && raw.question.trim()
+        ? raw.question.trim()
+        : '静心自占 · 观象明理',
+    movingYaos: Array.isArray(raw.movingYaos)
+      ? raw.movingYaos.filter((n): n is number => typeof n === 'number' && n >= 0 && n <= 5)
+      : [],
+    category:
+      typeof raw.category === 'string' && raw.category.trim()
+        ? raw.category.trim().slice(0, 12)
+        : '观象自占',
+    tags: normalizeTags(raw.tags),
+    archived: Boolean(raw.archived),
+    reviewOutcome: normalizeReviewOutcome(raw.reviewOutcome),
+    reviewNote: typeof raw.reviewNote === 'string' ? raw.reviewNote : '',
+    reviewedAt: typeof raw.reviewedAt === 'number' ? raw.reviewedAt : undefined,
+  };
+}
+
+function persistDivinationRecords(next: DivinationRecord[]): DivinationRecord[] {
+  const sliced = next.slice(0, 100);
+  try {
+    localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(sliced));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: sliced }));
+  }
+  return sliced;
+}
+
 export function getDivinationRecords(): DivinationRecord[] {
   try {
     const raw = localStorage.getItem(DIVINATION_RECORDS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as DivinationRecord[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as DivinationRecord[]).map(normalizeDivinationRecord);
   } catch {
     return [];
   }
@@ -538,35 +654,57 @@ export function saveDivinationRecord(
 ): { record: DivinationRecord; list: DivinationRecord[] } {
   const existing = getDivinationRecords();
   const now = Date.now();
-  const record: DivinationRecord = {
+  const record = normalizeDivinationRecord({
     ...input,
     id: `div-${now}-${Math.random().toString(36).slice(2, 6)}`,
     question: input.question.trim() || '静心自占 · 观象明理',
+    archived: Boolean(input.archived),
+    reviewOutcome: normalizeReviewOutcome(input.reviewOutcome),
+    reviewNote: typeof input.reviewNote === 'string' ? input.reviewNote.trim() : '',
     createdAt: now,
-  };
-  const next = [record, ...existing].slice(0, 40);
-  try {
-    localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(next));
-  } catch {
-    // ignore quota errors
+  });
+  const list = persistDivinationRecords([record, ...existing]);
+  return { record, list };
+}
+
+export type DivinationRecordPatch = Partial<
+  Pick<
+    DivinationRecord,
+    'question' | 'category' | 'tags' | 'archived' | 'reviewOutcome' | 'reviewNote' | 'reviewedAt'
+  >
+>;
+
+export function updateDivinationRecord(
+  id: string,
+  patch: DivinationRecordPatch
+): { record: DivinationRecord | null; list: DivinationRecord[] } {
+  const existing = getDivinationRecords();
+  let updatedRecord: DivinationRecord | null = null;
+  const next = existing.map(item => {
+    if (item.id !== id) return item;
+    const merged: DivinationRecord = normalizeDivinationRecord({
+      ...item,
+      ...(patch.question !== undefined ? { question: patch.question } : {}),
+      ...(patch.category !== undefined ? { category: patch.category } : {}),
+      ...(patch.tags !== undefined ? { tags: patch.tags } : {}),
+      ...(patch.archived !== undefined ? { archived: patch.archived } : {}),
+      ...(patch.reviewOutcome !== undefined ? { reviewOutcome: patch.reviewOutcome } : {}),
+      ...(patch.reviewNote !== undefined ? { reviewNote: patch.reviewNote.trim() } : {}),
+      ...(patch.reviewedAt !== undefined ? { reviewedAt: patch.reviewedAt } : {}),
+    });
+    updatedRecord = merged;
+    return merged;
+  });
+  if (!updatedRecord) {
+    return { record: null, list: existing };
   }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: next }));
-  }
-  return { record, list: next };
+  const list = persistDivinationRecords(next);
+  return { record: updatedRecord, list };
 }
 
 export function deleteDivinationRecord(id: string): DivinationRecord[] {
   const next = getDivinationRecords().filter(r => r.id !== id);
-  try {
-    localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(next));
-  } catch {
-    // ignore quota errors
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: next }));
-  }
-  return next;
+  return persistDivinationRecords(next);
 }
 
 export function subscribeDivinationRecords(
@@ -575,10 +713,214 @@ export function subscribeDivinationRecords(
   if (typeof window === 'undefined') return () => {};
   const handler = (e: Event) => {
     const custom = e as CustomEvent<DivinationRecord[]>;
-    listener(Array.isArray(custom.detail) ? custom.detail : getDivinationRecords());
+    listener(
+      Array.isArray(custom.detail)
+        ? custom.detail.map(normalizeDivinationRecord)
+        : getDivinationRecords()
+    );
   };
   window.addEventListener(DIVINATION_RECORDS_EVENT, handler);
   return () => window.removeEventListener(DIVINATION_RECORDS_EVENT, handler);
+}
+
+// --- Ziwei Dou Shu Chart Profiles (紫微斗数命例档案簿) ---
+
+function normalizeZiweiProfile(raw: ZiweiProfileRecord): ZiweiProfileRecord {
+  const now = Date.now();
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : `zw-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 28) : '未命名命例',
+    birthYear: Math.max(1905, Math.min(2045, Number(raw.birthYear) || 1990)),
+    birthMonth: Math.max(1, Math.min(12, Number(raw.birthMonth) || 1)),
+    birthDay: Math.max(1, Math.min(31, Number(raw.birthDay) || 1)),
+    birthHour: Math.max(0, Math.min(11, Number(raw.birthHour) || 0)),
+    gender: raw.gender === 'female' ? 'female' : 'male',
+    bureauName: typeof raw.bureauName === 'string' ? raw.bureauName : '',
+    fourPillarsSummary: typeof raw.fourPillarsSummary === 'string' ? raw.fourPillarsSummary : '',
+    mingPalaceSummary: typeof raw.mingPalaceSummary === 'string' ? raw.mingPalaceSummary : '',
+    note: typeof raw.note === 'string' ? raw.note.trim().slice(0, 180) : '',
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : now,
+  };
+}
+
+function persistZiweiProfiles(next: ZiweiProfileRecord[]): ZiweiProfileRecord[] {
+  const sliced = next.slice(0, 50);
+  try {
+    localStorage.setItem(ZIWEI_PROFILES_KEY, JSON.stringify(sliced));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(ZIWEI_PROFILES_EVENT, { detail: sliced }));
+  }
+  return sliced;
+}
+
+export function getZiweiProfiles(): ZiweiProfileRecord[] {
+  try {
+    const raw = localStorage.getItem(ZIWEI_PROFILES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as ZiweiProfileRecord[]).map(normalizeZiweiProfile);
+  } catch {
+    return [];
+  }
+}
+
+export function saveZiweiProfile(
+  input: Omit<ZiweiProfileRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): { record: ZiweiProfileRecord; list: ZiweiProfileRecord[] } {
+  const existing = getZiweiProfiles();
+  const now = Date.now();
+  const cleanName = input.name.trim() || `命例 · ${input.birthYear}年`;
+  const matchIdx = input.id
+    ? existing.findIndex(item => item.id === input.id)
+    : existing.findIndex(item => item.name === cleanName);
+
+  const record = normalizeZiweiProfile({
+    ...input,
+    id:
+      matchIdx >= 0
+        ? existing[matchIdx].id
+        : input.id || `zw-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    createdAt: matchIdx >= 0 ? existing[matchIdx].createdAt : now,
+    updatedAt: now,
+  });
+
+  const next =
+    matchIdx >= 0
+      ? [record, ...existing.filter((_, i) => i !== matchIdx)]
+      : [record, ...existing];
+  const list = persistZiweiProfiles(next);
+  return { record, list };
+}
+
+export function deleteZiweiProfile(id: string): ZiweiProfileRecord[] {
+  const next = getZiweiProfiles().filter(item => item.id !== id);
+  return persistZiweiProfiles(next);
+}
+
+export function subscribeZiweiProfiles(
+  listener: (list: ZiweiProfileRecord[]) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => {
+    const custom = e as CustomEvent<ZiweiProfileRecord[]>;
+    listener(
+      Array.isArray(custom.detail)
+        ? custom.detail.map(normalizeZiweiProfile)
+        : getZiweiProfiles()
+    );
+  };
+  window.addEventListener(ZIWEI_PROFILES_EVENT, handler);
+  return () => window.removeEventListener(ZIWEI_PROFILES_EVENT, handler);
+}
+
+// --- Yangzhai Fengshui Layout Plans (阳宅格局方案档案簿) ---
+
+function normalizeFengshuiPlan(raw: FengshuiPlanRecord): FengshuiPlanRecord {
+  const now = Date.now();
+  const layout = raw.roomLayout && typeof raw.roomLayout === 'object' ? raw.roomLayout : ({} as FengshuiPlanRecord['roomLayout']);
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : `fs-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 28) : '未命名宅局',
+    doorOrientation: typeof raw.doorOrientation === 'string' ? raw.doorOrientation : 'south',
+    houseTypeLabel: typeof raw.houseTypeLabel === 'string' ? raw.houseTypeLabel : '坐北朝南',
+    birthYear: Math.max(1920, Math.min(2035, Number(raw.birthYear) || 1988)),
+    gender: raw.gender === 'female' ? 'female' : 'male',
+    familyRoleId: typeof raw.familyRoleId === 'string' ? raw.familyRoleId : 'father',
+    roomLayout: {
+      masterBed: typeof layout.masterBed === 'string' ? layout.masterBed : '西北 (乾)',
+      kitchen: typeof layout.kitchen === 'string' ? layout.kitchen : '正东 (震)',
+      toilet: typeof layout.toilet === 'string' ? layout.toilet : '正西 (兑)',
+      study: typeof layout.study === 'string' ? layout.study : '东南 (巽)',
+    },
+    isHouseMatchMing: Boolean(raw.isHouseMatchMing),
+    goodCount: Number.isFinite(raw.goodCount) ? Math.max(0, raw.goodCount) : 0,
+    warnCount: Number.isFinite(raw.warnCount) ? Math.max(0, raw.warnCount) : 0,
+    dangerCount: Number.isFinite(raw.dangerCount) ? Math.max(0, raw.dangerCount) : 0,
+    note: typeof raw.note === 'string' ? raw.note.trim().slice(0, 180) : '',
+    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : now,
+    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : now,
+  };
+}
+
+function persistFengshuiPlans(next: FengshuiPlanRecord[]): FengshuiPlanRecord[] {
+  const sliced = next.slice(0, 40);
+  try {
+    localStorage.setItem(FENGSHUI_PLANS_KEY, JSON.stringify(sliced));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FENGSHUI_PLANS_EVENT, { detail: sliced }));
+  }
+  return sliced;
+}
+
+export function getFengshuiPlans(): FengshuiPlanRecord[] {
+  try {
+    const raw = localStorage.getItem(FENGSHUI_PLANS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as FengshuiPlanRecord[]).map(normalizeFengshuiPlan);
+  } catch {
+    return [];
+  }
+}
+
+export function saveFengshuiPlan(
+  input: Omit<FengshuiPlanRecord, 'id' | 'createdAt' | 'updatedAt'> & { id?: string }
+): { record: FengshuiPlanRecord; list: FengshuiPlanRecord[] } {
+  const existing = getFengshuiPlans();
+  const now = Date.now();
+  const cleanName = input.name.trim() || `宅局方案 · ${input.houseTypeLabel}`;
+  const matchIdx = input.id
+    ? existing.findIndex(item => item.id === input.id)
+    : existing.findIndex(item => item.name === cleanName);
+
+  const record = normalizeFengshuiPlan({
+    ...input,
+    id:
+      matchIdx >= 0
+        ? existing[matchIdx].id
+        : input.id || `fs-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    createdAt: matchIdx >= 0 ? existing[matchIdx].createdAt : now,
+    updatedAt: now,
+  });
+
+  const next =
+    matchIdx >= 0
+      ? [record, ...existing.filter((_, i) => i !== matchIdx)]
+      : [record, ...existing];
+  const list = persistFengshuiPlans(next);
+  return { record, list };
+}
+
+export function deleteFengshuiPlan(id: string): FengshuiPlanRecord[] {
+  const next = getFengshuiPlans().filter(item => item.id !== id);
+  return persistFengshuiPlans(next);
+}
+
+export function subscribeFengshuiPlans(
+  listener: (list: FengshuiPlanRecord[]) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => {
+    const custom = e as CustomEvent<FengshuiPlanRecord[]>;
+    listener(
+      Array.isArray(custom.detail)
+        ? custom.detail.map(normalizeFengshuiPlan)
+        : getFengshuiPlans()
+    );
+  };
+  window.addEventListener(FENGSHUI_PLANS_EVENT, handler);
+  return () => window.removeEventListener(FENGSHUI_PLANS_EVENT, handler);
 }
 
 // --- Clinical Case Blind-Prescription Drill Status ---
@@ -934,6 +1276,9 @@ export function getStudyBackupStats() {
   const chapterNotes = getAllChapterNotes();
   const customFlashcards = getCustomFlashcards();
   const savedPrescriptions = getSavedPrescriptions();
+  const divinationRecords = getDivinationRecords();
+  const ziweiProfiles = getZiweiProfiles();
+  const fengshuiPlans = getFengshuiPlans();
   const caseDrillMap = getCaseDrillMap();
   const flashcardSrs = getFlashcardSrsMap();
   const streak = getStudyStreak();
@@ -960,6 +1305,9 @@ export function getStudyBackupStats() {
     chapterNotesCount: Object.keys(chapterNotes).length,
     customFlashcardsCount: customFlashcards.length,
     savedPrescriptionsCount: savedPrescriptions.length,
+    divinationRecordsCount: divinationRecords.length,
+    ziweiProfilesCount: ziweiProfiles.length,
+    fengshuiPlansCount: fengshuiPlans.length,
     caseDrilledCount: Object.keys(caseDrillMap).length,
   };
 }
@@ -983,6 +1331,8 @@ export function buildStudyBackup(): StudyBackupPayload {
     customFlashcards: getCustomFlashcards(),
     savedPrescriptions: getSavedPrescriptions(),
     divinationRecords: getDivinationRecords(),
+    ziweiProfiles: getZiweiProfiles(),
+    fengshuiPlans: getFengshuiPlans(),
     caseDrillMap: getCaseDrillMap(),
     masteredCards: safeParseArray(MASTERED_CARDS_KEY),
     flashcardSrs: getFlashcardSrsMap(),
@@ -1009,6 +1359,8 @@ export function importStudyBackup(rawJson: string): {
       Array.isArray(parsed.customFlashcards) ||
       Array.isArray(parsed.savedPrescriptions) ||
       Array.isArray(parsed.divinationRecords) ||
+      Array.isArray(parsed.ziweiProfiles) ||
+      Array.isArray(parsed.fengshuiPlans) ||
       (parsed.caseDrillMap && typeof parsed.caseDrillMap === 'object') ||
       Array.isArray(parsed.masteredCards) ||
       Array.isArray(parsed.healthHistory) ||
@@ -1064,11 +1416,24 @@ export function importStudyBackup(rawJson: string): {
     }
 
     if (Array.isArray(parsed.divinationRecords)) {
-      const slicedDiv = parsed.divinationRecords.slice(0, 40);
-      localStorage.setItem(DIVINATION_RECORDS_KEY, JSON.stringify(slicedDiv));
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent(DIVINATION_RECORDS_EVENT, { detail: slicedDiv }));
-      }
+      const slicedDiv = (parsed.divinationRecords as DivinationRecord[])
+        .filter(r => Boolean(r && typeof r.id === 'string' && typeof r.baseHexNum === 'number'))
+        .map(normalizeDivinationRecord);
+      persistDivinationRecords(slicedDiv);
+    }
+
+    if (Array.isArray(parsed.ziweiProfiles)) {
+      const slicedZw = (parsed.ziweiProfiles as ZiweiProfileRecord[])
+        .filter(p => Boolean(p && typeof p.id === 'string' && typeof p.birthYear === 'number'))
+        .map(normalizeZiweiProfile);
+      persistZiweiProfiles(slicedZw);
+    }
+
+    if (Array.isArray(parsed.fengshuiPlans)) {
+      const slicedFs = (parsed.fengshuiPlans as FengshuiPlanRecord[])
+        .filter(p => Boolean(p && typeof p.id === 'string' && typeof p.doorOrientation === 'string'))
+        .map(normalizeFengshuiPlan);
+      persistFengshuiPlans(slicedFs);
     }
 
     if (parsed.caseDrillMap && typeof parsed.caseDrillMap === 'object' && !Array.isArray(parsed.caseDrillMap)) {

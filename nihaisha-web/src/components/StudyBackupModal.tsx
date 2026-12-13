@@ -18,9 +18,13 @@ import {
   Copy,
   ClipboardPaste,
   HardDriveDownload,
+  Compass,
 } from 'lucide-react';
 import {
   SavedBookmark,
+  DivinationRecord,
+  ZiweiProfileRecord,
+  FengshuiPlanRecord,
   PRESET_ARCHIVE_TAGS,
   buildStudyBackup,
   importStudyBackup,
@@ -31,7 +35,17 @@ import {
   addTagToBookmark,
   removeTagFromBookmark,
   buildBookmarkKey,
+  getDivinationRecords,
+  deleteDivinationRecord,
+  subscribeDivinationRecords,
+  getZiweiProfiles,
+  deleteZiweiProfile,
+  subscribeZiweiProfiles,
+  getFengshuiPlans,
+  deleteFengshuiPlan,
+  subscribeFengshuiPlans,
 } from '../utils/studyProgress';
+import { EARTHLY_BRANCHES } from '../utils/ziweiEngine';
 import { loadBookCorpus } from '../data/corpusLoader';
 import {
   TabId,
@@ -41,7 +55,9 @@ import {
 } from '../utils/navigation';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
-export type StudyArchiveTab = 'bookmarks' | 'recent' | 'backup';
+export type StudyArchiveTab = 'bookmarks' | 'tianji' | 'recent' | 'backup';
+
+type TianjiSubFilter = 'all' | 'iching' | 'ziwei' | 'fengshui';
 
 interface StudyBackupModalProps {
   isOpen: boolean;
@@ -67,6 +83,13 @@ function formatRelativeTime(timestamp: number): string {
   return `${mm}-${dd}`;
 }
 
+const REVIEW_BADGE_MAP: Record<string, { label: string; cls: string }> = {
+  accurate: { label: '已应验', cls: 'border-[var(--jade)] bg-[var(--jade-soft)] text-[var(--jade)]' },
+  partial: { label: '部分应验', cls: 'border-[var(--gold)] bg-[var(--gold-soft)] text-[var(--gold)]' },
+  missed: { label: '未应验', cls: 'border-[var(--accent-border)] bg-[var(--accent-light)] text-[var(--accent)]' },
+  pending: { label: '待复盘', cls: 'border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-subtle)]' },
+};
+
 export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
   isOpen,
   onClose,
@@ -77,12 +100,24 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
 }) => {
   useBodyScrollLock(isOpen);
   const [activeTab, setActiveTab] = useState<StudyArchiveTab>(initialTab);
+  const [tianjiFilter, setTianjiFilter] = useState<TianjiSubFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('__all__');
   const [selectedCategory, setSelectedCategory] = useState<string>('__all__');
   const [editingTagKey, setEditingTagKey] = useState<string | null>(null);
   const [customTagInput, setCustomTagInput] = useState('');
   const [confirmClearRecent, setConfirmClearRecent] = useState(false);
+
+  // Live Tianji archives (I-Ching + Ziwei + Fengshui)
+  const [divinationRecords, setDivinationRecords] = useState<DivinationRecord[]>(() =>
+    getDivinationRecords()
+  );
+  const [ziweiProfiles, setZiweiProfiles] = useState<ZiweiProfileRecord[]>(() =>
+    getZiweiProfiles()
+  );
+  const [fengshuiPlans, setFengshuiPlans] = useState<FengshuiPlanRecord[]>(() =>
+    getFengshuiPlans()
+  );
 
   const [stats, setStats] = useState(() => getStudyBackupStats());
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -97,8 +132,22 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    const u1 = subscribeDivinationRecords(setDivinationRecords);
+    const u2 = subscribeZiweiProfiles(setZiweiProfiles);
+    const u3 = subscribeFengshuiPlans(setFengshuiPlans);
+    return () => {
+      u1();
+      u2();
+      u3();
+    };
+  }, []);
+
+  useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab);
+      setDivinationRecords(getDivinationRecords());
+      setZiweiProfiles(getZiweiProfiles());
+      setFengshuiPlans(getFengshuiPlans());
       setStats(getStudyBackupStats());
       setStatus(null);
       setConfirmClearRecent(false);
@@ -109,7 +158,14 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
     if (isOpen) {
       setStats(getStudyBackupStats());
     }
-  }, [isOpen, bookmarks.length, recentItems.length]);
+  }, [
+    isOpen,
+    bookmarks.length,
+    recentItems.length,
+    divinationRecords.length,
+    ziweiProfiles.length,
+    fengshuiPlans.length,
+  ]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -121,6 +177,9 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
   }, [isOpen, onClose]);
 
   const bookmarkKeySet = useMemo(() => new Set(bookmarks.map(b => b.key)), [bookmarks]);
+
+  const totalTianjiCount =
+    divinationRecords.length + ziweiProfiles.length + fengshuiPlans.length;
 
   // Tag counts across all bookmarked entries
   const tagCounts = useMemo(() => {
@@ -136,11 +195,12 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
         }
       }
     }
-    const entries = Array.from(map.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+    const entries = Array.from(map.entries()).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN')
+    );
     return { entries, untaggedCount, totalUniqueTags: map.size };
   }, [bookmarks]);
 
-  // All selectable tags for inline editor (presets + user's existing custom tags)
   const suggestedTags = useMemo(() => {
     const set = new Set<string>([...PRESET_ARCHIVE_TAGS]);
     for (const [tag] of tagCounts.entries) {
@@ -149,7 +209,6 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
     return Array.from(set);
   }, [tagCounts.entries]);
 
-  // Category filter options derived from bookmarks
   const bookmarkCategories = useMemo(() => {
     const map = new Map<string, number>();
     for (const bm of bookmarks) {
@@ -159,7 +218,6 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
   }, [bookmarks]);
 
-  // Reset invalid selectedTag if user removes the last item carrying that tag
   useEffect(() => {
     if (
       selectedTag !== '__all__' &&
@@ -195,6 +253,41 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
       return haystack.includes(normalizedQuery);
     });
   }, [recentItems, normalizedQuery]);
+
+  // Unified filtered Tianji items sorted newest first
+  const filteredTianjiItems = useMemo(() => {
+    type UnifiedEntry =
+      | { kind: 'iching'; ts: number; data: DivinationRecord }
+      | { kind: 'ziwei'; ts: number; data: ZiweiProfileRecord }
+      | { kind: 'fengshui'; ts: number; data: FengshuiPlanRecord };
+
+    const out: UnifiedEntry[] = [];
+    if (tianjiFilter === 'all' || tianjiFilter === 'iching') {
+      for (const r of divinationRecords) {
+        const hay = `${r.question} ${r.baseHexName} ${r.changedHexName || ''} ${r.category || ''} ${(r.tags || []).join(' ')} ${r.reviewNote || ''}`.toLowerCase();
+        if (!normalizedQuery || hay.includes(normalizedQuery)) {
+          out.push({ kind: 'iching', ts: r.createdAt, data: r });
+        }
+      }
+    }
+    if (tianjiFilter === 'all' || tianjiFilter === 'ziwei') {
+      for (const p of ziweiProfiles) {
+        const hay = `${p.name} ${p.bureauName} ${p.fourPillarsSummary} ${p.mingPalaceSummary || ''} ${p.note || ''}`.toLowerCase();
+        if (!normalizedQuery || hay.includes(normalizedQuery)) {
+          out.push({ kind: 'ziwei', ts: p.updatedAt, data: p });
+        }
+      }
+    }
+    if (tianjiFilter === 'all' || tianjiFilter === 'fengshui') {
+      for (const f of fengshuiPlans) {
+        const hay = `${f.name} ${f.houseTypeLabel} ${f.roomLayout.masterBed} ${f.roomLayout.kitchen} ${f.note || ''}`.toLowerCase();
+        if (!normalizedQuery || hay.includes(normalizedQuery)) {
+          out.push({ kind: 'fengshui', ts: f.updatedAt, data: f });
+        }
+      }
+    }
+    return out.sort((a, b) => b.ts - a.ts);
+  }, [divinationRecords, ziweiProfiles, fengshuiPlans, tianjiFilter, normalizedQuery]);
 
   if (!isOpen) return null;
 
@@ -259,7 +352,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
     URL.revokeObjectURL(url);
     setStatus({
       type: 'success',
-      text: `已导出本地备份文件（nihaixia-study-backup-${dateTag}.json），包含全部收藏标签与足迹记录。`,
+      text: `已导出本地备份文件（nihaixia-study-backup-${dateTag}.json），包含全部收藏标签、易经占例、紫微命例与阳宅方案。`,
     });
   };
 
@@ -343,7 +436,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
 
   return (
     <div
-      className="drawer-backdrop-in fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-sm"
+      className="drawer-backdrop-in fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm"
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -352,18 +445,18 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="个人研习藏书阁"
-        className="drawer-slide-in relative w-full max-w-xl sm:max-w-2xl h-full bg-[#FBF6EB] border-l-2 border-[#2A2016] shadow-2xl flex flex-col overflow-hidden"
+        className="drawer-slide-in relative w-full max-w-xl sm:max-w-2xl h-full bg-[var(--card-bg)] border-l-2 border-[var(--text-main)] shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Top Masthead */}
-        <header className="px-5 sm:px-6 py-4 border-b border-[#D8C6A8] bg-[#F4EBD9] flex items-center justify-between gap-3 shrink-0">
+        <header className="px-5 sm:px-6 py-4 border-b border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">藏书阁</span>
             <div className="min-w-0">
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug truncate">
-                个人研习档案与本地备份
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug truncate">
+                个人研习总档案与本地备份
               </h3>
-              <p className="text-[11px] text-[#6B5644] truncate">
-                收藏标签分类 · 最近足迹检索 · 本地 JSON 备份恢复
+              <p className="text-[11px] text-[var(--text-muted)] truncate">
+                收藏书签 · 易经/紫微/阳宅三科档案 · 最近足迹 · 本地 JSON 备份
               </p>
             </div>
           </div>
@@ -371,17 +464,17 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016] hover:border-[#A6281D] transition-colors shrink-0"
+            className="p-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--accent)] transition-colors shrink-0"
             aria-label="关闭藏书阁侧边栏"
           >
             <X className="w-4 h-4" />
           </button>
         </header>
 
-        {/* Hairlined 3-Tab Mode Strip */}
+        {/* Hairlined 4-Tab Mode Strip */}
         <nav
           aria-label="藏书阁功能切换"
-          className="px-5 sm:px-6 bg-[#FBF6EB] border-b border-[#D8C6A8] flex items-center gap-6 shrink-0 overflow-x-auto no-scrollbar"
+          className="px-5 sm:px-6 bg-[var(--card-bg)] border-b border-[var(--card-border)] flex items-center gap-5 shrink-0 overflow-x-auto no-scrollbar"
         >
           <button
             type="button"
@@ -391,8 +484,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
             }}
             className={`py-3 text-xs sm:text-sm font-serif inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] transition-colors ${
               activeTab === 'bookmarks'
-                ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <Bookmark className="w-3.5 h-3.5" />
@@ -405,13 +498,32 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
           <button
             type="button"
             onClick={() => {
+              setActiveTab('tianji');
+              setConfirmClearRecent(false);
+            }}
+            className={`py-3 text-xs sm:text-sm font-serif inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] transition-colors ${
+              activeTab === 'tianji'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
+            }`}
+          >
+            <Compass className="w-3.5 h-3.5" />
+            <span>天纪占命宅</span>
+            <span className="font-mono tabular-nums text-[11px] opacity-80">
+              ({totalTianjiCount})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setActiveTab('recent');
               setConfirmClearRecent(false);
             }}
             className={`py-3 text-xs sm:text-sm font-serif inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] transition-colors ${
               activeTab === 'recent'
-                ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <History className="w-3.5 h-3.5" />
@@ -430,8 +542,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
             }}
             className={`py-3 text-xs sm:text-sm font-serif inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] transition-colors ${
               activeTab === 'backup'
-                ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             <Database className="w-3.5 h-3.5" />
@@ -439,12 +551,11 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
           </button>
         </nav>
 
-        {/* Fast Search & Tag Classification Controls (Bookmarks & Recent Tabs) */}
+        {/* Fast Search & Filter Controls (Bookmarks, Tianji & Recent Tabs) */}
         {activeTab !== 'backup' && (
-          <div className="px-5 sm:px-6 py-3.5 bg-[#F4EBD9]/60 border-b border-[#D8C6A8] space-y-3 shrink-0">
-            {/* Search Input */}
+          <div className="px-5 sm:px-6 py-3.5 bg-[var(--bg-surface-soft)] border-b border-[var(--card-border)] space-y-3 shrink-0">
             <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 text-[#8A7662] absolute left-3 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-[var(--text-subtle)] absolute left-3 pointer-events-none" />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -453,9 +564,11 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 placeholder={
                   activeTab === 'bookmarks'
                     ? '检索已收藏条目的标题、摘要、栏目或 #标签...'
+                    : activeTab === 'tianji'
+                    ? '检索易经占例、紫微命例或阳宅方案名称、卦象、备注...'
                     : '检索最近研读过的典籍、经方、医案或穴位...'
                 }
-                className="w-full pl-9 pr-8 py-2 border border-[#D8C6A8] bg-[#FBF6EB] text-xs sm:text-sm text-[#2A2016] placeholder:text-[#8A7662] focus:outline-none focus:border-[#A6281D]"
+                className="w-full pl-9 pr-8 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] text-xs sm:text-sm text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
               />
               {searchQuery && (
                 <button
@@ -465,18 +578,45 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     searchInputRef.current?.focus();
                   }}
                   aria-label="清空检索关键词"
-                  className="absolute right-2.5 p-0.5 text-[#8A7662] hover:text-[#A6281D]"
+                  className="absolute right-2.5 p-0.5 text-[var(--text-subtle)] hover:text-[var(--accent)]"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
+            {/* Sub-filter Ribbon for Tianji Tab */}
+            {activeTab === 'tianji' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'all', label: `全部 (${totalTianjiCount})` },
+                    { id: 'iching', label: `易经占例 (${divinationRecords.length})` },
+                    { id: 'ziwei', label: `紫微命例 (${ziweiProfiles.length})` },
+                    { id: 'fengshui', label: `阳宅方案 (${fengshuiPlans.length})` },
+                  ] as const
+                ).map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setTianjiFilter(item.id)}
+                    className={`px-2.5 py-0.5 text-[11px] font-serif border transition-colors ${
+                      tianjiFilter === item.id
+                        ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                        : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Tag & Category Filter Ribbons (Bookmarks Tab) */}
             {activeTab === 'bookmarks' && bookmarks.length > 0 && (
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-[#8A7662] inline-flex items-center gap-1 mr-1">
+                  <span className="text-[11px] text-[var(--text-subtle)] inline-flex items-center gap-1 mr-1">
                     <Tag className="w-3 h-3" />
                     <span>标签：</span>
                   </span>
@@ -486,8 +626,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     onClick={() => setSelectedTag('__all__')}
                     className={`px-2 py-0.5 text-[11px] border transition-colors ${
                       selectedTag === '__all__'
-                        ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                        : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                        ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                        : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     全部 ({bookmarks.length})
@@ -497,13 +637,11 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     <button
                       key={tag}
                       type="button"
-                      onClick={() =>
-                        setSelectedTag(prev => (prev === tag ? '__all__' : tag))
-                      }
+                      onClick={() => setSelectedTag(prev => (prev === tag ? '__all__' : tag))}
                       className={`px-2 py-0.5 text-[11px] border transition-colors ${
                         selectedTag === tag
-                          ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                          : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                          ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                          : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       #{tag} ({count})
@@ -514,14 +652,12 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     <button
                       type="button"
                       onClick={() =>
-                        setSelectedTag(prev =>
-                          prev === '__untagged__' ? '__all__' : '__untagged__'
-                        )
+                        setSelectedTag(prev => (prev === '__untagged__' ? '__all__' : '__untagged__'))
                       }
                       className={`px-2 py-0.5 text-[11px] border transition-colors ${
                         selectedTag === '__untagged__'
-                          ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                          : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#8A7662] hover:border-[#A6281D] hover:text-[#2A2016]'
+                          ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                          : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-subtle)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       未标类 ({tagCounts.untaggedCount})
@@ -530,15 +666,15 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 </div>
 
                 {bookmarkCategories.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[#E8DBC5]">
-                    <span className="text-[11px] text-[#8A7662] mr-1">栏目：</span>
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[var(--card-border-subtle)]">
+                    <span className="text-[11px] text-[var(--text-subtle)] mr-1">栏目：</span>
                     <button
                       type="button"
                       onClick={() => setSelectedCategory('__all__')}
                       className={`px-2 py-0.5 text-[11px] border transition-colors ${
                         selectedCategory === '__all__'
-                          ? 'border-[#2A2016] bg-[#EFE4CE] text-[#2A2016] font-bold'
-                          : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                          ? 'border-[var(--text-main)] bg-[var(--bg-surface-hover)] text-[var(--text-main)] font-bold'
+                          : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       全部
@@ -547,13 +683,11 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                       <button
                         key={cat}
                         type="button"
-                        onClick={() =>
-                          setSelectedCategory(prev => (prev === cat ? '__all__' : cat))
-                        }
+                        onClick={() => setSelectedCategory(prev => (prev === cat ? '__all__' : cat))}
                         className={`px-2 py-0.5 text-[11px] border transition-colors ${
                           selectedCategory === cat
-                            ? 'border-[#2A2016] bg-[#EFE4CE] text-[#2A2016] font-bold'
-                            : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                            ? 'border-[var(--text-main)] bg-[var(--bg-surface-hover)] text-[var(--text-main)] font-bold'
+                            : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                         }`}
                       >
                         {cat} ({count})
@@ -566,9 +700,9 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
 
             {/* Recent Tab Utility Bar */}
             {activeTab === 'recent' && recentItems.length > 0 && (
-              <div className="flex items-center justify-between text-[11px] text-[#6B5644]">
+              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
                 <span>
-                  共保留最近 <strong className="font-mono tabular-nums text-[#2A2016]">{recentItems.length}</strong> 条研读足迹（支持一键转入收藏并打标）
+                  共保留最近 <strong className="font-mono tabular-nums text-[var(--text-main)]">{recentItems.length}</strong> 条研读足迹（支持一键转入收藏并打标）
                 </span>
                 {confirmClearRecent ? (
                   <div className="inline-flex items-center gap-1.5">
@@ -578,14 +712,14 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                         clearRecentStudyItems();
                         setConfirmClearRecent(false);
                       }}
-                      className="px-2 py-0.5 bg-[#A6281D] text-[#FBF6EB] font-bold"
+                      className="px-2 py-0.5 bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold"
                     >
                       确认清空
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClearRecent(false)}
-                      className="px-2 py-0.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644]"
+                      className="px-2 py-0.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)]"
                     >
                       取消
                     </button>
@@ -594,7 +728,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmClearRecent(true)}
-                    className="inline-flex items-center gap-1 text-[#8A7662] hover:text-[#A6281D] transition-colors"
+                    className="inline-flex items-center gap-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors"
                   >
                     <Trash2 className="w-3 h-3" />
                     <span>清空足迹</span>
@@ -609,19 +743,19 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
         <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-5">
           {activeTab === 'bookmarks' ? (
             bookmarks.length === 0 ? (
-              <div className="py-12 px-6 text-center border border-[#D8C6A8] bg-[#F4EBD9]/45 space-y-3">
-                <Bookmark className="w-7 h-7 text-[#A6281D]/70 mx-auto" />
-                <div className="font-serif font-bold text-base text-[#2A2016]">
+              <div className="py-12 px-6 text-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-3">
+                <Bookmark className="w-7 h-7 text-[var(--accent)] mx-auto opacity-75" />
+                <div className="font-serif font-bold text-base text-[var(--text-main)]">
                   藏书阁暂无收藏条目
                 </div>
-                <p className="text-xs text-[#6B5644] leading-relaxed max-w-sm mx-auto">
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
                   在典籍精读、辨证查方、1257 医案、经络穴位或 64 卦变爻台中点击「收藏」，或直接在「最近浏览」中一键归档，即可在此处打标分类与随时检索。
                 </p>
                 {recentItems.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setActiveTab('recent')}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs font-serif font-bold text-[#A6281D] transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--accent)] transition-colors"
                   >
                     <History className="w-3.5 h-3.5" />
                     <span>从最近浏览中挑选收藏 ({recentItems.length})</span>
@@ -629,8 +763,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 )}
               </div>
             ) : filteredBookmarks.length === 0 ? (
-              <div className="py-10 px-6 text-center border border-[#D8C6A8] bg-[#F4EBD9]/45 space-y-2.5">
-                <p className="text-sm font-serif text-[#6B5644]">
+              <div className="py-10 px-6 text-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-2.5">
+                <p className="text-sm font-serif text-[var(--text-muted)]">
                   未找到符合当前检索条件或标签分类的收藏条目。
                 </p>
                 <button
@@ -640,26 +774,25 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     setSelectedTag('__all__');
                     setSelectedCategory('__all__');
                   }}
-                  className="px-3 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs text-[#A6281D] font-bold"
+                  className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs text-[var(--accent)] font-bold"
                 >
                   重置筛选条件
                 </button>
               </div>
             ) : (
-              <div className="divide-y divide-[#E8DBC5] border border-[#D8C6A8] bg-[#FBF6EB]">
+              <div className="divide-y divide-[var(--card-border-subtle)] border border-[var(--card-border)] bg-[var(--card-bg)]">
                 {filteredBookmarks.map(bm => {
                   const tags = bm.tags || [];
                   const isEditingThis = editingTagKey === bm.key;
                   return (
                     <div
                       key={bm.key}
-                      className="p-4 sm:p-5 hover:bg-[#F4EBD9]/50 transition-colors space-y-2.5"
+                      className="p-4 sm:p-5 hover:bg-[var(--bg-surface-hover)] transition-colors space-y-2.5"
                     >
-                      {/* Row 1: Category, Time & Quick Actions */}
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="archival-tag shrink-0">{bm.categoryLabel}</span>
-                          <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
                             {formatRelativeTime(bm.savedAt)}
                           </span>
                         </div>
@@ -673,8 +806,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                             }}
                             className={`px-2 py-1 border text-[11px] inline-flex items-center gap-1 transition-colors ${
                               isEditingThis
-                                ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                                : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D]'
+                                ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                                : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
                             }`}
                           >
                             <Tag className="w-3 h-3" />
@@ -693,14 +826,13 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                             }
                             title="移除收藏"
                             aria-label={`移除收藏 ${bm.title}`}
-                            className="p-1 border border-transparent text-[#8A7662] hover:text-[#A6281D] hover:border-[#D8C6A8] transition-colors"
+                            className="p-1 border border-transparent text-[var(--text-subtle)] hover:text-[var(--accent)] hover:border-[var(--card-border)] transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </div>
 
-                      {/* Row 2: Clickable Title & Subtitle */}
                       <button
                         type="button"
                         onClick={() =>
@@ -709,31 +841,30 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                         className="group w-full text-left flex items-start justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="font-serif font-bold text-[15px] text-[#2A2016] group-hover:text-[#A6281D] transition-colors leading-snug">
+                          <div className="font-serif font-bold text-[15px] text-[var(--text-main)] group-hover:text-[var(--accent)] transition-colors leading-snug">
                             {bm.title}
                           </div>
                           {bm.subtitle && (
-                            <p className="text-xs text-[#6B5644] leading-relaxed line-clamp-2">
+                            <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
                               {bm.subtitle}
                             </p>
                           )}
                         </div>
-                        <ArrowUpRight className="w-4 h-4 text-[#8A7662] shrink-0 mt-0.5 group-hover:text-[#A6281D] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                        <ArrowUpRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0 mt-0.5 group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                       </button>
 
-                      {/* Row 3: Assigned Tags */}
                       {tags.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                           {tags.map(tag => (
                             <span
                               key={tag}
-                              className="inline-flex items-center border border-[#D8C6A8] bg-[#F4EBD9]/75 text-[11px] text-[#2A2016]"
+                              className="inline-flex items-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[11px] text-[var(--text-main)]"
                             >
                               <button
                                 type="button"
                                 onClick={() => setSelectedTag(tag)}
                                 title={`按 #${tag} 筛选`}
-                                className="px-1.5 py-0.5 hover:text-[#A6281D] transition-colors"
+                                className="px-1.5 py-0.5 hover:text-[var(--accent)] transition-colors"
                               >
                                 #{tag}
                               </button>
@@ -742,7 +873,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                                 onClick={() => removeTagFromBookmark(bm.key, tag)}
                                 title={`移除标签 #${tag}`}
                                 aria-label={`移除标签 ${tag}`}
-                                className="px-1 py-0.5 border-l border-[#D8C6A8] text-[#8A7662] hover:text-[#A6281D] hover:bg-[#EFE4CE] transition-colors"
+                                className="px-1 py-0.5 border-l border-[var(--card-border)] text-[var(--text-subtle)] hover:text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] transition-colors"
                               >
                                 <X className="w-2.5 h-2.5" />
                               </button>
@@ -751,12 +882,11 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                         </div>
                       )}
 
-                      {/* Inline Tag Editor Panel */}
                       {isEditingThis && (
-                        <div className="mt-2 p-3 border border-[#D8C6A8] bg-[#F4EBD9]/60 space-y-2.5">
-                          <div className="text-[11px] text-[#6B5644] flex items-center justify-between">
+                        <div className="mt-2 p-3 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-2.5">
+                          <div className="text-[11px] text-[var(--text-muted)] flex items-center justify-between">
                             <span>点击预设标签快速归类，或输入自定义标签：</span>
-                            <span className="font-mono tabular-nums text-[#8A7662]">
+                            <span className="font-mono tabular-nums text-[var(--text-subtle)]">
                               {tags.length}/8
                             </span>
                           </div>
@@ -770,8 +900,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                                   onClick={() => handleToggleTagOnBookmark(bm, tag)}
                                   className={`px-2 py-0.5 text-[11px] border transition-colors ${
                                     active
-                                      ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                                      : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                                      ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                                      : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                                   }`}
                                 >
                                   {active ? '✓ ' : '+ '}#{tag}
@@ -792,12 +922,12 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                               onChange={e => setCustomTagInput(e.target.value)}
                               maxLength={16}
                               placeholder="输入新标签（如：太阳病、太阴寒湿）..."
-                              className="flex-1 px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs text-[#2A2016] placeholder:text-[#8A7662] focus:outline-none focus:border-[#A6281D]"
+                              className="flex-1 px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-xs text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
                             />
                             <button
                               type="submit"
                               disabled={!customTagInput.trim()}
-                              className="px-3 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] disabled:opacity-40 text-[#FBF6EB] text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0"
+                              className="px-3 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] disabled:opacity-40 text-[var(--accent-on-solid)] text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>添加</span>
@@ -810,32 +940,288 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 })}
               </div>
             )
+          ) : activeTab === 'tianji' ? (
+            totalTianjiCount === 0 ? (
+              <div className="py-12 px-6 text-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-3.5">
+                <Compass className="w-7 h-7 text-[var(--accent)] mx-auto opacity-75" />
+                <div className="font-serif font-bold text-base text-[var(--text-main)]">
+                  天纪占测、命例与阳宅档案暂空
+                </div>
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed max-w-sm mx-auto">
+                  在 64 卦起卦推演台保存的占测记录、紫微斗数排盘留存的命例，以及阳宅九宫罗盘存档的户型方案，都将统一汇总至此，方便随时一键直达复盘。
+                </p>
+                <div className="flex items-center justify-center flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate('hexagrams');
+                      onClose();
+                    }}
+                    className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--accent)] transition-colors"
+                  >
+                    前往 64 卦起卦台 ↗
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate('tianji_calc');
+                      onClose();
+                    }}
+                    className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
+                  >
+                    前往紫微排盘 ↗
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onNavigate('fengshui');
+                      onClose();
+                    }}
+                    className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--jade)] transition-colors"
+                  >
+                    前往阳宅罗盘 ↗
+                  </button>
+                </div>
+              </div>
+            ) : filteredTianjiItems.length === 0 ? (
+              <div className="py-10 px-6 text-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-2.5">
+                <p className="text-sm font-serif text-[var(--text-muted)]">
+                  未在天纪档案中检索到匹配条目。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setTianjiFilter('all');
+                  }}
+                  className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs text-[var(--accent)] font-bold"
+                >
+                  重置筛选
+                </button>
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--card-border-subtle)] border border-[var(--card-border)] bg-[var(--card-bg)]">
+                {filteredTianjiItems.map(entry => {
+                  if (entry.kind === 'iching') {
+                    const r = entry.data;
+                    const badge = REVIEW_BADGE_MAP[r.reviewOutcome || 'pending'] || REVIEW_BADGE_MAP.pending;
+                    return (
+                      <div
+                        key={`ic-${r.id}`}
+                        className="p-4 sm:p-5 hover:bg-[var(--bg-surface-hover)] transition-colors space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="archival-tag">易经占例</span>
+                            {r.category && (
+                              <span className="px-1.5 py-0.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[10px] font-serif text-[var(--text-muted)]">
+                                {r.category}
+                              </span>
+                            )}
+                            <span className={`px-1.5 py-0.5 border text-[10px] font-serif font-bold ${badge.cls}`}>
+                              {badge.label}
+                            </span>
+                            <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
+                              {formatRelativeTime(r.createdAt)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => deleteDivinationRecord(r.id)}
+                            aria-label={`删除占例 ${r.question}`}
+                            className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleJump(
+                              'hexagrams',
+                              `record:${r.id}`,
+                              `${r.baseHexName}${r.changedHexName ? ` 之 ${r.changedHexName}` : ''}`,
+                              r.question,
+                              '易经占例'
+                            )
+                          }
+                          className="group w-full text-left flex items-start justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-serif font-bold text-[15px] text-[var(--text-main)] group-hover:text-[var(--accent)] transition-colors">
+                              {r.question}
+                            </div>
+                            <div className="text-xs font-serif text-[var(--accent)]">
+                              {r.baseHexName}
+                              {r.changedHexName ? ` → ${r.changedHexName}` : '（六爻安静）'}
+                              {r.movingYaos.length > 0 && ` · ${r.movingYaos.length}动爻`}
+                            </div>
+                            {r.reviewNote && (
+                              <p className="text-xs text-[var(--text-muted)] line-clamp-1">
+                                复盘：{r.reviewNote}
+                              </p>
+                            )}
+                          </div>
+                          <ArrowUpRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0 mt-0.5 group-hover:text-[var(--accent)] transition-colors" />
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  if (entry.kind === 'ziwei') {
+                    const p = entry.data;
+                    return (
+                      <div
+                        key={`zw-${p.id}`}
+                        className="p-4 sm:p-5 hover:bg-[var(--bg-surface-hover)] transition-colors space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="archival-tag">紫微命例</span>
+                            <span className="px-1.5 py-0.5 border border-[var(--accent-border)] bg-[var(--accent-light)] text-[10px] font-serif font-bold text-[var(--accent)]">
+                              {p.gender === 'male' ? '乾造' : '坤造'} · {p.bureauName}
+                            </span>
+                            <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
+                              {formatRelativeTime(p.updatedAt)}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => deleteZiweiProfile(p.id)}
+                            aria-label={`删除命例 ${p.name}`}
+                            className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleJump(
+                              'tianji_calc',
+                              `profile:${p.id}`,
+                              `紫微命例 · ${p.name}`,
+                              `${p.fourPillarsSummary} · ${p.bureauName}`,
+                              '紫微命例'
+                            )
+                          }
+                          className="group w-full text-left flex items-start justify-between gap-3"
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-serif font-bold text-[15px] text-[var(--text-main)] group-hover:text-[var(--accent)] transition-colors">
+                              {p.name}
+                            </div>
+                            <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+                              {p.birthYear}-{String(p.birthMonth).padStart(2, '0')}-{String(p.birthDay).padStart(2, '0')} {EARTHLY_BRANCHES[p.birthHour]}时 ｜ {p.fourPillarsSummary}
+                            </div>
+                            {p.note && (
+                              <p className="text-xs text-[var(--text-subtle)] line-clamp-1">
+                                简注：{p.note}
+                              </p>
+                            )}
+                          </div>
+                          <ArrowUpRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0 mt-0.5 group-hover:text-[var(--accent)] transition-colors" />
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  const f = entry.data;
+                  return (
+                    <div
+                      key={`fs-${f.id}`}
+                      className="p-4 sm:p-5 hover:bg-[var(--bg-surface-hover)] transition-colors space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="archival-tag">阳宅方案</span>
+                          <span
+                            className={`px-1.5 py-0.5 border text-[10px] font-serif font-bold ${
+                              f.isHouseMatchMing
+                                ? 'border-[var(--jade)] bg-[var(--jade-soft)] text-[var(--jade)]'
+                                : 'border-[var(--gold)] bg-[var(--gold-soft)] text-[var(--gold)]'
+                            }`}
+                          >
+                            {f.isHouseMatchMing ? '宅命相配' : '宅命分属'}
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                            吉{f.goodCount} · 慎{f.warnCount} · 凶{f.dangerCount}
+                          </span>
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
+                            {formatRelativeTime(f.updatedAt)}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteFengshuiPlan(f.id)}
+                          aria-label={`删除宅局 ${f.name}`}
+                          className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleJump(
+                            'fengshui',
+                            `plan:${f.id}`,
+                            `阳宅方案 · ${f.name}`,
+                            `${f.houseTypeLabel} · 吉${f.goodCount} 慎${f.warnCount} 凶${f.dangerCount}`,
+                            '阳宅方案'
+                          )
+                        }
+                        className="group w-full text-left flex items-start justify-between gap-3"
+                      >
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="font-serif font-bold text-[15px] text-[var(--text-main)] group-hover:text-[var(--accent)] transition-colors">
+                            {f.name}
+                          </div>
+                          <div className="text-xs font-serif text-[var(--text-muted)]">
+                            {f.houseTypeLabel} ｜ 卧:{f.roomLayout.masterBed.split(' ')[0]} · 灶:{f.roomLayout.kitchen.split(' ')[0]} · 厕:{f.roomLayout.toilet.split(' ')[0]} · 书:{f.roomLayout.study.split(' ')[0]}
+                          </div>
+                          {f.note && (
+                            <p className="text-xs text-[var(--text-subtle)] line-clamp-1">
+                              备注：{f.note}
+                            </p>
+                          )}
+                        </div>
+                        <ArrowUpRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0 mt-0.5 group-hover:text-[var(--accent)] transition-colors" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )
           ) : activeTab === 'recent' ? (
             recentItems.length === 0 ? (
-              <div className="py-12 px-6 text-center border border-[#D8C6A8] bg-[#F4EBD9]/45 space-y-2">
-                <History className="w-7 h-7 text-[#8A7662] mx-auto" />
-                <div className="font-serif font-bold text-base text-[#2A2016]">
+              <div className="py-12 px-6 text-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-2">
+                <History className="w-7 h-7 text-[var(--text-subtle)] mx-auto" />
+                <div className="font-serif font-bold text-base text-[var(--text-main)]">
                   暂无最近浏览足迹
                 </div>
-                <p className="text-xs text-[#6B5644]">
+                <p className="text-xs text-[var(--text-muted)]">
                   翻阅典籍、经方、医案或穴位后，系统会自动将研读足迹归档至此。
                 </p>
               </div>
             ) : filteredRecentItems.length === 0 ? (
-              <div className="py-10 px-6 text-center border border-[#D8C6A8] bg-[#F4EBD9]/45 space-y-2">
-                <p className="text-sm font-serif text-[#6B5644]">
+              <div className="py-10 px-6 text-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-2">
+                <p className="text-sm font-serif text-[var(--text-muted)]">
                   未在最近浏览足迹中检索到 “{searchQuery}”。
                 </p>
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-3 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs text-[#A6281D] font-bold"
+                  className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-xs text-[var(--accent)] font-bold"
                 >
                   清空搜索
                 </button>
               </div>
             ) : (
-              <div className="divide-y divide-[#E8DBC5] border border-[#D8C6A8] bg-[#FBF6EB]">
+              <div className="divide-y divide-[var(--card-border-subtle)] border border-[var(--card-border)] bg-[var(--card-bg)]">
                 {filteredRecentItems.map((item, idx) => {
                   const candidateId = item.itemId || item.title;
                   const key = buildBookmarkKey(item.tab, candidateId);
@@ -843,12 +1229,12 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                   return (
                     <div
                       key={`${item.tab}-${item.itemId || idx}`}
-                      className="p-4 hover:bg-[#F4EBD9]/50 transition-colors space-y-2"
+                      className="p-4 hover:bg-[var(--bg-surface-hover)] transition-colors space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="archival-tag shrink-0">{item.categoryLabel}</span>
-                          <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                          <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
                             {formatRelativeTime(item.timestamp)}
                           </span>
                         </div>
@@ -859,8 +1245,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                             onClick={() => handleArchiveRecentAndTag(item)}
                             className={`px-2 py-1 border text-[11px] inline-flex items-center gap-1 transition-colors ${
                               alreadyBookmarked
-                                ? 'border-[#2C6A4F]/50 bg-[#F4EBD9]/70 text-[#2C6A4F] font-bold hover:border-[#A6281D] hover:text-[#A6281D]'
-                                : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D]'
+                                ? 'border-[var(--jade)] bg-[var(--jade-soft)] text-[var(--jade)] font-bold hover:border-[var(--accent)] hover:text-[var(--accent)]'
+                                : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
                             }`}
                           >
                             {alreadyBookmarked ? (
@@ -880,7 +1266,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                             onClick={() => removeRecentStudyItem(item.tab, item.itemId)}
                             title="移除此条足迹"
                             aria-label={`移除足迹 ${item.title}`}
-                            className="p-1 text-[#8A7662] hover:text-[#A6281D] transition-colors"
+                            className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -901,16 +1287,16 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                         className="group w-full text-left flex items-start justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="font-serif font-bold text-[15px] text-[#2A2016] group-hover:text-[#A6281D] transition-colors leading-snug">
+                          <div className="font-serif font-bold text-[15px] text-[var(--text-main)] group-hover:text-[var(--accent)] transition-colors leading-snug">
                             {item.title}
                           </div>
                           {item.subtitle && (
-                            <p className="text-xs text-[#6B5644] leading-relaxed line-clamp-2">
+                            <p className="text-xs text-[var(--text-muted)] leading-relaxed line-clamp-2">
                               {item.subtitle}
                             </p>
                           )}
                         </div>
-                        <ArrowUpRight className="w-4 h-4 text-[#8A7662] shrink-0 mt-0.5 group-hover:text-[#A6281D] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                        <ArrowUpRight className="w-4 h-4 text-[var(--text-subtle)] shrink-0 mt-0.5 group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                       </button>
                     </div>
                   );
@@ -920,64 +1306,64 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
           ) : (
             /* Backup & Restore Tab */
             <div className="space-y-6">
-              <div className="song-marginalia-note text-xs sm:text-sm text-[#6B5644] leading-relaxed">
-                所有收藏书签与自定义标签、最近研读足迹、典籍阅读进度、分卷朱批与自建复习卡、隐方医案考校、闪卡掌握记录与健康自测历史均保存在当前浏览器本地。更换设备或清理缓存前，建议导出 JSON 备份文件妥善留存。
+              <div className="song-marginalia-note text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
+                所有收藏书签与自定义标签、易经占测档案、紫微命例、阳宅方案、典籍阅读进度、分卷朱批与自建复习卡、医案考校、闪卡掌握记录与健康自测历史均保存在当前浏览器本地。更换设备或清理缓存前，建议导出 JSON 备份或复制研习口令妥善留存。
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8] text-center">
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#A6281D]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[var(--card-border)] border border-[var(--card-border)] text-center">
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--accent)]">
                     {stats.bookmarksCount}
                   </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">收藏条目</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">收藏条目</div>
                 </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#A6281D]">
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--accent)]">
+                    {stats.divinationRecordsCount}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">易经占例</div>
+                </div>
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--gold)]">
+                    {stats.ziweiProfilesCount}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">紫微命例</div>
+                </div>
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--jade)]">
+                    {stats.fengshuiPlansCount}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">阳宅方案</div>
+                </div>
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--text-main)]">
                     {tagCounts.totalUniqueTags}
                   </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">自定义标签</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">自定义标签</div>
                 </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
-                    {recentItems.length}
-                  </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">研读足迹</div>
-                </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--text-main)]">
                     {stats.booksTrackedCount}
                   </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">典籍进度</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">典籍进度</div>
                 </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2C6A4F]">
-                    {stats.chapterNotesCount}
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--jade)]">
+                    {stats.chapterNotesCount} / {stats.customFlashcardsCount}
                   </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">分卷朱批</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">朱批 / 自建卡</div>
                 </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2C6A4F]">
-                    {stats.customFlashcardsCount}
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--text-main)]">
+                    {stats.caseDrilledCount} / {stats.masteredCardsCount}
                   </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">自建复习卡</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">医案 / 闪卡</div>
                 </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
-                    {stats.caseDrilledCount}
-                  </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">医案考校</div>
-                </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
-                    {stats.masteredCardsCount}
-                  </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">闪卡掌握</div>
-                </div>
-                <div className="p-3.5 bg-[#FBF6EB]">
-                  <div className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--text-main)]">
                     {stats.healthRecordsCount} / {stats.readerNoteLength}字
                   </div>
-                  <div className="text-[11px] text-[#6B5644] mt-0.5">自测 / 随笔</div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">自测 / 随笔</div>
                 </div>
               </div>
 
@@ -985,8 +1371,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 <div
                   className={`border-l-2 pl-3.5 py-1.5 text-xs flex items-start gap-2 ${
                     status.type === 'success'
-                      ? 'border-[#2C6A4F] text-[#2C6A4F]'
-                      : 'border-[#A6281D] text-[#A6281D]'
+                      ? 'border-[var(--jade)] text-[var(--jade)]'
+                      : 'border-[var(--accent)] text-[var(--accent)]'
                   }`}
                 >
                   {status.type === 'success' ? (
@@ -994,7 +1380,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                   ) : (
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   )}
-                  <span className="text-[#2A2016] leading-relaxed">{status.text}</span>
+                  <span className="text-[var(--text-main)] leading-relaxed">{status.text}</span>
                 </div>
               )}
 
@@ -1002,7 +1388,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 <button
                   type="button"
                   onClick={handleExport}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-bold transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs sm:text-sm font-serif font-bold transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   <span>导出 JSON 备份</span>
@@ -1011,7 +1397,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] hover:text-[#A6281D] text-[#2A2016] text-xs sm:text-sm font-serif font-bold transition-colors"
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[var(--text-main)] text-xs sm:text-sm font-serif font-bold transition-colors"
                 >
                   <Upload className="w-4 h-4" />
                   <span>从文件恢复数据</span>
@@ -1025,22 +1411,22 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                 />
               </div>
 
-              {/* Cross-Device Instant Sync Code (无需账号的跨设备传输) */}
-              <div className="border border-[#D8C6A8] bg-[#F4EBD9]/45 p-4 space-y-3">
+              {/* Cross-Device Instant Sync Code */}
+              <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-4 space-y-3">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 text-xs font-serif font-bold text-[#2A2016]">
+                  <div className="flex items-center gap-2 text-xs font-serif font-bold text-[var(--text-main)]">
                     <span className="song-kicker-mark" aria-hidden="true" />
                     <span>跨设备研习口令（零账号秒传）</span>
                   </div>
-                  <span className="text-[11px] font-serif text-[#8A7662]">
-                    含收藏、标签、朱批、SM-2排程与功课图
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)]">
+                    含收藏、占例、命例、阳宅、朱批与排程
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
                     onClick={handleCopySyncCode}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] hover:text-[#A6281D] text-xs font-serif font-bold text-[#2A2016] transition-colors"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] transition-colors"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>一键复制研习口令</span>
@@ -1050,8 +1436,8 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     onClick={() => setShowSyncPaste(v => !v)}
                     className={`flex items-center justify-center gap-1.5 px-3 py-2 border text-xs font-serif font-bold transition-colors ${
                       showSyncPaste
-                        ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB]'
-                        : 'border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] hover:text-[#A6281D] text-[#2A2016]'
+                        ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                        : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[var(--text-main)]'
                     }`}
                   >
                     <ClipboardPaste className="w-3.5 h-3.5" />
@@ -1066,7 +1452,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                       value={syncCodeInput}
                       onChange={e => setSyncCodeInput(e.target.value)}
                       placeholder="在此粘贴 NI-SYNC-V1:: 开头的研习口令或完整 JSON 文本..."
-                      className="w-full p-2.5 bg-[#FBF6EB] border border-[#D8C6A8] focus:border-[#A6281D] focus:outline-none text-xs font-mono text-[#2A2016] placeholder-[#8A7662]"
+                      className="w-full p-2.5 bg-[var(--card-bg)] border border-[var(--card-border)] focus:border-[var(--accent)] focus:outline-none text-xs font-mono text-[var(--text-main)] placeholder:text-[var(--text-subtle)]"
                     />
                     <div className="flex items-center justify-end gap-2">
                       <button
@@ -1075,14 +1461,14 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                           setShowSyncPaste(false);
                           setSyncCodeInput('');
                         }}
-                        className="px-3 py-1.5 border border-[#D8C6A8] text-xs font-serif text-[#6B5644] hover:text-[#2A2016]"
+                        className="px-3 py-1.5 border border-[var(--card-border)] text-xs font-serif text-[var(--text-muted)] hover:text-[var(--text-main)]"
                       >
                         取消
                       </button>
                       <button
                         type="button"
                         onClick={handleImportSyncCode}
-                        className="px-3.5 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold transition-colors"
+                        className="px-3.5 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold transition-colors"
                       >
                         校验并恢复档案
                       </button>
@@ -1092,13 +1478,13 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
               </div>
 
               {/* Offline Corpus Precache for PWA */}
-              <div className="border border-[#D8C6A8] bg-[#FBF6EB] p-4 flex items-center justify-between gap-3 flex-wrap">
+              <div className="border border-[var(--card-border)] bg-[var(--card-bg)] p-4 flex items-center justify-between gap-3 flex-wrap">
                 <div className="space-y-0.5 min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-serif font-bold text-[#2A2016]">
+                  <div className="flex items-center gap-2 text-xs font-serif font-bold text-[var(--text-main)]">
                     <span className="song-kicker-mark-jade" aria-hidden="true" />
                     <span>离线典籍预缓存（PWA 断网研读）</span>
                   </div>
-                  <p className="text-[11px] font-serif text-[#6B5644]">
+                  <p className="text-[11px] font-serif text-[var(--text-muted)]">
                     提前将十部全本原著语料拉入本地缓存，高铁、航班等断网场景亦可随时通读与检索。
                   </p>
                 </div>
@@ -1106,7 +1492,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                   type="button"
                   disabled={offlineCaching.running}
                   onClick={handlePrecacheAllCorpus}
-                  className="px-3.5 py-2 border border-[#2C6A4F]/60 bg-[#F4EBD9]/50 hover:bg-[#2C6A4F] hover:text-[#FBF6EB] text-[#2C6A4F] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 shrink-0"
+                  className="px-3.5 py-2 border border-[var(--jade)] bg-[var(--jade-soft)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] text-[var(--jade)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60 shrink-0"
                 >
                   <HardDriveDownload className="w-3.5 h-3.5" />
                   <span>
@@ -1123,7 +1509,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
         </div>
 
         {/* Bottom Contextual Footer */}
-        <footer className="px-5 sm:px-6 py-3.5 border-t border-[#D8C6A8] bg-[#F4EBD9]/75 flex items-center justify-between gap-3 shrink-0">
+        <footer className="px-5 sm:px-6 py-3.5 border-t border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
             {bookmarks.length > 0 && (
               <button
@@ -1132,7 +1518,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                   onNavigate('flashcards');
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
+                className="inline-flex items-center gap-1.5 text-xs font-serif font-bold text-[var(--accent)] hover:underline underline-offset-4"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>用收藏做闪卡复习</span>
@@ -1145,7 +1531,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('backup')}
-                className="px-3 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs text-[#6B5644] hover:text-[#A6281D] inline-flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs text-[var(--text-muted)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors"
               >
                 <Database className="w-3.5 h-3.5" />
                 <span>导出 / 恢复</span>
@@ -1154,7 +1540,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#2A2016] text-xs text-[#2A2016] font-bold transition-colors"
+              className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--text-main)] text-xs text-[var(--text-main)] font-bold transition-colors"
             >
               收起藏书阁
             </button>

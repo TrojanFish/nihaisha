@@ -150,17 +150,17 @@ class RouteErrorBoundary extends React.Component<
             <div className="inline-block vermilion-stamp px-2 py-0.5 text-xs">
               卷帙重载提示
             </div>
-            <h3 className="font-serif font-bold text-lg text-[#2A2016]">
+            <h3 className="font-serif font-bold text-lg text-[var(--text-main)]">
               当前卷目模块载入暂歇
             </h3>
-            <p className="text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed">
+            <p className="text-xs sm:text-sm font-serif text-[var(--text-muted)] leading-relaxed">
               可能因版本刚刚更新或网络短暂波动导致动态脚本未能及时获取，请点击下方按钮重新展卷。
             </p>
             <div className="flex items-center justify-center flex-wrap gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="px-4 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold transition-colors"
+                className="px-4 py-2 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold transition-colors"
               >
                 刷新重载当前卷
               </button>
@@ -170,7 +170,7 @@ class RouteErrorBoundary extends React.Component<
                   this.setState({ hasError: false });
                   this.props.onGoHome();
                 }}
-                className="px-4 py-2 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs font-serif font-bold text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                className="px-4 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
               >
                 返回书房首页
               </button>
@@ -185,8 +185,8 @@ class RouteErrorBoundary extends React.Component<
 
 const RouteLoadingFallback: React.FC = () => (
   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-    <div className="inline-flex items-center gap-2.5 px-5 py-2.5 bg-[#FBF6EB] border border-[#D8C6A8] text-sm font-serif text-[#6B5644]">
-      <span className="w-2 h-2 rounded-full bg-[#A6281D] animate-pulse" />
+    <div className="inline-flex items-center gap-2.5 px-5 py-2.5 bg-[var(--card-bg)] border border-[var(--card-border)] text-sm font-serif text-[var(--text-muted)]">
+      <span className="song-kicker-mark" aria-hidden="true" />
       <span>正在展卷载入...</span>
     </div>
   </div>
@@ -409,6 +409,7 @@ const AppContent: React.FC = () => {
             )}
             {route.tab === 'tianji_calc' && (
               <TianjiCalculator
+                initialItemId={route.itemId}
                 onNavigate={navigate}
                 onOpenReference={setReferenceTarget}
               />

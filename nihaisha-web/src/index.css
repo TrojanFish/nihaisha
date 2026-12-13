@@ -702,13 +702,13 @@ html.theme-ink .bronze-plate {
   }
 }
 
-/* Global Architectural De-boxing for Interior Pages (统一宋版直角极细线边框) */
-.interior-workspace .rounded-2xl,
-.interior-workspace .rounded-xl,
-.interior-workspace .rounded-lg,
-.interior-workspace .rounded-md,
-.interior-workspace .rounded-sm,
-.interior-workspace .rounded {
+/* Global Song-Edition Sharp Right-Angle Discipline (全站宋刻方折直角规范，仅保留几何圆盘/铜钱 rounded-full) */
+.rounded-2xl,
+.rounded-xl,
+.rounded-lg,
+.rounded-md,
+.rounded-sm,
+.rounded {
   border-radius: 0 !important;
 }
 
@@ -942,6 +942,19 @@ html.theme-ink .bg-\[\#E8DBC5\] {
   background-color: #3F3429 !important;
 }
 
+html.theme-ink .bg-\[\#D8C6A8\]\/35 {
+  background-color: rgba(63, 52, 41, 0.55) !important;
+}
+
+html.theme-ink .bg-\[\#2A2016\],
+html.theme-ink .hover\:bg-\[\#2A2016\]:hover {
+  background-color: #3A3026 !important;
+}
+
+html.theme-ink .bg-\[\#4A3B2C\] {
+  background-color: #3F3429 !important;
+}
+
 html.theme-ink .bg-\[\#EFE4CE\],
 html.theme-ink .bg-\[\#EFE4CE\]\/90,
 html.theme-ink .bg-\[\#EFE4CE\]\/85,
@@ -960,23 +973,41 @@ html.theme-ink .hover\:bg-\[\#F4EBD9\]\/60:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/55:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/50:hover,
 html.theme-ink .hover\:bg-\[\#F4EBD9\]\/45:hover,
+html.theme-ink .hover\:bg-\[\#F4EBD9\]\/40:hover,
 html.theme-ink .hover\:bg-\[\#FBF6EB\]:hover,
 html.theme-ink .hover\:bg-\[\#FBF6EB\]\/70:hover,
 html.theme-ink .hover\:bg-\[\#FBF6EB\]\/60:hover {
   background-color: #2B231C !important;
 }
 
+html.theme-ink .bg-\[\#A6281D\]\/\[0\.05\],
 html.theme-ink .bg-\[\#A6281D\]\/\[0\.06\],
 html.theme-ink .bg-\[\#A6281D\]\/\[0\.07\],
 html.theme-ink .bg-\[\#A6281D\]\/\[0\.08\],
-html.theme-ink .bg-\[\#A6281D\]\/\[0\.11\] {
+html.theme-ink .bg-\[\#A6281D\]\/\[0\.11\],
+html.theme-ink .bg-\[\#A6281D\]\/15 {
   background-color: rgba(226, 109, 94, 0.16) !important;
+}
+
+html.theme-ink .bg-\[\#2C6A4F\]\/\[0\.04\],
+html.theme-ink .bg-\[\#2C6A4F\]\/\[0\.05\],
+html.theme-ink .bg-\[\#2C6A4F\]\/\[0\.06\],
+html.theme-ink .hover\:bg-\[\#2C6A4F\]\/10:hover {
+  background-color: rgba(108, 194, 155, 0.14) !important;
+}
+
+html.theme-ink .bg-\[\#B45309\]\/\[0\.04\],
+html.theme-ink .bg-\[\#B45309\]\/\[0\.06\],
+html.theme-ink .hover\:bg-\[\#B45309\]\/10:hover {
+  background-color: rgba(227, 168, 87, 0.14) !important;
 }
 
 html.theme-ink .border-\[\#D8C6A8\],
 html.theme-ink .border-\[\#D8C6A8\]\/80,
 html.theme-ink .border-\[\#D8C6A8\]\/70,
+html.theme-ink .hover\:border-\[\#D8C6A8\]:hover,
 html.theme-ink .border-\[\#E8DBC5\],
+html.theme-ink .border-\[\#E8DBC5\]\/80,
 html.theme-ink .border-\[\#E8DBC5\]\/70,
 html.theme-ink .border-\[\#E8DFD1\],
 html.theme-ink .border-\[\#E5DCD0\],
@@ -990,6 +1021,9 @@ html.theme-ink .divide-\[\#D8C6A8\]\/60 > :not([hidden]) ~ :not([hidden]) {
 }
 
 html.theme-ink .border-\[\#2A2016\],
+html.theme-ink .border-\[\#2A2016\]\/50,
+html.theme-ink .hover\:border-\[\#2A2016\]:hover,
+html.theme-ink .border-\[\#4A3B2C\],
 html.theme-ink .border-\[\#6B5644\],
 html.theme-ink .border-\[\#6B5644\]\/50 {
   border-color: #7D6A56 !important;
@@ -1004,6 +1038,8 @@ html.theme-ink .ancient-double-border-accent {
 }
 
 html.theme-ink .border-\[\#A6281D\],
+html.theme-ink .border-\[\#7E1B13\],
+html.theme-ink .border-\[\#C77E6D\],
 html.theme-ink .border-t-\[\#A6281D\],
 html.theme-ink .border-l-\[\#A6281D\],
 html.theme-ink .hover\:border-\[\#A6281D\]:hover {
@@ -1037,13 +1073,15 @@ html.theme-ink .border-\[\#2C6A4F\]\/60,
 html.theme-ink .border-\[\#2C6A4F\]\/55,
 html.theme-ink .border-\[\#2C6A4F\]\/50,
 html.theme-ink .border-\[\#2C6A4F\]\/45,
-html.theme-ink .border-\[\#2C6A4F\]\/40 {
+html.theme-ink .border-\[\#2C6A4F\]\/40,
+html.theme-ink .border-\[\#2C6A4F\]\/35 {
   border-color: rgba(108, 194, 155, 0.52) !important;
 }
 
 html.theme-ink .border-\[\#B45309\],
 html.theme-ink .border-\[\#B45309\]\/60,
-html.theme-ink .border-\[\#B45309\]\/50 {
+html.theme-ink .border-\[\#B45309\]\/50,
+html.theme-ink .border-\[\#B45309\]\/40 {
   border-color: #E3A857 !important;
 }
 
@@ -1069,16 +1107,22 @@ html.theme-ink .text-\[\#8A7662\],
 html.theme-ink .text-\[\#6A5745\],
 html.theme-ink .text-\[\#A08B73\],
 html.theme-ink .text-\[\#A89680\],
-html.theme-ink .text-\[\#A89F95\] {
+html.theme-ink .text-\[\#A89F95\],
+html.theme-ink .text-\[\#C4B091\] {
   color: #C6B7A2 !important;
 }
 
 html.theme-ink .text-\[\#A6281D\],
 html.theme-ink .text-\[\#A6281D\]\/80,
+html.theme-ink .text-\[\#A6281D\]\/70,
 html.theme-ink .text-\[\#8A241B\],
 html.theme-ink .text-\[\#b9382c\],
 html.theme-ink .hover\:text-\[\#A6281D\]:hover {
   color: #E26D5E !important;
+}
+
+html.theme-ink .text-\[\#A6281D\]\/30 {
+  color: rgba(226, 109, 94, 0.34) !important;
 }
 
 html.theme-ink .text-\[\#2C6A4F\],
@@ -1107,8 +1151,9 @@ html.theme-ink .hover\:bg-\[\#2C6A4F\]:hover {
   background-color: #2D6E51 !important;
 }
 
-html.theme-ink .bg-\[\#B45309\] {
-  background-color: #C78B36 !important;
+html.theme-ink .bg-\[\#B45309\],
+html.theme-ink .hover\:bg-\[\#B45309\]:hover {
+  background-color: #B4792B !important;
 }
 
 html.theme-ink .border-\[\#8F2016\] {

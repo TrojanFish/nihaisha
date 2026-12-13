@@ -34,7 +34,6 @@ import {
 } from '../utils/ziweiEngine';
 import { ShichenDial } from './ShichenDial';
 import { ReferenceTarget } from './ReferenceDrawer';
-import { ClassicRecitationBar } from './ClassicRecitationBar';
 import { StudyArchiveTab } from './StudyBackupModal';
 import {
   Search,
@@ -914,9 +913,6 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
           </div>
         )}
       </section>
-
-      {/* 2.5. Classical TCM Recitation Pavilion (中医古籍名家诵读案台) */}
-      <ClassicRecitationBar variant="desk" onNavigate={onNavigate} />
 
       {/* 3. Three Spaces Editorial Architecture (三境导览 — Hairlined, Zero Box Fatigue) */}
       <section className="space-y-8">

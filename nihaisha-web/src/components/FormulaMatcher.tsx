@@ -6,7 +6,6 @@ import { PageHeader } from './PageHeader';
 import { MobileBackBar } from './MobileBackBar';
 import { BookmarkButton } from './BookmarkButton';
 import { ReferenceTarget } from './ReferenceDrawer';
-import { ClassicRecitationBar } from './ClassicRecitationBar';
 import { matchPinyinQuery } from '../utils/pinyin';
 import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
 import { 
@@ -834,21 +833,6 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                       />
                     </div>
                   </header>
-
-                  {/* Classical Formula Recitation Control */}
-                  <div>
-                    <ClassicRecitationBar
-                      variant="reader"
-                      track={{
-                        id: `formula-${selectedFormula.id}`,
-                        title: selectedFormula.name,
-                        source: `${selectedFormula.meridian} · 仲景经方`,
-                        speakerLabel: '经方条文宣读',
-                        text: `${selectedFormula.name}，归属${selectedFormula.meridian}。主治证候：${selectedFormula.indications}。倪师临证心法：${selectedFormula.niInsights}`,
-                        keyPoints: [selectedFormula.indications],
-                      }}
-                    />
-                  </div>
 
                   {/* Precision Tabular Herb & Han-to-Gram Conversion Ledger */}
                   <section className="space-y-3">

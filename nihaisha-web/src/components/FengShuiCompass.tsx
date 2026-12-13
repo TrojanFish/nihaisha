@@ -8,7 +8,15 @@ import {
   TIANJI_FAMILY_ROLES,
 } from '../data/fengshui';
 import { PageHeader } from './PageHeader';
+import { ExportCardModal } from './ExportCardModal';
 import { TabId } from '../utils/navigation';
+import {
+  FengshuiPlanRecord,
+  getFengshuiPlans,
+  saveFengshuiPlan,
+  deleteFengshuiPlan,
+  subscribeFengshuiPlans,
+} from '../utils/studyProgress';
 import {
   Compass,
   ShieldAlert,
@@ -20,6 +28,13 @@ import {
   LayoutGrid,
   AlertTriangle,
   RotateCcw,
+  RotateCw,
+  ScrollText,
+  BookmarkPlus,
+  Trash2,
+  FolderOpen,
+  Scale,
+  Check,
 } from 'lucide-react';
 
 const COMMON_FENGSHUI_TABOOS = [
@@ -65,6 +80,18 @@ const ORIENTATION_OPTIONS: OrientationOption[] = [
   { id: 'southeast', label: '坐西北朝东南', houseType: '乾宅（坐乾向巽）', group: '西四宅', rotationDeg: 45 },
   { id: 'northeast', label: '坐西南朝东北', houseType: '坤宅（坐坤向艮）', group: '西四宅', rotationDeg: 135 },
   { id: 'southwest', label: '坐东北朝西南', houseType: '艮宅（坐艮向坤）', group: '西四宅', rotationDeg: -45 },
+];
+
+// Clockwise compass turning sequence for tactile 45° rotation stepper
+const COMPASS_TURN_ORDER: HouseOrientationId[] = [
+  'south',
+  'southeast',
+  'east',
+  'northeast',
+  'north',
+  'northwest',
+  'west',
+  'southwest',
 ];
 
 type RoomAssignmentKey = 'masterBed' | 'kitchen' | 'toilet' | 'study';
@@ -147,6 +174,9 @@ const parseMingParam = (
   return { year: yr, gender: g };
 };
 
+const VALID_ORIENTATION_IDS = new Set<string>(ORIENTATION_OPTIONS.map(o => o.id));
+const VALID_DIRECTIONS = new Set<string>(fengshuiPalaces.map(p => p.direction));
+
 export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
   initialItemId,
   onNavigate,
@@ -161,7 +191,59 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
   );
   const [roomLayout, setRoomLayout] = useState<Record<RoomAssignmentKey, PalaceZone['direction']>>(DEFAULT_ROOMS);
 
+  // Multi-plan archive & comparison state
+  const [plans, setPlans] = useState<FengshuiPlanRecord[]>(() => getFengshuiPlans());
+  const [activePlanId, setActivePlanId] = useState<string | null>(null);
+  const [planName, setPlanName] = useState('');
+  const [planNote, setPlanNote] = useState('');
+  const [saveFeedback, setSaveFeedback] = useState<string | null>(null);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [exportOpen, setExportOpen] = useState(false);
+
   useEffect(() => {
+    return subscribeFengshuiPlans(next => {
+      setPlans(next);
+      setCompareIds(prev => prev.filter(id => next.some(p => p.id === id)));
+    });
+  }, []);
+
+  // Support both ming:<year>:<gender> and plan:<id> deep links
+  useEffect(() => {
+    if (!initialItemId) return;
+
+    if (initialItemId.startsWith('plan:')) {
+      const id = initialItemId.slice('plan:'.length);
+      const match = getFengshuiPlans().find(p => p.id === id);
+      if (!match) return;
+      if (VALID_ORIENTATION_IDS.has(match.doorOrientation)) {
+        setDoorOrientation(match.doorOrientation as HouseOrientationId);
+      }
+      setBirthYear(match.birthYear);
+      setGender(match.gender);
+      setFamilyRoleId(match.familyRoleId);
+      setRoomLayout({
+        masterBed: (VALID_DIRECTIONS.has(match.roomLayout.masterBed)
+          ? match.roomLayout.masterBed
+          : DEFAULT_ROOMS.masterBed) as PalaceZone['direction'],
+        kitchen: (VALID_DIRECTIONS.has(match.roomLayout.kitchen)
+          ? match.roomLayout.kitchen
+          : DEFAULT_ROOMS.kitchen) as PalaceZone['direction'],
+        toilet: (VALID_DIRECTIONS.has(match.roomLayout.toilet)
+          ? match.roomLayout.toilet
+          : DEFAULT_ROOMS.toilet) as PalaceZone['direction'],
+        study: (VALID_DIRECTIONS.has(match.roomLayout.study)
+          ? match.roomLayout.study
+          : DEFAULT_ROOMS.study) as PalaceZone['direction'],
+      });
+      setActivePlanId(match.id);
+      setPlanName(match.name);
+      setPlanNote(match.note || '');
+      const timer = window.setTimeout(() => {
+        document.getElementById('tianji-minggua-bench')?.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+      return () => window.clearTimeout(timer);
+    }
+
     const parsed = parseMingParam(initialItemId);
     if (!parsed) return;
     setBirthYear(parsed.year);
@@ -302,26 +384,197 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
     return items;
   }, [isHouseMatchMing, mingGua, currentOrientation, roomLayout, selectedRole, doorOrientation]);
 
+  const diagSummary = useMemo(() => {
+    let good = 0;
+    let warn = 0;
+    let danger = 0;
+    for (const d of layoutDiagnostics) {
+      if (d.level === 'good') good += 1;
+      else if (d.level === 'danger') danger += 1;
+      else warn += 1;
+    }
+    return { good, warn, danger };
+  }, [layoutDiagnostics]);
+
+  const handleStepCompass = (delta: -1 | 1) => {
+    const idx = COMPASS_TURN_ORDER.indexOf(doorOrientation);
+    const nextIdx = (idx + delta + COMPASS_TURN_ORDER.length) % COMPASS_TURN_ORDER.length;
+    setDoorOrientation(COMPASS_TURN_ORDER[nextIdx]);
+  };
+
+  const handleSavePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    const defaultName = `${currentOrientation.label} · ${selectedRole.label}宅局`;
+    const { record } = saveFengshuiPlan({
+      id: activePlanId || undefined,
+      name: planName.trim() || defaultName,
+      doorOrientation,
+      houseTypeLabel: `${currentOrientation.label} · ${currentOrientation.group}`,
+      birthYear,
+      gender,
+      familyRoleId,
+      roomLayout: { ...roomLayout },
+      isHouseMatchMing,
+      goodCount: diagSummary.good,
+      warnCount: diagSummary.warn,
+      dangerCount: diagSummary.danger,
+      note: planNote.trim(),
+    });
+    setActivePlanId(record.id);
+    setPlanName(record.name);
+    setSaveFeedback(`已留档宅局「${record.name}」`);
+    window.setTimeout(() => setSaveFeedback(null), 2600);
+  };
+
+  const handleLoadPlan = (rec: FengshuiPlanRecord) => {
+    if (VALID_ORIENTATION_IDS.has(rec.doorOrientation)) {
+      setDoorOrientation(rec.doorOrientation as HouseOrientationId);
+    }
+    setBirthYear(rec.birthYear);
+    setGender(rec.gender);
+    setFamilyRoleId(rec.familyRoleId);
+    setRoomLayout({
+      masterBed: (VALID_DIRECTIONS.has(rec.roomLayout.masterBed)
+        ? rec.roomLayout.masterBed
+        : DEFAULT_ROOMS.masterBed) as PalaceZone['direction'],
+      kitchen: (VALID_DIRECTIONS.has(rec.roomLayout.kitchen)
+        ? rec.roomLayout.kitchen
+        : DEFAULT_ROOMS.kitchen) as PalaceZone['direction'],
+      toilet: (VALID_DIRECTIONS.has(rec.roomLayout.toilet)
+        ? rec.roomLayout.toilet
+        : DEFAULT_ROOMS.toilet) as PalaceZone['direction'],
+      study: (VALID_DIRECTIONS.has(rec.roomLayout.study)
+        ? rec.roomLayout.study
+        : DEFAULT_ROOMS.study) as PalaceZone['direction'],
+    });
+    setActivePlanId(rec.id);
+    setPlanName(rec.name);
+    setPlanNote(rec.note || '');
+  };
+
+  const handleToggleCompare = (id: string) => {
+    setCompareIds(prev => {
+      if (prev.includes(id)) return prev.filter(x => x !== id);
+      if (prev.length >= 2) return [prev[1], id];
+      return [...prev, id];
+    });
+  };
+
+  const handleDeletePlan = (id: string) => {
+    deleteFengshuiPlan(id);
+    if (activePlanId === id) setActivePlanId(null);
+  };
+
+  const comparedPlans = useMemo(
+    () =>
+      compareIds
+        .map(id => plans.find(p => p.id === id))
+        .filter((p): p is FengshuiPlanRecord => Boolean(p)),
+    [compareIds, plans]
+  );
+
+  // Formatted text for Song-edition ExportCardModal ("阳宅勘验单")
+  const exportReportContent = useMemo(() => {
+    const diagLines = layoutDiagnostics
+      .map(
+        (d, i) =>
+          `${i + 1}. [${d.level === 'good' ? '吉' : d.level === 'danger' ? '凶' : '慎'}] ${d.title}\n   ${d.detail}`
+      )
+      .join('\n');
+
+    return [
+      `【宅局立极】`,
+      `方案名称：${planName.trim() || `${currentOrientation.label}阳宅勘验`}`,
+      `房屋坐向：${currentOrientation.label} · ${currentOrientation.houseType}（${currentOrientation.group}）`,
+      `宅主命卦：${birthYear}年${gender === 'male' ? '乾造（男）' : '坤造（女）'} · ${mingGua.guaName}命（${mingGua.group}，五行属${mingGua.element}）`,
+      `长幼名位：${selectedRole.label}（本位：${selectedRole.properDirection} · ${selectedRole.trigram}）`,
+      `宅命合参：${isHouseMatchMing ? '宅命相配' : '宅命分属（宜借本命吉方安床调补）'}`,
+      ``,
+      `【九宫空间落位】`,
+      `本人卧室 / 主卧：${roomLayout.masterBed}`,
+      `厨房灶台：${roomLayout.kitchen}`,
+      `卫生间 / 浴厕：${roomLayout.toilet}`,
+      `书房 / 办公案：${roomLayout.study}`,
+      ``,
+      `【五项格局勘验结论】（吉 ${diagSummary.good} · 慎 ${diagSummary.warn} · 凶 ${diagSummary.danger}）`,
+      diagLines,
+      ``,
+      `【当前所选宫位详断 · ${selectedPalace.direction} ${selectedPalace.trigram}】`,
+      `本宅游年星：${selectedBazhai.star}（${selectedBazhai.auspicious}）— ${selectedBazhai.guidance}`,
+      `倪师化解心法：${selectedPalace.niAdvice}`,
+      planNote.trim() ? `\n【勘验札记】\n${planNote.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }, [
+    planName,
+    planNote,
+    currentOrientation,
+    birthYear,
+    gender,
+    mingGua,
+    selectedRole,
+    isHouseMatchMing,
+    roomLayout,
+    layoutDiagnostics,
+    diagSummary,
+    selectedPalace,
+    selectedBazhai,
+  ]);
+
   const isCenterSelected = selectedPalace.direction === '中央 (中宫)';
+  const centerPlacedTags = ROOM_SLOTS.filter(s => roomLayout[s.key] === centerPalace.direction).map(
+    s => s.short
+  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       <PageHeader
         icon={Compass}
         badgeText="天时象数 · 天纪地脉"
-        badgeSubtext="八宅全八向二十四山 · 本命卦 · 九宫户型自查"
+        badgeSubtext="八宅二十四山 · 盘面落位标示 · 多宅比对 · 勘验单"
         title="阳宅九宫风水罗盘与天纪格局推演台"
-        description="以宋明罗盘南上北下传统立极，支持东四宅/西四宅全八向旋转推演，并结合倪师《天纪》长幼名位与个人本命卦，一键核验卧室、厨房、卫浴与书房九宫吉凶。"
+        description="以宋明罗盘南上北下传统立极，支持八向平滑旋盘与盘面直显「卧/灶/厕/书」落位；可本地留档多套候选宅局进行横向对照，并一键导出宋刻「阳宅勘验单」。"
+        rightAction={
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            className="px-3 py-1.5 border border-[var(--accent-border)] bg-[var(--accent-light)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <ScrollText className="w-3.5 h-3.5" />
+            <span>阳宅勘验单</span>
+          </button>
+        }
       />
 
-      {/* Hairlined Door Orientation Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[#D8C6A8] mb-8">
-        <div className="flex items-center gap-2 pb-3 text-xs font-serif">
-          <Home className="w-3.5 h-3.5 text-[#A6281D]" />
-          <span className="font-bold text-[#2A2016]">房屋立极：</span>
-          <span className="text-[#A6281D] font-bold">{currentOrientation.houseType}</span>
-          <span className="text-[#8A7662]" aria-hidden="true">·</span>
-          <span className="text-[#2C6A4F] font-semibold">{currentOrientation.group}</span>
+      {/* Hairlined Door Orientation Bar + 45° Tactile Stepper */}
+      <div className="flex items-center justify-between flex-wrap gap-4 border-b border-[var(--card-border)] mb-8">
+        <div className="flex items-center gap-2 pb-3 text-xs font-serif flex-wrap">
+          <Home className="w-3.5 h-3.5 text-[var(--accent)]" />
+          <span className="font-bold text-[var(--text-main)]">房屋立极：</span>
+          <span className="text-[var(--accent)] font-bold">{currentOrientation.houseType}</span>
+          <span className="text-[var(--text-subtle)]" aria-hidden="true">·</span>
+          <span className="text-[var(--jade)] font-semibold">{currentOrientation.group}</span>
+          <div className="inline-flex items-center border border-[var(--card-border)] bg-[var(--card-bg)] divide-x divide-[var(--card-border)] ml-1">
+            <button
+              type="button"
+              onClick={() => handleStepCompass(-1)}
+              title="逆时针旋转 45° 切换坐向"
+              className="px-2 py-0.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] inline-flex items-center gap-1 transition-colors"
+            >
+              <RotateCcw className="w-3 h-3" />
+              <span>左旋</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStepCompass(1)}
+              title="顺时针旋转 45° 切换坐向"
+              className="px-2 py-0.5 text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] inline-flex items-center gap-1 transition-colors"
+            >
+              <span>右旋</span>
+              <RotateCw className="w-3 h-3" />
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
@@ -334,8 +587,8 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                 onClick={() => setDoorOrientation(opt.id)}
                 className={`pb-3 pt-1 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors ${
                   active
-                    ? 'text-[#A6281D] font-bold border-b-2 border-[#A6281D] -mb-[1px]'
-                    : 'text-[#6B5644] hover:text-[#2A2016]'
+                    ? 'text-[var(--accent)] font-bold border-b-2 border-[var(--accent)] -mb-[1px]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 {opt.label}
@@ -349,16 +602,16 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-10 items-start">
         {/* Left: Authentic Rotating SVG Luo Pan (5 cols) */}
         <div className="lg:col-span-5 space-y-3">
-          <div className="flex items-center justify-between text-xs font-serif text-[#6B5644]">
-            <span className="font-bold text-[#2A2016]">天池八卦 · 二十四山旋转罗盘</span>
+          <div className="flex items-center justify-between text-xs font-serif text-[var(--text-muted)]">
+            <span className="font-bold text-[var(--text-main)]">天池八卦 · 二十四山旋转罗盘</span>
             <span>点击八宫或中宫太极</span>
           </div>
 
-          <div className="bronze-plate border border-[#D8C6A8] bg-[#F4EBD9] p-3 sm:p-4 relative">
+          <div className="bronze-plate border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-3 sm:p-4 relative">
             {/* Fixed Architectural Facing / Sitting Reference Labels (上向 · 下坐) */}
-            <div className="flex items-center justify-between text-[11px] font-serif text-[#6B5644] mb-1 px-1">
-              <span>吉星：生气 · 延年 · 天医 · 伏位</span>
-              <span className="text-[#A6281D] font-bold">上方为明堂朝向 ↑</span>
+            <div className="flex items-center justify-between text-[11px] font-serif text-[var(--text-muted)] mb-1 px-1">
+              <span>盘面金签：[卧/灶/厕/书] 实时落位</span>
+              <span className="text-[var(--accent)] font-bold">上方为明堂朝向 ↑</span>
             </div>
 
             <svg
@@ -458,11 +711,12 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                   })
                 )}
 
-                {/* Middle Ring: Interactive 8 Palaces + Trigrams + Dynamic Bazhai Stars */}
+                {/* Middle Ring: Interactive 8 Palaces + Trigrams + Dynamic Bazhai Stars + Live Room Tags */}
                 {COMPASS_SECTORS.map((sec) => {
                   const isSelected = selectedPalace.direction === sec.direction;
                   const bazhai = getBazhaiStarForPalace(doorOrientation, sec.direction);
                   const isAuspicious = bazhai.auspicious === '吉';
+                  const placedTags = ROOM_SLOTS.filter((s) => roomLayout[s.key] === sec.direction).map((s) => s.short);
                   const sectorPath = createAnnularSectorPath(
                     CX,
                     CY,
@@ -471,9 +725,10 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                     sec.angleDeg - 22.5,
                     sec.angleDeg + 22.5
                   );
-                  const outerPos = polarToCartesian(CX, CY, 137, sec.angleDeg);
-                  const midPos = polarToCartesian(CX, CY, 111, sec.angleDeg);
-                  const innerPos = polarToCartesian(CX, CY, 85, sec.angleDeg);
+                  const outerPos = polarToCartesian(CX, CY, 140, sec.angleDeg);
+                  const midPos = polarToCartesian(CX, CY, 114, sec.angleDeg);
+                  const innerPos = polarToCartesian(CX, CY, 88, sec.angleDeg);
+                  const roomTagPos = polarToCartesian(CX, CY, 152, sec.angleDeg + 13);
 
                   return (
                     <g
@@ -490,7 +745,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                             ? 'var(--meridian-jade)'
                             : 'var(--plate-bg-inner)'
                         }
-                        fillOpacity={isSelected ? 0.92 : isAuspicious ? 0.08 : 0.72}
+                        fillOpacity={isSelected ? 0.92 : isAuspicious ? 0.09 : 0.72}
                         stroke={isSelected ? 'var(--meridian-cinnabar)' : 'var(--plate-frame)'}
                         strokeWidth={isSelected ? 1.6 : 0.9}
                         className="transition-all duration-200 hover:fill-opacity-20"
@@ -525,7 +780,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                         {sec.trigramGlyph}
                       </text>
 
-                      {/* Live Bazhai Star Label (生气/延年/天医/伏位 vs 绝命/五鬼/六煞/祸害) */}
+                      {/* Live Bazhai Star Label */}
                       <text
                         x={innerPos.x}
                         y={innerPos.y}
@@ -545,11 +800,38 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                       >
                         {bazhai.star}
                       </text>
+
+                      {/* Live Room Placement Seal Tag on Compass Sector */}
+                      {placedTags.length > 0 && (
+                        <g transform={`rotate(${-currentOrientation.rotationDeg}, ${roomTagPos.x}, ${roomTagPos.y})`}>
+                          <rect
+                            x={roomTagPos.x - (placedTags.length * 6 + 4)}
+                            y={roomTagPos.y - 7.5}
+                            width={placedTags.length * 12 + 8}
+                            height="15"
+                            fill={isSelected ? '#FBF6EB' : 'var(--meridian-ochre)'}
+                            stroke={isSelected ? 'var(--meridian-cinnabar)' : 'var(--plate-bg-inner)'}
+                            strokeWidth="0.9"
+                          />
+                          <text
+                            x={roomTagPos.x}
+                            y={roomTagPos.y}
+                            textAnchor="middle"
+                            dominantBaseline="central"
+                            fontSize="9"
+                            fontFamily="serif"
+                            fontWeight="700"
+                            fill={isSelected ? 'var(--meridian-cinnabar)' : '#FBF6EB'}
+                          >
+                            {placedTags.join('')}
+                          </text>
+                        </g>
+                      )}
                     </g>
                   );
                 })}
 
-                {/* True Magnetic Meridian Needle (天池指南针 · 始终沿子午线指向正北/正南) */}
+                {/* Inner Tianchi Ring */}
                 <g className="pointer-events-none">
                   <circle cx={CX} cy={CY} r="64" fill="var(--plate-bg-outer)" stroke="var(--bronze-stroke)" strokeWidth="1.4" />
                   <circle cx={CX} cy={CY} r="58" fill="none" stroke="var(--plate-frame)" strokeWidth="0.7" strokeDasharray="2.5 2.5" />
@@ -578,9 +860,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                   }}
                   opacity={isCenterSelected ? 0.45 : 0.85}
                 >
-                  {/* South tip (red vermilion) */}
                   <polygon points={`${CX},${CY - 44} ${CX - 4.5},${CY} ${CX + 4.5},${CY}`} fill="var(--meridian-cinnabar)" />
-                  {/* North tail (bronze ink) */}
                   <polygon points={`${CX},${CY + 44} ${CX - 4.5},${CY} ${CX + 4.5},${CY}`} fill="var(--bronze-stroke)" />
                 </g>
                 <circle
@@ -610,13 +890,13 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                   fontFamily="serif"
                   fill={isCenterSelected ? '#FBF6EB' : 'var(--plate-ink-muted)'}
                 >
-                  太极立极
+                  {centerPlacedTags.length > 0 ? `[${centerPlacedTags.join('')}]` : '太极立极'}
                 </text>
               </g>
             </svg>
 
             {/* Quick 9-Palace Index Bar beneath Luo Pan */}
-            <div className="mt-3 pt-2.5 border-t border-[#D8C6A8] grid grid-cols-3 gap-1.5 text-[11px] font-serif">
+            <div className="mt-3 pt-2.5 border-t border-[var(--card-border)] grid grid-cols-3 gap-1.5 text-[11px] font-serif">
               {fengshuiPalaces.map((p) => {
                 const active = p.direction === selectedPalace.direction;
                 const star = getBazhaiStarForPalace(doorOrientation, p.direction);
@@ -628,14 +908,14 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                     onClick={() => setSelectedDirection(p.direction)}
                     className={`px-2 py-1.5 border text-left transition-colors flex items-center justify-between gap-1 ${
                       active
-                        ? 'bg-[#A6281D] text-[#FBF6EB] border-[#8F2016] font-bold'
-                        : 'bg-[#FBF6EB] text-[#2A2016] border-[#D8C6A8] hover:border-[#A6281D]'
+                        ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent)] font-bold'
+                        : 'bg-[var(--card-bg)] text-[var(--text-main)] border-[var(--card-border)] hover:border-[var(--accent)]'
                     }`}
                   >
                     <span className="truncate">
                       {p.direction.replace(/\s*\(/, '·').replace(')', '')}
                       {placedTags.length > 0 && (
-                        <span className={`ml-1 text-[9px] ${active ? 'text-[#FBF6EB]/90' : 'text-[#B45309] font-bold'}`}>
+                        <span className={`ml-1 text-[9px] ${active ? 'opacity-90' : 'text-[var(--gold)] font-bold'}`}>
                           [{placedTags.join('')}]
                         </span>
                       )}
@@ -643,12 +923,12 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                     <span
                       className={`text-[10px] shrink-0 ${
                         active
-                          ? 'text-[#FBF6EB]/90'
+                          ? 'opacity-90'
                           : star.auspicious === '吉'
-                          ? 'text-[#2C6A4F] font-semibold'
+                          ? 'text-[var(--jade)] font-semibold'
                           : star.auspicious === '凶'
-                          ? 'text-[#A6281D]'
-                          : 'text-[#8A7662]'
+                          ? 'text-[var(--accent)]'
+                          : 'text-[var(--text-subtle)]'
                       }`}
                     >
                       {star.star === '太极中枢' ? '立极' : star.star}
@@ -664,33 +944,33 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
         <div className="lg:col-span-7 song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
           <div
             aria-hidden="true"
-            className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+            className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
           >
             阳宅地脉立极笺 · {currentOrientation.label}
           </div>
 
-          <div className="border-b border-[#E8DBC5] pb-4 space-y-2">
+          <div className="border-b border-[var(--card-border-subtle)] pb-4 space-y-2">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 text-xs font-serif">
                 <span className="vermilion-stamp">
                   五行：{selectedPalace.element}
                 </span>
-                <span className="text-[#6B5644]">对应成员：{selectedPalace.member}</span>
+                <span className="text-[var(--text-muted)]">对应成员：{selectedPalace.member}</span>
               </div>
               <span
                 className={`px-2.5 py-0.5 border text-xs font-serif font-bold ${
                   selectedBazhai.auspicious === '吉'
-                    ? 'border-[#2C6A4F]/50 text-[#2C6A4F] bg-[#F4EBD9]/70'
+                    ? 'border-[var(--jade)] text-[var(--jade)] bg-[var(--jade-soft)]'
                     : selectedBazhai.auspicious === '凶'
-                    ? 'border-[#A6281D]/50 text-[#A6281D] bg-[#F4EBD9]/70'
-                    : 'border-[#D8C6A8] text-[#6B5644] bg-[#F4EBD9]/70'
+                    ? 'border-[var(--accent-border)] text-[var(--accent)] bg-[var(--accent-light)]'
+                    : 'border-[var(--card-border)] text-[var(--text-muted)] bg-[var(--bg-surface-soft)]'
                 }`}
               >
                 {currentOrientation.label} · {selectedBazhai.star}（{selectedBazhai.auspicious}）
               </span>
             </div>
 
-            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
               {selectedPalace.direction} · {selectedPalace.trigram}
             </h3>
           </div>
@@ -699,42 +979,42 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
           <div
             className={`border-l-2 pl-4 py-1 space-y-1 ${
               selectedBazhai.auspicious === '吉'
-                ? 'border-[#2C6A4F]'
+                ? 'border-[var(--jade)]'
                 : selectedBazhai.auspicious === '凶'
-                ? 'border-[#A6281D]'
-                : 'border-[#B45309]'
+                ? 'border-[var(--accent)]'
+                : 'border-[var(--gold)]'
             }`}
           >
-            <div className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-[#A6281D]" />
+            <div className="text-xs font-serif font-bold text-[var(--text-main)] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>
                 本宅游年星象：{selectedBazhai.star}（{selectedBazhai.brief}）
               </span>
             </div>
-            <p className="text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed">
+            <p className="text-xs sm:text-sm font-serif text-[var(--text-muted)] leading-relaxed">
               {selectedBazhai.guidance}
             </p>
           </div>
 
           {/* Good vs Bad Rooms Two-Column Hairline Split */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-y border-[#E8DBC5] py-4 text-xs font-serif">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-y border-[var(--card-border-subtle)] py-4 text-xs font-serif">
             <div className="space-y-1.5">
-              <div className="font-bold text-[#2C6A4F] flex items-center gap-1.5">
+              <div className="font-bold text-[var(--jade)] flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>本宫宜设空间</span>
               </div>
-              <ul className="space-y-1 text-[#2A2016]">
+              <ul className="space-y-1 text-[var(--text-main)]">
                 {selectedPalace.goodRooms.map((r) => (
                   <li key={r} className="leading-relaxed">· {r}</li>
                 ))}
               </ul>
             </div>
-            <div className="space-y-1.5 sm:border-l sm:border-[#E8DBC5] sm:pl-4">
-              <div className="font-bold text-[#A6281D] flex items-center gap-1.5">
+            <div className="space-y-1.5 sm:border-l sm:border-[var(--card-border-subtle)] sm:pl-4">
+              <div className="font-bold text-[var(--accent)] flex items-center gap-1.5">
                 <XCircle className="w-3.5 h-3.5" />
                 <span>本宫忌设空间</span>
               </div>
-              <ul className="space-y-1 text-[#2A2016]">
+              <ul className="space-y-1 text-[var(--text-main)]">
                 {selectedPalace.badRooms.map((r) => (
                   <li key={r} className="leading-relaxed">· {r}</li>
                 ))}
@@ -742,59 +1022,65 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
             </div>
           </div>
 
-          <div className="border-l-2 border-[#2C6A4F] pl-4 py-1 space-y-2">
-            <div className="text-xs font-serif font-bold text-[#2C6A4F] tracking-[0.1em]">名位正局 · 主卧气场效应</div>
-            <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
+          <div className="border-l-2 border-[var(--jade)] pl-4 py-1 space-y-2">
+            <div className="text-xs font-serif font-bold text-[var(--jade)] tracking-[0.1em]">名位正局 · 主卧气场效应</div>
+            <p className="text-sm sm:text-[15px] font-serif text-[var(--text-main)]">
               {selectedPalace.masterBedImpact}
             </p>
           </div>
 
           <div className="space-y-4 text-sm sm:text-[15px] font-serif">
-            <div className="pb-3.5 border-b border-[#E8DBC5] space-y-1.5">
-              <div className="text-xs font-bold text-[#A6281D] tracking-[0.1em]">厨房灶火影响</div>
-              <p className="text-[#2A2016]">{selectedPalace.kitchenImpact}</p>
+            <div className="pb-3.5 border-b border-[var(--card-border-subtle)] space-y-1.5">
+              <div className="text-xs font-bold text-[var(--accent)] tracking-[0.1em]">厨房灶火影响</div>
+              <p className="text-[var(--text-main)]">{selectedPalace.kitchenImpact}</p>
             </div>
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-[#A6281D] tracking-[0.1em]">卫生间水气影响</div>
-              <p className="text-[#2A2016]">{selectedPalace.toiletImpact}</p>
+              <div className="text-xs font-bold text-[var(--accent)] tracking-[0.1em]">卫生间水气影响</div>
+              <p className="text-[var(--text-main)]">{selectedPalace.toiletImpact}</p>
             </div>
           </div>
 
           <div className="song-marginalia-note">
-            <div className="text-xs font-serif font-bold text-[#A6281D] flex items-center gap-2 tracking-[0.14em]">
+            <div className="text-xs font-serif font-bold text-[var(--accent)] flex items-center gap-2 tracking-[0.14em]">
               <span className="song-kicker-mark" aria-hidden="true" />
               <span>倪师地脉道化解心法</span>
             </div>
-            <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
+            <p className="text-sm sm:text-[15px] font-serif text-[var(--text-main)]">
               {selectedPalace.niAdvice}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Tianji Ming Gua & 9-Palace Room Layout Diagnostic Bench */}
+      {/* Tianji Ming Gua, 9-Palace Room Diagnostic Bench & Multi-Plan Local Archive */}
       <section id="tianji-minggua-bench" className="song-sheet p-6 sm:p-8 space-y-6 mb-8">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#D8C6A8] pb-3.5">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[var(--card-border)] pb-3.5">
           <div className="flex items-center gap-2">
-            <LayoutGrid className="w-4 h-4 text-[#A6281D]" />
-            <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
-              天纪本命卦合参 · 九宫户型格局自查台
+            <LayoutGrid className="w-4 h-4 text-[var(--accent)]" />
+            <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)]">
+              天纪本命卦合参 · 九宫户型自查与多宅比对台
             </h4>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+              吉 <strong className="text-[var(--jade)]">{diagSummary.good}</strong> · 慎 <strong className="text-[var(--gold)]">{diagSummary.warn}</strong> · 凶 <strong className="text-[var(--accent)]">{diagSummary.danger}</strong>
+            </span>
             {onNavigate && (
               <button
                 type="button"
                 onClick={() => onNavigate('tianji_calc')}
-                className="text-xs font-serif font-bold text-[#2C6A4F] hover:underline"
+                className="text-xs font-serif font-bold text-[var(--jade)] hover:underline"
               >
                 前往紫微斗数排盘 ↗
               </button>
             )}
             <button
               type="button"
-              onClick={() => setRoomLayout(DEFAULT_ROOMS)}
-              className="text-xs font-serif text-[#6B5644] hover:text-[#A6281D] inline-flex items-center gap-1"
+              onClick={() => {
+                setRoomLayout(DEFAULT_ROOMS);
+                setActivePlanId(null);
+              }}
+              className="text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" />
               <span>重置示例户型</span>
@@ -803,23 +1089,23 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
         </div>
 
         {/* Row 1: Ming Gua & Family Role Inputs + Live Result */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start border-b border-[#E8DBC5] pb-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start border-b border-[var(--card-border-subtle)] pb-5">
           <div className="lg:col-span-5 grid grid-cols-3 gap-3 text-xs font-serif">
             <div className="space-y-1">
-              <label className="text-[#6B5644] block">出生年份</label>
+              <label className="text-[var(--text-muted)] block">出生年份</label>
               <input
                 type="number"
                 min={1920}
                 max={2035}
                 value={birthYear}
                 onChange={(e) => setBirthYear(parseInt(e.target.value, 10) || 1988)}
-                className="w-full px-2.5 py-2 bg-[#FBF6EB] border border-[#D8C6A8] font-mono tabular-nums font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="w-full px-2.5 py-2 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] font-mono tabular-nums font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-[#6B5644] block">性别</label>
-              <div className="grid grid-cols-2 border border-[#D8C6A8]">
+              <label className="text-[var(--text-muted)] block">性别</label>
+              <div className="grid grid-cols-2 border border-[var(--card-border)] divide-x divide-[var(--card-border)]">
                 {(
                   [
                     { id: 'male', label: '乾造男' },
@@ -832,8 +1118,8 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                     onClick={() => setGender(g.id)}
                     className={`py-2 text-center transition-colors ${
                       gender === g.id
-                        ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
-                        : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
+                        ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                        : 'bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     {g.label.slice(2)}
@@ -843,11 +1129,11 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="text-[#6B5644] block">家中长幼位</label>
+              <label className="text-[var(--text-muted)] block">家中长幼位</label>
               <select
                 value={familyRoleId}
                 onChange={(e) => setFamilyRoleId(e.target.value)}
-                className="w-full px-2 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-[#2A2016] font-bold focus:outline-none focus:border-[#A6281D]"
+                className="w-full px-2 py-2 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-[var(--text-main)] font-bold focus:outline-none focus:border-[var(--accent)]"
               >
                 {TIANJI_FAMILY_ROLES.map((role) => (
                   <option key={role.id} value={role.id}>
@@ -858,26 +1144,26 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
             </div>
           </div>
 
-          <div className="lg:col-span-7 border-l-0 lg:border-l border-[#E8DBC5] lg:pl-6 space-y-1.5 text-xs sm:text-sm font-serif">
+          <div className="lg:col-span-7 border-l-0 lg:border-l border-[var(--card-border-subtle)] lg:pl-6 space-y-1.5 text-xs sm:text-sm font-serif">
             <div className="flex items-center flex-wrap gap-2">
-              <UserCheck className="w-4 h-4 text-[#A6281D]" />
-              <span className="font-bold text-[#2A2016]">
+              <UserCheck className="w-4 h-4 text-[var(--accent)]" />
+              <span className="font-bold text-[var(--text-main)]">
                 本命卦：{mingGua.guaGlyph} {mingGua.guaName}命（五行属{mingGua.element}）
               </span>
               <span className="vermilion-stamp">{mingGua.group}</span>
               <span
                 className={`px-2 py-0.5 border text-[11px] font-bold ${
                   isHouseMatchMing
-                    ? 'border-[#2C6A4F]/50 text-[#2C6A4F]'
-                    : 'border-[#B45309]/50 text-[#B45309]'
+                    ? 'border-[var(--jade)] text-[var(--jade)] bg-[var(--jade-soft)]'
+                    : 'border-[var(--gold)] text-[var(--gold)] bg-[var(--gold-soft)]'
                 }`}
               >
                 {isHouseMatchMing ? '宅命相配' : '宅命分属 · 宜选本命吉方安床'}
               </span>
             </div>
-            <p className="text-xs text-[#6B5644] leading-relaxed">{mingGua.summary}</p>
-            <p className="text-xs text-[#2A2016]">
-              <strong className="text-[#A6281D]">天纪本位：</strong>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">{mingGua.summary}</p>
+            <p className="text-xs text-[var(--text-main)]">
+              <strong className="text-[var(--accent)]">天纪本位：</strong>
               {selectedRole.label}对应「{selectedRole.properDirection} · {selectedRole.trigram}」——{selectedRole.note}
             </p>
           </div>
@@ -885,15 +1171,15 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
 
         {/* Row 2: Assign 4 Key Functional Spaces to 9 Palaces */}
         <div className="space-y-2.5">
-          <div className="text-xs font-serif font-bold text-[#6B5644]">
-            点选您家实际方位（系统实时结合八宅星象、本命卦与倪师天纪法则生成吉凶诊断）：
+          <div className="text-xs font-serif font-bold text-[var(--text-muted)]">
+            点选您家实际方位（罗盘盘面实时同步标注 [卧/灶/厕/书]，并结合八宅星象与本命卦即时诊断）：
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-serif">
             {ROOM_SLOTS.map((slot) => (
-              <div key={slot.key} className="border border-[#D8C6A8] bg-[#FBF6EB] p-3 space-y-1.5">
-                <label className="font-bold text-[#2A2016] flex items-center justify-between">
+              <div key={slot.key} className="border border-[var(--card-border)] bg-[var(--card-bg)] p-3 space-y-1.5">
+                <label className="font-bold text-[var(--text-main)] flex items-center justify-between">
                   <span>{slot.label}</span>
-                  <span className="text-[10px] text-[#A6281D] font-mono">[{slot.short}]</span>
+                  <span className="text-[10px] text-[var(--accent)] font-mono">[{slot.short}]</span>
                 </label>
                 <select
                   value={roomLayout[slot.key]}
@@ -902,7 +1188,7 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                     setRoomLayout((prev) => ({ ...prev, [slot.key]: nextDir }));
                     setSelectedDirection(nextDir);
                   }}
-                  className="w-full px-2.5 py-1.5 bg-[#F4EBD9]/70 border border-[#D8C6A8] text-xs font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                  className="w-full px-2.5 py-1.5 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
                 >
                   {fengshuiPalaces.map((p) => (
                     <option key={p.direction} value={p.direction}>
@@ -922,19 +1208,19 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
               key={idx}
               className={`border-l-2 pl-4 py-2 text-xs sm:text-sm font-serif space-y-0.5 ${
                 d.level === 'good'
-                  ? 'border-[#2C6A4F] bg-[#2C6A4F]/[0.04]'
+                  ? 'border-[var(--jade)] bg-[var(--jade-soft)]'
                   : d.level === 'danger'
-                  ? 'border-[#A6281D] bg-[#A6281D]/[0.05]'
-                  : 'border-[#B45309] bg-[#B45309]/[0.04]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-light)]'
+                  : 'border-[var(--gold)] bg-[var(--gold-soft)]'
               }`}
             >
               <div
                 className={`font-bold flex items-center gap-1.5 ${
                   d.level === 'good'
-                    ? 'text-[#2C6A4F]'
+                    ? 'text-[var(--jade)]'
                     : d.level === 'danger'
-                    ? 'text-[#A6281D]'
-                    : 'text-[#B45309]'
+                    ? 'text-[var(--accent)]'
+                    : 'text-[var(--gold)]'
                 }`}
               >
                 {d.level === 'good' ? (
@@ -944,30 +1230,259 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
                 )}
                 <span>{d.title}</span>
               </div>
-              <p className="text-xs text-[#2A2016] leading-relaxed">{d.detail}</p>
+              <p className="text-xs text-[var(--text-main)] leading-relaxed">{d.detail}</p>
             </div>
           ))}
+        </div>
+
+        {/* Row 4: Multi-Plan Local Save & Side-by-Side House Comparison */}
+        <div className="pt-5 border-t border-[var(--card-border)] space-y-4">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2 text-xs font-serif">
+              <FolderOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span className="font-bold text-[var(--text-main)]">多套宅局本地留档与择居比对</span>
+              <span className="font-mono tabular-nums text-[11px] text-[var(--text-subtle)]">
+                ({plans.length} 套)
+              </span>
+              {saveFeedback && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--jade)]">
+                  <Check className="w-3 h-3" />
+                  <span>{saveFeedback}</span>
+                </span>
+              )}
+            </div>
+            {activePlanId && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActivePlanId(null);
+                  setPlanName('');
+                  setPlanNote('');
+                }}
+                className="text-[11px] font-serif text-[var(--text-subtle)] hover:text-[var(--accent)]"
+              >
+                另存为新宅局
+              </button>
+            )}
+          </div>
+
+          <form onSubmit={handleSavePlan} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input
+              type="text"
+              value={planName}
+              onChange={e => setPlanName(e.target.value)}
+              maxLength={28}
+              placeholder="宅局命名（如：现居老宅、备选东湖新居A户型）"
+              className="sm:col-span-4 px-3 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
+            />
+            <input
+              type="text"
+              value={planNote}
+              onChange={e => setPlanNote(e.target.value)}
+              maxLength={180}
+              placeholder="勘验备注（可选，如：采光通风、楼层环境、整改意向）"
+              className="sm:col-span-6 px-3 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
+            />
+            <button
+              type="submit"
+              className="sm:col-span-2 px-3 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <BookmarkPlus className="w-3.5 h-3.5" />
+              <span>{activePlanId ? '更新方案' : '留档此宅'}</span>
+            </button>
+          </form>
+
+          {plans.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {plans.map(rec => {
+                const isCurrent = rec.id === activePlanId;
+                const isComparing = compareIds.includes(rec.id);
+                return (
+                  <div
+                    key={rec.id}
+                    className={`border p-3.5 space-y-2.5 transition-colors ${
+                      isCurrent
+                        ? 'border-[var(--accent)] bg-[var(--accent-light)]'
+                        : 'border-[var(--card-border)] bg-[var(--bg-surface-soft)]'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-serif font-bold text-xs sm:text-sm text-[var(--text-main)] truncate">
+                          {rec.name}
+                        </div>
+                        <div className="text-[11px] font-serif text-[var(--text-muted)]">
+                          {rec.houseTypeLabel} · {rec.isHouseMatchMing ? '宅命相配' : '宅命分属'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePlan(rec.id)}
+                        aria-label={`删除宅局 ${rec.name}`}
+                        className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors shrink-0"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums">
+                      <span className="px-1.5 py-0.5 border border-[var(--jade)] bg-[var(--jade-soft)] text-[var(--jade)] font-bold">
+                        吉 {rec.goodCount}
+                      </span>
+                      <span className="px-1.5 py-0.5 border border-[var(--gold)] bg-[var(--gold-soft)] text-[var(--gold)] font-bold">
+                        慎 {rec.warnCount}
+                      </span>
+                      <span className="px-1.5 py-0.5 border border-[var(--accent-border)] bg-[var(--accent-light)] text-[var(--accent)] font-bold">
+                        凶 {rec.dangerCount}
+                      </span>
+                    </div>
+
+                    <div className="text-[11px] font-serif text-[var(--text-muted)] space-y-0.5 border-t border-[var(--card-border-subtle)] pt-2">
+                      <div className="truncate">
+                        卧：{rec.roomLayout.masterBed.split(' ')[0]} · 灶：{rec.roomLayout.kitchen.split(' ')[0]} · 厕：{rec.roomLayout.toilet.split(' ')[0]} · 书：{rec.roomLayout.study.split(' ')[0]}
+                      </div>
+                      {rec.note && <div className="truncate text-[var(--text-subtle)]">{rec.note}</div>}
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => handleLoadPlan(rec)}
+                        className="flex-1 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-[11px] font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
+                      >
+                        {isCurrent ? '当前已载入' : '载入此宅'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCompare(rec.id)}
+                        className={`px-2.5 py-1 border text-[11px] font-serif font-bold inline-flex items-center gap-1 transition-colors ${
+                          isComparing
+                            ? 'border-[var(--jade)] bg-[var(--jade-solid)] text-[var(--accent-on-solid)]'
+                            : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--jade)] hover:text-[var(--jade)]'
+                        }`}
+                      >
+                        <Scale className="w-3 h-3" />
+                        <span>{isComparing ? '已选对比' : '对比'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Side-by-Side 2-Plan Comparison Table */}
+          {comparedPlans.length === 2 && (
+            <div className="border border-[var(--card-border)] bg-[var(--card-bg)] overflow-x-auto">
+              <div className="px-4 py-2.5 bg-[var(--bg-surface-soft)] border-b border-[var(--card-border)] flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-serif font-bold text-[var(--text-main)]">
+                  <Scale className="w-3.5 h-3.5 text-[var(--jade)]" />
+                  <span>双宅格局横向对照表</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCompareIds([])}
+                  className="text-[11px] font-serif text-[var(--text-subtle)] hover:text-[var(--accent)]"
+                >
+                  收起对比
+                </button>
+              </div>
+              <table className="w-full text-xs font-serif border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--card-border)] bg-[var(--bg-surface-soft)]">
+                    <th className="py-2.5 px-3 text-left text-[var(--text-muted)] w-28">勘验维度</th>
+                    <th className="py-2.5 px-3 text-left text-[var(--text-main)] font-bold border-l border-[var(--card-border-subtle)]">
+                      {comparedPlans[0].name}
+                    </th>
+                    <th className="py-2.5 px-3 text-left text-[var(--text-main)] font-bold border-l border-[var(--card-border-subtle)]">
+                      {comparedPlans[1].name}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--card-border-subtle)] text-[var(--text-main)]">
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">立极坐向</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[0].houseTypeLabel}</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[1].houseTypeLabel}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">宅命合参</td>
+                    <td className={`py-2 px-3 border-l border-[var(--card-border-subtle)] font-bold ${comparedPlans[0].isHouseMatchMing ? 'text-[var(--jade)]' : 'text-[var(--gold)]'}`}>
+                      {comparedPlans[0].isHouseMatchMing ? '宅命相配' : '宅命分属'}
+                    </td>
+                    <td className={`py-2 px-3 border-l border-[var(--card-border-subtle)] font-bold ${comparedPlans[1].isHouseMatchMing ? 'text-[var(--jade)]' : 'text-[var(--gold)]'}`}>
+                      {comparedPlans[1].isHouseMatchMing ? '宅命相配' : '宅命分属'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">诊断吉凶</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)] font-mono tabular-nums">
+                      <span className="text-[var(--jade)] font-bold">吉 {comparedPlans[0].goodCount}</span> ·{' '}
+                      <span className="text-[var(--gold)] font-bold">慎 {comparedPlans[0].warnCount}</span> ·{' '}
+                      <span className="text-[var(--accent)] font-bold">凶 {comparedPlans[0].dangerCount}</span>
+                    </td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)] font-mono tabular-nums">
+                      <span className="text-[var(--jade)] font-bold">吉 {comparedPlans[1].goodCount}</span> ·{' '}
+                      <span className="text-[var(--gold)] font-bold">慎 {comparedPlans[1].warnCount}</span> ·{' '}
+                      <span className="text-[var(--accent)] font-bold">凶 {comparedPlans[1].dangerCount}</span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">主卧 / 卧室</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[0].roomLayout.masterBed}</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[1].roomLayout.masterBed}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">厨房灶台</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[0].roomLayout.kitchen}</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[1].roomLayout.kitchen}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">卫生间</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[0].roomLayout.toilet}</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[1].roomLayout.toilet}</td>
+                  </tr>
+                  <tr>
+                    <td className="py-2 px-3 text-[var(--text-muted)] font-bold">书房案头</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[0].roomLayout.study}</td>
+                    <td className="py-2 px-3 border-l border-[var(--card-border-subtle)]">{comparedPlans[1].roomLayout.study}</td>
+                  </tr>
+                  {(comparedPlans[0].note || comparedPlans[1].note) && (
+                    <tr>
+                      <td className="py-2 px-3 text-[var(--text-muted)] font-bold">勘验备注</td>
+                      <td className="py-2 px-3 border-l border-[var(--card-border-subtle)] text-[var(--text-muted)]">
+                        {comparedPlans[0].note || '—'}
+                      </td>
+                      <td className="py-2 px-3 border-l border-[var(--card-border-subtle)] text-[var(--text-muted)]">
+                        {comparedPlans[1].note || '—'}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </section>
 
       {/* Common Fengshui Taboos Hairlined Ledger */}
       <section className="song-sheet p-6 sm:p-8 space-y-5">
-        <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] flex items-center gap-2 pb-3 border-b border-[#E8DBC5]">
-          <ShieldAlert className="w-4 h-4 text-[#A6281D]" />
+        <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] flex items-center gap-2 pb-3 border-b border-[var(--card-border-subtle)]">
+          <ShieldAlert className="w-4 h-4 text-[var(--accent)]" />
           <span>倪师阳宅地脉道 · 四大常见凶局与破煞心法</span>
         </h4>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[#E8DBC5] border border-[#E8DBC5]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-[var(--card-border-subtle)] border border-[var(--card-border-subtle)]">
           {COMMON_FENGSHUI_TABOOS.map((item, idx) => (
-            <div key={idx} className="p-5 bg-[#FBF6EB] space-y-2">
-              <strong className="text-sm font-serif font-bold text-[#A6281D] block">
+            <div key={idx} className="p-5 bg-[var(--card-bg)] space-y-2">
+              <strong className="text-sm font-serif font-bold text-[var(--accent)] block">
                 {item.title}
               </strong>
-              <p className="text-xs text-[#6B5644] leading-relaxed">
-                <strong className="text-[#2A2016]">危害：</strong>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                <strong className="text-[var(--text-main)]">危害：</strong>
                 {item.hazard}
               </p>
-              <p className="text-xs text-[#2C6A4F] leading-relaxed">
+              <p className="text-xs text-[var(--jade)] leading-relaxed">
                 <strong className="font-serif">化解：</strong>
                 {item.cure}
               </p>
@@ -975,6 +1490,17 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
           ))}
         </div>
       </section>
+
+      {/* Song-Edition Yangzhai Inspection Sheet Export Modal */}
+      <ExportCardModal
+        isOpen={exportOpen}
+        onClose={() => setExportOpen(false)}
+        title={planName.trim() ? `阳宅勘验单 · ${planName.trim()}` : `阳宅九宫勘验单 · ${currentOrientation.label}`}
+        subtitle={`${currentOrientation.houseType} · ${mingGua.guaName}命(${mingGua.group}) · 吉${diagSummary.good} 慎${diagSummary.warn} 凶${diagSummary.danger}`}
+        source="倪海厦经方书房 · 天纪阳宅地脉推演台"
+        content={exportReportContent}
+        tags={[currentOrientation.label, currentOrientation.group, `${mingGua.guaName}命`, selectedRole.label]}
+      />
     </div>
   );
 };

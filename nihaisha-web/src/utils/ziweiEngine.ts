@@ -652,3 +652,77 @@ export function calculateZiweiChart(
     },
   };
 }
+
+export interface ZiweiTransitInfo {
+  targetYear: number;
+  nominalAge: number;
+  daxianIndex: number; // 0..11
+  daxianPalace: ZiweiPalace;
+  daxianStartAge: number;
+  daxianEndAge: number;
+  daxianSihua: { stem: string; lu: string; quan: string; ke: string; ji: string; desc: string };
+  liunianBranchIdx: number;
+  liunianStem: string;
+  liunianGanzhi: string;
+  liunianPalace: ZiweiPalace;
+  liunianSihua: { stem: string; lu: string; quan: string; ke: string; ji: string; desc: string };
+}
+
+export function getZiweiTransitForYear(
+  chart: ZiweiChartResult,
+  birthYear: number,
+  targetYear: number
+): ZiweiTransitInfo {
+  const nominalAge = Math.max(1, targetYear - birthYear + 1);
+  const isClockwise = chart.daxianDirection === '顺行';
+
+  // Determine active Daxian step (0..11) from nominalAge and bureauNum
+  let daxianIndex = Math.floor((nominalAge - chart.bureauNum) / 10);
+  if (daxianIndex < 0) daxianIndex = 0;
+  if (daxianIndex > 11) daxianIndex = 11;
+
+  const daxianBranchIdx = isClockwise
+    ? (chart.mingBranchIdx + daxianIndex) % 12
+    : (((chart.mingBranchIdx - daxianIndex) % 12) + 12) % 12;
+  const daxianPalace = chart.palacesByBranch[daxianBranchIdx];
+  const daxianStartAge = chart.bureauNum + daxianIndex * 10;
+  const daxianEndAge = daxianStartAge + 9;
+  const daxianRaw = SI_HUA_TABLE[daxianPalace.stem] || SI_HUA_TABLE['甲'];
+
+  const liunianStemIdx = (((targetYear - 4) % 10) + 10) % 10;
+  const liunianBranchIdx = (((targetYear - 4) % 12) + 12) % 12;
+  const liunianStem = HEAVENLY_STEMS[liunianStemIdx];
+  const liunianBranch = EARTHLY_BRANCHES[liunianBranchIdx];
+  const liunianPalace = chart.palacesByBranch[liunianBranchIdx];
+  const liunianRaw = SI_HUA_TABLE[liunianStem] || SI_HUA_TABLE['甲'];
+
+  return {
+    targetYear,
+    nominalAge,
+    daxianIndex,
+    daxianPalace,
+    daxianStartAge,
+    daxianEndAge,
+    daxianSihua: {
+      stem: daxianPalace.stem,
+      lu: `${daxianRaw.lu}化禄`,
+      quan: `${daxianRaw.quan}化权`,
+      ke: `${daxianRaw.ke}化科`,
+      ji: `${daxianRaw.ji}化忌`,
+      desc: daxianRaw.desc,
+    },
+    liunianBranchIdx,
+    liunianStem,
+    liunianGanzhi: `${liunianStem}${liunianBranch}`,
+    liunianPalace,
+    liunianSihua: {
+      stem: liunianStem,
+      lu: `${liunianRaw.lu}化禄`,
+      quan: `${liunianRaw.quan}化权`,
+      ke: `${liunianRaw.ke}化科`,
+      ji: `${liunianRaw.ji}化忌`,
+      desc: liunianRaw.desc,
+    },
+  };
+}
+

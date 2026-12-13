@@ -17,10 +17,18 @@ import {
   setIchingHapticEnabled,
   setIchingSoundEnabled,
 } from '../utils/ichingSoundEngine';
-import { getDivinationRecords, subscribeDivinationRecords } from '../utils/studyProgress';
+import {
+  DIVINATION_CATEGORIES,
+  DivinationRecord,
+  DivinationReviewOutcome,
+  PRESET_DIVINATION_TAGS,
+  getDivinationRecords,
+  saveDivinationRecord,
+  subscribeDivinationRecords,
+  updateDivinationRecord,
+} from '../utils/studyProgress';
 import { PageHeader } from './PageHeader';
 import { BookmarkButton } from './BookmarkButton';
-import { ClassicRecitationBar } from './ClassicRecitationBar';
 import { ExportCardModal } from './ExportCardModal';
 import { HexagramAtlasMatrix } from './iching/HexagramAtlasMatrix';
 import {
@@ -28,11 +36,18 @@ import {
   DivinationRitualStudio,
 } from './iching/DivinationRitualStudio';
 import {
+  REVIEW_OUTCOME_META,
+  formatDivinationDate,
+} from './iching/DivinationArchivePanel';
+import { NajiaMnemonicSheet } from './iching/NajiaMnemonicSheet';
+import {
   YaoSublimationParticles,
   YaoSublimationParticlesHandle,
 } from './iching/YaoSublimationParticles';
 import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
 import {
+  Archive,
+  ArchiveRestore,
   ArrowRight,
   BookOpen,
   Check,
@@ -43,11 +58,16 @@ import {
   Copy,
   FileText,
   Grid3X3,
+  History,
   Layers,
+  PenLine,
+  Plus,
   RotateCcw,
+  ScrollText,
   Vibrate,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 
 type StageAct = 'deduce' | 'divine' | 'atlas';
@@ -307,6 +327,7 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
   const [yaoViewMode, setYaoViewMode] = useState<'najia' | 'yili'>('najia');
   const [copied, setCopied] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
+  const [showMnemonicSheet, setShowMnemonicSheet] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isIchingSoundEnabled());
   const [hapticEnabled, setHapticEnabled] = useState<boolean>(() => isIchingHapticEnabled());
   const hapticSupported = useMemo(() => isHapticSupported(), []);
@@ -321,17 +342,60 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
     };
   }, []);
 
-  // Active cast context banner (from Divination Studio or replayed record)
+  // Active cast context banner (from Divination Studio, replayed record, or manual archive)
   const [castQuestion, setCastQuestion] = useState<string | null>(null);
   const [castSourceLabel, setCastSourceLabel] = useState<string | null>(null);
   const [meihuaReading, setMeihuaReading] = useState<MeihuaReading | null>(null);
-  const [archiveCount, setArchiveCount] = useState<number>(() => getDivinationRecords().length);
+  const [records, setRecords] = useState<DivinationRecord[]>(() => getDivinationRecords());
+  const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
+  const [showInlineReview, setShowInlineReview] = useState(false);
+  const [inlineCategory, setInlineCategory] = useState<string>('观象自占');
+  const [inlineOutcome, setInlineOutcome] = useState<DivinationReviewOutcome>('pending');
+  const [inlineNote, setInlineNote] = useState('');
+  const [inlineTags, setInlineTags] = useState<string[]>([]);
+  const [inlineTagInput, setInlineTagInput] = useState('');
+  const [inlineSavedNotice, setInlineSavedNotice] = useState(false);
+  const [manualArchivedNotice, setManualArchivedNotice] = useState(false);
+
+  const archiveCount = records.length;
+  const activeRecord = useMemo(
+    () => (activeRecordId ? records.find(r => r.id === activeRecordId) || null : null),
+    [activeRecordId, records]
+  );
 
   useEffect(() => {
-    return subscribeDivinationRecords(list => setArchiveCount(list.length));
+    return subscribeDivinationRecords(setRecords);
   }, []);
 
   useEffect(() => {
+    if (!activeRecord) {
+      setShowInlineReview(false);
+      return;
+    }
+    setInlineCategory(activeRecord.category || '观象自占');
+    setInlineOutcome(activeRecord.reviewOutcome || 'pending');
+    setInlineNote(activeRecord.reviewNote || '');
+    setInlineTags(activeRecord.tags || []);
+  }, [activeRecord]);
+
+  useEffect(() => {
+    if (initialItemId && initialItemId.startsWith('record:')) {
+      const targetId = initialItemId.slice('record:'.length);
+      const matched = getDivinationRecords().find(r => r.id === targetId);
+      if (matched) {
+        const hex = hexagramsData.find(h => h.num === matched.baseHexNum) || hexagramsData[0];
+        setSelectedHex(hex);
+        setMovingYaos(matched.movingYaos);
+        setLastToggledYao(null);
+        setCastQuestion(matched.question);
+        setCastSourceLabel(matched.sourceLabel);
+        setMeihuaReading(null);
+        setActiveRecordId(matched.id);
+        setShowInlineReview(false);
+        setActiveAct('deduce');
+        return;
+      }
+    }
     const found = findHexById(initialItemId);
     if (found) {
       setSelectedHex(found);
@@ -340,6 +404,8 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
       setCastQuestion(null);
       setCastSourceLabel(null);
       setMeihuaReading(null);
+      setActiveRecordId(null);
+      setShowInlineReview(false);
       setActiveAct('deduce');
     }
   }, [initialItemId]);
@@ -368,6 +434,8 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
       setCastQuestion(null);
       setCastSourceLabel(null);
       setMeihuaReading(null);
+      setActiveRecordId(null);
+      setShowInlineReview(false);
     }
     setActiveAct('deduce');
     recordRecentStudyItem({
@@ -383,6 +451,8 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
     setCastQuestion(payload.question);
     setCastSourceLabel(payload.sourceLabel);
     setMeihuaReading(payload.meihuaReading);
+    setActiveRecordId(payload.recordId || null);
+    setShowInlineReview(false);
     selectHexAndTrack(payload.baseHex, payload.movingYaos, true);
   };
 
@@ -577,6 +647,54 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleArchiveCurrentHex = () => {
+    const label = `主台手动留档 · ${
+      movingYaos.length > 0
+        ? `动爻：${movingYaos.map(i => YAO_POS_LABELS[i]).join('、')}`
+        : '六爻安静'
+    }`;
+    const saved = saveDivinationRecord({
+      question:
+        castQuestion ||
+        `观象留档 · ${selectedHex.name}${changedHex ? ` 之 ${changedHex.name}` : ''}`,
+      method: 'manual',
+      sourceLabel: label,
+      baseHexNum: selectedHex.num,
+      baseHexName: selectedHex.name,
+      changedHexName: changedHex?.name,
+      movingYaos: [...movingYaos],
+      verdictSummary: zhuxiGuidance.ruleTag,
+      category: '观象自占',
+      tags: movingYaos.length === 0 ? ['静爻观象'] : movingYaos.length >= 3 ? ['多爻乱动'] : [],
+    });
+    setActiveRecordId(saved.record.id);
+    setCastQuestion(saved.record.question);
+    setCastSourceLabel(saved.record.sourceLabel);
+    setShowInlineReview(true);
+    setManualArchivedNotice(true);
+    window.setTimeout(() => setManualArchivedNotice(false), 2000);
+  };
+
+  const handleAddInlineTag = (raw: string) => {
+    const cleaned = raw.trim().replace(/^#+/, '').slice(0, 16);
+    if (!cleaned || inlineTags.includes(cleaned) || inlineTags.length >= 8) return;
+    setInlineTags(prev => [...prev, cleaned]);
+    setInlineTagInput('');
+  };
+
+  const handleSaveInlineReview = () => {
+    if (!activeRecord) return;
+    updateDivinationRecord(activeRecord.id, {
+      category: inlineCategory,
+      tags: inlineTags,
+      reviewOutcome: inlineOutcome,
+      reviewNote: inlineNote,
+      reviewedAt: Date.now(),
+    });
+    setInlineSavedNotice(true);
+    window.setTimeout(() => setInlineSavedNotice(false), 2000);
+  };
+
   const resonantPairsCount = useMemo(() => {
     let count = 0;
     if (currentLines[0] !== currentLines[3]) count++;
@@ -594,7 +712,20 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
         title="易经六十四卦纳甲变爻与起卦推演台"
         description="三幕式宋刻宽屏象数研习殿：一幕主台全景装卦与本之生克对照，二幕开元铜钱与梅花体用起卦并留存占例簿，三幕先天 8×8 重卦与京房八宫全景选卦。"
         rightAction={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setShowMnemonicSheet(prev => !prev)}
+              className={`px-3 py-1.5 border text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                showMnemonicSheet
+                  ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                  : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-[var(--text-main)] hover:text-[var(--accent)]'
+              }`}
+              title="展开或收起京房纳甲、八宫寻世与日干起六神案头口诀"
+            >
+              <ScrollText className="w-3.5 h-3.5" />
+              <span>{showMnemonicSheet ? '收起口诀' : '纳甲口诀'}</span>
+            </button>
             <button
               type="button"
               onClick={handleToggleSound}
@@ -736,16 +867,45 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
         </button>
       </nav>
 
+      {/* Collapsible Lightweight Jing Fang Najia Mnemonic Reference Sheet (All 3 Acts) */}
+      {showMnemonicSheet && (
+        <NajiaMnemonicSheet
+          onClose={() => setShowMnemonicSheet(false)}
+          activeLowerTrigram={selectedHex.lowerTrigram}
+          activeUpperTrigram={selectedHex.upperTrigram}
+          activeRankLabel={najia.rankLabel}
+        />
+      )}
+
       {/* ==================== ACT 1: WIDESCREEN DEDUCTION STAGE ==================== */}
       {activeAct === 'deduce' && (
         <div className="space-y-6">
-          {/* Optional Active Divination Plaque (所问之事) */}
-          {(castQuestion || castSourceLabel || meihuaReading) && (
-            <div className="border-2 border-double border-[var(--accent-border)] bg-[var(--bg-surface-soft)] p-4 sm:p-5 space-y-2">
+          {/* Optional Active Divination Plaque & Inline Retrospective Review (此占牌记与复盘批注) */}
+          {(castQuestion || castSourceLabel || meihuaReading || activeRecord) && (
+            <div className="border-2 border-double border-[var(--accent-border)] bg-[var(--bg-surface-soft)] p-4 sm:p-5 space-y-3">
               <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">此占牌记</span>
+                    {activeRecord && (
+                      <>
+                        <span className="px-1.5 py-0.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-[11px] font-serif text-[var(--text-muted)]">
+                          {activeRecord.category || '观象自占'}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 border text-[11px] font-serif font-bold ${
+                            REVIEW_OUTCOME_META[activeRecord.reviewOutcome || 'pending'].badgeClass
+                          }`}
+                        >
+                          {REVIEW_OUTCOME_META[activeRecord.reviewOutcome || 'pending'].label}
+                        </span>
+                        {activeRecord.archived && (
+                          <span className="px-1.5 py-0.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-[10px] font-serif text-[var(--text-subtle)]">
+                            已归档
+                          </span>
+                        )}
+                      </>
+                    )}
                     {castQuestion && (
                       <span className="font-serif font-bold text-sm sm:text-base text-[var(--text-main)]">
                         所问：{castQuestion}
@@ -757,25 +917,231 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
                       {castSourceLabel}
                     </div>
                   )}
+                  {activeRecord && activeRecord.tags && activeRecord.tags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-serif text-[var(--text-muted)]">
+                      {activeRecord.tags.map(t => (
+                        <span key={t}>#{t}</span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCastQuestion(null);
-                    setCastSourceLabel(null);
-                    setMeihuaReading(null);
-                  }}
-                  className="text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 py-1 transition-colors"
-                >
-                  收起占题
-                </button>
+
+                <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+                  {activeRecord && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineReview(prev => !prev)}
+                        className={`px-2.5 py-1 border text-xs font-serif font-bold inline-flex items-center gap-1 transition-colors ${
+                          showInlineReview
+                            ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                            : 'border-[var(--accent-border)] bg-[var(--card-bg)] text-[var(--accent)] hover:bg-[var(--accent-light)]'
+                        }`}
+                      >
+                        <PenLine className="w-3 h-3" />
+                        <span>{showInlineReview ? '收起复盘批注' : '复盘与贴签'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateDivinationRecord(activeRecord.id, {
+                            archived: !activeRecord.archived,
+                          })
+                        }
+                        className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--jade)] text-xs font-serif text-[var(--text-muted)] hover:text-[var(--jade)] inline-flex items-center gap-1 transition-colors"
+                      >
+                        {activeRecord.archived ? (
+                          <>
+                            <ArchiveRestore className="w-3 h-3" />
+                            <span>恢复在案</span>
+                          </>
+                        ) : (
+                          <>
+                            <Archive className="w-3 h-3" />
+                            <span>归档</span>
+                          </>
+                        )}
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveAct('divine')}
+                    className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
+                  >
+                    <History className="w-3 h-3" />
+                    <span>占例阁</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCastQuestion(null);
+                      setCastSourceLabel(null);
+                      setMeihuaReading(null);
+                      setActiveRecordId(null);
+                      setShowInlineReview(false);
+                    }}
+                    className="text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 py-1 transition-colors"
+                  >
+                    收起占题
+                  </button>
+                </div>
               </div>
+
               {meihuaReading && (
                 <div className="pt-2 border-t border-[var(--card-border-subtle)] text-xs sm:text-sm font-serif text-[var(--text-main)]">
                   <span className="font-bold text-[var(--accent)]">
                     梅花体用断（{meihuaReading.verdictTitle}）：
                   </span>
                   <span>{meihuaReading.verdictDetail}</span>
+                </div>
+              )}
+
+              {activeRecord && !showInlineReview && activeRecord.reviewNote && (
+                <div className="pt-2 border-t border-[var(--card-border-subtle)] text-xs font-serif text-[var(--text-main)] flex items-start justify-between gap-3">
+                  <p className="leading-relaxed">
+                    <span className="font-bold text-[var(--jade)] mr-1.5">【复盘手记】</span>
+                    {activeRecord.reviewNote}
+                  </p>
+                  {activeRecord.reviewedAt && (
+                    <span className="text-[10px] font-mono text-[var(--text-subtle)] shrink-0">
+                      {formatDivinationDate(activeRecord.reviewedAt)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {activeRecord && showInlineReview && (
+                <div className="pt-3 border-t border-[var(--card-border)] space-y-3 bg-[var(--card-bg)] p-3.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div>
+                      <div className="text-[11px] font-serif font-bold text-[var(--text-muted)] mb-1">
+                        应验复盘判定
+                      </div>
+                      <div className="grid grid-cols-4 gap-1">
+                        {(
+                          ['pending', 'accurate', 'partial', 'missed'] as DivinationReviewOutcome[]
+                        ).map(key => {
+                          const meta = REVIEW_OUTCOME_META[key];
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => setInlineOutcome(key)}
+                              className={`px-2 py-1 border text-[11px] font-serif transition-colors ${
+                                inlineOutcome === key
+                                  ? meta.activeClass
+                                  : 'border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                              }`}
+                            >
+                              {meta.shortLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-[11px] font-serif font-bold text-[var(--text-muted)] mb-1">
+                        事类归属
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        {DIVINATION_CATEGORIES.map(cat => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setInlineCategory(cat)}
+                            className={`px-2 py-1 border text-[11px] font-serif transition-colors ${
+                              inlineCategory === cat
+                                ? 'border-[var(--accent)] bg-[var(--accent-light)] text-[var(--accent)] font-bold'
+                                : 'border-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tags Row */}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-serif">
+                    <span className="text-[var(--text-muted)] font-bold">标签：</span>
+                    {inlineTags.map(tag => (
+                      <span
+                        key={tag}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--accent-light)] text-[var(--accent)]"
+                      >
+                        <span>#{tag}</span>
+                        <button
+                          type="button"
+                          onClick={() => setInlineTags(prev => prev.filter(t => t !== tag))}
+                          aria-label={`移除标签 ${tag}`}
+                        >
+                          <X className="w-2.5 h-2.5" />
+                        </button>
+                      </span>
+                    ))}
+                    {PRESET_DIVINATION_TAGS.filter(t => !inlineTags.includes(t))
+                      .slice(0, 4)
+                      .map(preset => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => handleAddInlineTag(preset)}
+                          className="px-1.5 py-0.5 border border-dashed border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        >
+                          + {preset}
+                        </button>
+                      ))}
+                    <div className="inline-flex items-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)]">
+                      <input
+                        type="text"
+                        value={inlineTagInput}
+                        onChange={e => setInlineTagInput(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddInlineTag(inlineTagInput);
+                          }
+                        }}
+                        placeholder="新标签"
+                        className="w-20 px-2 py-0.5 bg-transparent text-[11px] font-serif text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleAddInlineTag(inlineTagInput)}
+                        className="px-1.5 py-0.5 border-l border-[var(--card-border)] text-[var(--text-muted)] hover:text-[var(--accent)]"
+                        title="添加标签"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Review Note Input */}
+                  <div className="space-y-2">
+                    <textarea
+                      rows={2}
+                      value={inlineNote}
+                      onChange={e => setInlineNote(e.target.value)}
+                      placeholder="对照下方纳甲与变爻生克，手录事后应验复盘与卦理心得..."
+                      className="w-full px-3 py-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif text-[var(--text-main)] placeholder:text-[var(--text-subtle)] focus:outline-none focus:border-[var(--accent)]"
+                    />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-serif text-[var(--jade)]">
+                        {inlineSavedNotice ? '已同步保存至本地占例归档阁' : ''}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleSaveInlineReview}
+                        className="px-3.5 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1.5"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        <span>保存复盘批注</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -890,6 +1256,24 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
                   >
                     <Grid3X3 className="w-3.5 h-3.5" />
                     <span>8×8 阵中选卦</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleArchiveCurrentHex}
+                    className="px-3 py-1.5 border border-[var(--jade)] bg-[var(--jade-soft)] hover:bg-[var(--jade-solid)] text-xs font-serif font-bold text-[var(--jade)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    title="将当前卦象与所设动爻归档至本地占例簿以便日后复盘"
+                  >
+                    {manualArchivedNotice ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>已留档入簿</span>
+                      </>
+                    ) : (
+                      <>
+                        <Archive className="w-3.5 h-3.5" />
+                        <span>留档入簿</span>
+                      </>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -1446,18 +1830,6 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* Left (7 cols): Wusilan Judgment + Great Image + Full 6-Yao Najia & Yao-Position Register */}
             <article className="lg:col-span-7 song-sheet p-6 sm:p-8 space-y-6">
-              <ClassicRecitationBar
-                variant="reader"
-                track={{
-                  id: `hex-${selectedHex.num}`,
-                  title: `${selectedHex.symbol} ${selectedHex.name}`,
-                  source: `《易经 · 第 ${selectedHex.num} 卦》`,
-                  speakerLabel: '易经卦象宣读',
-                  text: `第${selectedHex.num}卦，${selectedHex.name}。卦辞：${selectedHex.judgment}。大象传：${selectedHex.image}。人间道心法：${selectedHex.niTianjiInsights}`,
-                  keyPoints: [selectedHex.divinationKey],
-                }}
-              />
-
               {/* Tier 1: Judgment in Song Wusilan (乌丝栏) */}
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">

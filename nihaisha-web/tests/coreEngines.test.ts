@@ -15,7 +15,15 @@ import {
   importSyncCode,
   saveDivinationRecord,
   getDivinationRecords,
+  updateDivinationRecord,
   deleteDivinationRecord,
+  saveZiweiProfile,
+  getZiweiProfiles,
+  deleteZiweiProfile,
+  saveFengshuiPlan,
+  getFengshuiPlans,
+  deleteFengshuiPlan,
+  getStudyBackupStats,
 } from '../src/utils/studyProgress';
 import {
   XIANTIAN_TRIGRAMS_META,
@@ -36,6 +44,7 @@ import {
   getSolarTermDay,
   getSanFangSiZheng,
   calculateZiweiChart,
+  getZiweiTransitForYear,
 } from '../src/utils/ziweiEngine';
 import {
   getNajiaOpenPoint,
@@ -256,7 +265,7 @@ describe('6. ichingEngine & DivinationRecord archive', () => {
     expect(getSixRelation(najia.palaceElement, '土')).toBe('父母');
   });
 
-  test('persists DivinationRecord and restores via NI-SYNC-V1 sync code', () => {
+  test('persists DivinationRecord archive, tags, review notes and restores via NI-SYNC-V1', () => {
     const { record } = saveDivinationRecord({
       question: '问疾求医气机转机',
       method: 'coins',
@@ -265,8 +274,28 @@ describe('6. ichingEngine & DivinationRecord archive', () => {
       baseHexName: '乾为天',
       changedHexName: '天风姤',
       movingYaos: [0],
+      category: '问疾求医',
+      tags: ['#医案参验', '待追踪', '医案参验'],
     });
     expect(getDivinationRecords()).toHaveLength(1);
+    expect(record.category).toBe('问疾求医');
+    expect(record.tags).toEqual(['医案参验', '待追踪']);
+    expect(record.archived).toBe(false);
+    expect(record.reviewOutcome).toBe('pending');
+
+    const reviewedAt = 1_750_000_000_000;
+    const updated = updateDivinationRecord(record.id, {
+      archived: true,
+      reviewOutcome: 'accurate',
+      reviewNote: '卯日气机果转顺，正应动爻生扶之象。',
+      tags: ['医案参验', '应验案例'],
+      reviewedAt,
+    });
+    expect(updated.record).not.toBeNull();
+    expect(updated.record?.archived).toBe(true);
+    expect(updated.record?.reviewOutcome).toBe('accurate');
+    expect(updated.record?.tags).toEqual(['医案参验', '应验案例']);
+    expect(updated.record?.reviewedAt).toBe(reviewedAt);
 
     const code = encodeSyncCode();
     mockLocalStorage.clear();
@@ -278,9 +307,89 @@ describe('6. ichingEngine & DivinationRecord archive', () => {
     expect(restored).toHaveLength(1);
     expect(restored[0].baseHexName).toBe('乾为天');
     expect(restored[0].movingYaos).toEqual([0]);
+    expect(restored[0].category).toBe('问疾求医');
+    expect(restored[0].archived).toBe(true);
+    expect(restored[0].reviewOutcome).toBe('accurate');
+    expect(restored[0].reviewNote).toBe('卯日气机果转顺，正应动爻生扶之象。');
+    expect(restored[0].tags).toEqual(['医案参验', '应验案例']);
 
     deleteDivinationRecord(record.id);
     expect(getDivinationRecords()).toHaveLength(0);
   });
 });
+
+describe('7. Ziwei Transit & Tianji Archive (ZiweiProfile + FengshuiPlan)', () => {
+  beforeEach(() => {
+    mockLocalStorage.clear();
+  });
+
+  test('computes Daxian and Liunian transit accurately for any target year', () => {
+    const chart = calculateZiweiChart(1990, 6, 15, 6, 'male');
+    const transit2026 = getZiweiTransitForYear(chart, 1990, 2026);
+    expect(transit2026.targetYear).toBe(2026);
+    expect(transit2026.nominalAge).toBe(37);
+    expect(transit2026.liunianGanzhi).toBe('丙午');
+    expect(transit2026.liunianBranchIdx).toBe(6); // 午
+    expect(transit2026.daxianStartAge).toBeLessThanOrEqual(37);
+    expect(transit2026.daxianEndAge).toBeGreaterThanOrEqual(37);
+    expect(transit2026.daxianSihua.lu.endsWith('化禄')).toBe(true);
+    expect(transit2026.liunianSihua.ji.endsWith('化忌')).toBe(true);
+  });
+
+  test('persists ZiweiProfileRecord and FengshuiPlanRecord across NI-SYNC-V1 round-trip', () => {
+    const zw = saveZiweiProfile({
+      name: '本人命盘',
+      birthYear: 1990,
+      birthMonth: 6,
+      birthDay: 15,
+      birthHour: 6,
+      gender: 'male',
+      bureauName: '土五局',
+      fourPillarsSummary: '庚午 壬午 辛未 甲午',
+      note: '重点追踪35-44岁大限',
+    });
+    const fs = saveFengshuiPlan({
+      name: '备选新居A',
+      doorOrientation: 'south',
+      houseTypeLabel: '坐北朝南 · 东四宅',
+      birthYear: 1988,
+      gender: 'male',
+      familyRoleId: 'father',
+      roomLayout: {
+        masterBed: '西北 (乾)',
+        kitchen: '正东 (震)',
+        toilet: '正西 (兑)',
+        study: '东南 (巽)',
+      },
+      isHouseMatchMing: true,
+      goodCount: 4,
+      warnCount: 1,
+      dangerCount: 0,
+      note: '明堂开阔采光佳',
+    });
+
+    const statsBefore = getStudyBackupStats();
+    expect(statsBefore.ziweiProfilesCount).toBe(1);
+    expect(statsBefore.fengshuiPlansCount).toBe(1);
+
+    const syncCode = encodeSyncCode();
+    mockLocalStorage.clear();
+    expect(getZiweiProfiles()).toHaveLength(0);
+    expect(getFengshuiPlans()).toHaveLength(0);
+
+    const res = importSyncCode(syncCode);
+    expect(res.ok).toBe(true);
+    expect(getZiweiProfiles()).toHaveLength(1);
+    expect(getZiweiProfiles()[0].name).toBe('本人命盘');
+    expect(getFengshuiPlans()).toHaveLength(1);
+    expect(getFengshuiPlans()[0].name).toBe('备选新居A');
+    expect(getFengshuiPlans()[0].goodCount).toBe(4);
+
+    deleteZiweiProfile(zw.record.id);
+    deleteFengshuiPlan(fs.record.id);
+    expect(getZiweiProfiles()).toHaveLength(0);
+    expect(getFengshuiPlans()).toHaveLength(0);
+  });
+});
+
 

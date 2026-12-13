@@ -6,7 +6,6 @@ import { BookmarkButton } from './BookmarkButton';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { AnnotatedText } from './AnnotatedText';
 import { ReferenceTarget } from './ReferenceDrawer';
-import { ClassicRecitationBar } from './ClassicRecitationBar';
 import { TabId, RecentStudyItem, RENJI_SYLLABUS, recordRecentStudyItem } from '../utils/navigation';
 import {
   ChapterMarginaliaNote,
@@ -1133,36 +1132,6 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 </div>
               </div>
             </header>
-
-            {/* Classical Recitation Simulation Control (名家诵读与宣读音效) */}
-            {(readMode === 'curated' || (bookHasFullCorpus && !corpusLoading && activeSection)) && (
-              <div>
-                <ClassicRecitationBar
-                  variant="reader"
-                  track={
-                    readMode === 'curated'
-                      ? {
-                          id: `${selectedBook.id}-${selectedChapter.id}`,
-                          title: selectedChapter.title,
-                          source: `《${selectedBook.title}》`,
-                          speakerLabel: '经文原声宣读',
-                          text: `${selectedChapter.originalText}\n${selectedChapter.niCommentary}`,
-                          keyPoints: selectedChapter.videoHighlights
-                            ? [selectedChapter.videoHighlights]
-                            : [],
-                        }
-                      : {
-                          id: `${selectedBook.id}-full-${selectedSectionIdx}`,
-                          title: activeSection?.title || '全本宣读',
-                          source: `《${selectedBook.title}》全本`,
-                          speakerLabel: '全本古籍宣读',
-                          text: (activeSection?.content || '').slice(0, 1800),
-                          keyPoints: [],
-                        }
-                  }
-                />
-              </div>
-            )}
 
             {/* Reading Content Spread */}
             {readMode === 'curated' ? (
