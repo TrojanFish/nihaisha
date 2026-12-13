@@ -30,8 +30,8 @@ Theme toggles via `html.theme-ink`.
 | Reading Sheet | `--card-bg` | `#FBF6EB` | `#201A15` |
 | Primary Rule | `--card-border` | `#D8C6A8` | `#3B3127` |
 | Subtle Divider | `--card-border-subtle` | `#E8DBC5` | `#2F261E` |
-| Primary Ink | `--text-main` | `#2A2016` | `#EDE4D4` |
-| Muted Ink | `--text-muted` | `#6B5644` | `#B6A690` |
+| Primary Ink | `--text-main` | `#2A2016` | `#F2EAE0` |
+| Muted Ink | `--text-muted` | `#5C4938` (mapped from `#6B5644`, `#8A7662` → `#6A5745`) | `#C6B7A2` |
 | Vermilion Accent | `--accent` | `#A6281D` | `#E26D5E` / `#DC6456` |
 | Celadon / Acupoint | `--green` | `#2C6A4F` | `#6CC29B` |
 | Amber / Solar | `--gold` | `#B45309` | `#E3A857` |
@@ -55,8 +55,13 @@ Never improvise ad-hoc page padding (`py-5 sm:py-7`, `mb-7`, `mb-10`, `gap-7`, `
 | **Hairline Border Hierarchy** | Primary `#D8C6A8` vs Subtle `#E8DBC5` | Use `#D8C6A8` for outer frames, tab bars, column dividers, and grid hairlines; use `#E8DBC5` for internal section/list `divide-y` rules. |
 | **Modal Shell & Sections** | Header `px-5 py-4 border-b border-[#D8C6A8] bg-[#F4EBD9]`, Body `p-6`, Footer `px-6 py-3.5 border-t border-[#D8C6A8]` | Sharp `0px` corners on `.song-sheet shadow-2xl` |
 
-## 4. Typographic Hierarchy & Title Scale (Strict 5-Tier Scale)
-Maintain a disciplined ~1.25–1.33× visual step between heading levels. Never make an interior sheet `h3` the same size as the `PageHeader` `h2`.
+## 4. Dual-Script Typography & Title Scale (宋刻双体光学护眼 + 五级阶梯)
+- **Webfont Architecture (`index.html` + `tailwind.config.js` + `src/index.css`)**:
+  - **Display & Classical Reading (`font-serif`)**: `Noto Serif SC` loaded at **`wght@500;600;700` ONLY** (deliberately omitting thin `400` and jagged `SimSun`) so every serif glyph renders with balanced woodblock Medium (`500`) stroke weight at minimum (`:where(.font-serif, .font-classic) { font-weight: 500; }`).
+  - **UI Controls, Metadata & Small Copy (`font-sans` / `≤12px`)**: `Noto Sans SC` (`wght@400;500;600;700`). Small UI elements using `font-serif` at `text-[10px]` / `text-[11px]` / `text-xs` automatically switch optically to `Noto Sans SC` (`500+`) in `src/index.css`, while `.vermilion-stamp`, `.ancient-seal`, `.vertical-marginalia`, `h1–h4`, and `≥14px` classical prose remain `Noto Serif SC`.
+  - **Tabular Metrics & Codes (`font-mono`)**: `IBM Plex Mono` (`wght@400;500;600`) with `tabular-nums`.
+  - **Optical Floor & Smoothing**: Never put `antialiased` on light-mode `<body>` (`-webkit-font-smoothing: antialiased` is restricted to `html.theme-ink` dark mode only, paired with `:where(html.theme-ink .font-serif):not(.vertical-marginalia) { letter-spacing: 0.015em; }`). `text-[10px]` is lifted optically to `11px` (`0.6875rem`).
+- Maintain a disciplined ~1.25–1.33× visual step between heading levels. Never make an interior sheet `h3` the same size as the `PageHeader` `h2`.
 
 | Tier | Role | Canonical Classes |
 | :--- | :--- | :--- |
@@ -66,8 +71,8 @@ Maintain a disciplined ~1.25–1.33× visual step between heading levels. Never 
 | **L2 Sheet / Entry Title** | Primary `h3` inside main `.song-sheet` or `ReferenceDrawer` | `font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug` |
 | **L3 Section / Modal Title** | Section headings, sub-bench titles, modal headers | `font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug` |
 | **L4 Field / Card Sub-Heading** | Inner sheet field titles (`原方组成`, `主治证候`) | `font-serif font-bold text-sm text-[#2A2016]` (or `text-xs font-serif font-bold text-[#6B5644] tracking-wider` for compact kickers) |
-| **Classical Reading Prose** | Long-form texts, commentary, master insights | `text-sm sm:text-base font-serif text-[#2A2016] leading-relaxed` (`leading-loose` in BookReader) |
-| **Secondary Copy / Subtitles** | Sheet sub-meta, list excerpts, helper text | `text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed` (or `text-xs`) |
+| **Classical Reading Prose** | Long-form texts, commentary, master insights | `text-[15px] sm:text-base font-serif text-[#2A2016] leading-relaxed` (`BookReader` defaults to `text-base sm:text-[17px]`) |
+| **Secondary Copy / Subtitles** | Sheet sub-meta, list excerpts, helper text | `text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed` (or `text-xs`, rendered via crisp `Noto Sans SC` 500) |
 | **Tabular Numbers & Codes** | Weights, dates, case IDs, `HT-XX`, hexagram indices | `font-mono tabular-nums` |
 
 ## 5. Standard Component & Control Formats

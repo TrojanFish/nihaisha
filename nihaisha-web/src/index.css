@@ -4,13 +4,16 @@
 
 @layer base {
   :root {
+    --font-serif-classic: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", serif;
+    --font-sans-ui: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-mono-data: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     --bg-main: #F4EBD9;
     --bg-secondary: #EFE4CE;
     --card-bg: #FBF6EB;
     --card-border: #D8C6A8;
     --card-border-subtle: #E8DBC5;
     --text-main: #2A2016;
-    --text-muted: #6B5644;
+    --text-muted: #5C4938;
     --accent: #A6281D;
     --accent-hover: #8F2016;
     --accent-light: #F8ECE2;
@@ -22,15 +25,24 @@
 
   body {
     @apply font-sans;
+    font-weight: 400;
     background-color: var(--bg-main);
     color: var(--text-main);
     background-image: radial-gradient(rgba(196, 176, 145, 0.35) 0.75px, transparent 0.75px);
     background-size: 20px 20px;
     background-attachment: fixed;
+    -webkit-font-smoothing: auto;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "kern" 1;
   }
   
   h1, h2, h3, h4, .font-classic {
     @apply font-serif;
+  }
+
+  /* Songti Minimum Weight Floor (zero specificity so font-semibold/font-bold always win) */
+  :where(.font-serif, .font-classic) {
+    font-weight: 500;
   }
 
   /* Custom Parchment Scrollbars */
@@ -106,9 +118,9 @@
   border: 1.5px solid #A6281D;
   color: #A6281D;
   background-color: rgba(166, 40, 29, 0.05);
-  font-family: serif;
+  font-family: var(--font-serif-classic);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.15;
   border-radius: 0;
 }
 
@@ -147,8 +159,8 @@
   color: #A6281D;
   border: 1px solid rgba(166, 40, 29, 0.75);
   background-color: rgba(166, 40, 29, 0.05);
-  font-family: serif;
-  font-weight: bold;
+  font-family: var(--font-serif-classic);
+  font-weight: 700;
   letter-spacing: 0.05em;
   padding: 2px 6px;
   border-radius: 0;
@@ -158,13 +170,14 @@
 .archival-tag {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  padding: 2px 7px;
   font-size: 11px;
   line-height: 1.4;
   border-radius: 0;
   border: 1px solid #D8C6A8;
   background-color: #F4EBD9;
-  color: #6B5644;
+  color: #5C4938;
+  font-family: var(--font-sans-ui);
   font-weight: 600;
 }
 
@@ -324,6 +337,17 @@ html.theme-ink .bronze-plate {
   }
 }
 
+@keyframes navDropdownSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .drawer-backdrop-in {
   animation: backdropFadeIn 180ms ease-out forwards;
 }
@@ -332,12 +356,17 @@ html.theme-ink .bronze-plate {
   animation: drawerSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.nav-dropdown-in {
+  animation: navDropdownSlideDown 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .meridian-flow-active,
   .deqi-ripple-ring,
   .deqi-ripple-ring-delayed,
   .drawer-backdrop-in,
-  .drawer-slide-in {
+  .drawer-slide-in,
+  .nav-dropdown-in {
     animation: none !important;
   }
 }
@@ -389,8 +418,63 @@ html.theme-ink .bronze-plate {
   color: #2A2016 !important;
 }
 
-.text-\[\#5A4F46\], .text-\[\#7A6E65\] {
-  color: #6B5644 !important;
+/* WCAG AA+ Ink Contrast Deepening on Parchment Light Mode */
+.text-\[\#6B5644\],
+.text-\[\#5A4F46\],
+.text-\[\#7A6E65\] {
+  color: #5C4938 !important;
+}
+
+.text-\[\#8A7662\] {
+  color: #6A5745 !important;
+}
+
+/* ======================================================= */
+/* DUAL-SCRIPT OPTICAL LEGIBILITY SYSTEM (宋刻双体光学护眼) */
+/* ======================================================= */
+/* Small UI copy (<=12px) switches from delicate Songti to crisp Noto Sans SC Medium,
+   while preserving Noto Serif SC (500-700) for display headings, stamps, and >=14px prose. */
+.font-serif.text-\[10px\]:not(.vermilion-stamp):not(.ancient-seal):not(.vertical-marginalia),
+.font-serif.text-\[11px\]:not(.vermilion-stamp):not(.ancient-seal):not(.vertical-marginalia),
+.font-serif.text-xs:not(.vermilion-stamp):not(.ancient-seal):not(.vertical-marginalia):not(h1):not(h2):not(h3):not(h4) {
+  font-family: var(--font-sans-ui);
+  letter-spacing: 0.015em;
+}
+
+@media (min-width: 640px) {
+  .font-serif.sm\:text-base,
+  .font-serif.sm\:text-lg,
+  .font-serif.sm\:text-xl {
+    font-family: var(--font-serif-classic);
+    letter-spacing: normal;
+  }
+}
+
+/* Minimum Optical Size Floor: lift microscopic 10px labels to readable 11px */
+.text-\[10px\] {
+  font-size: 0.6875rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 640px) {
+  .text-\[10px\].sm\:text-xs {
+    font-size: 0.75rem;
+    line-height: 1.45;
+  }
+  .text-\[10px\].sm\:text-sm {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
+/* SVG Diagram Serif Upgrade (replace thin OS serif/SimSun with Noto Serif SC 500+) */
+svg text[font-family="serif"],
+svg g[font-family="serif"] {
+  font-family: var(--font-serif-classic);
+}
+svg text[font-family="serif"]:not([font-weight]),
+svg g[font-family="serif"]:not([font-weight]) {
+  font-weight: 500;
 }
 
 .bg-rose-50, .bg-rose-50\/60, .bg-rose-50\/70, .bg-rose-50\/80 {
@@ -425,8 +509,8 @@ html.theme-ink {
   --card-bg: #201A15;
   --card-border: #3B3127;
   --card-border-subtle: #2F261E;
-  --text-main: #EDE4D4;
-  --text-muted: #B6A690;
+  --text-main: #F2EAE0;
+  --text-muted: #C6B7A2;
   --accent: #DC6456;
   --accent-hover: #E8796C;
   --accent-light: rgba(220, 100, 86, 0.14);
@@ -436,8 +520,15 @@ html.theme-ink {
 
 html.theme-ink body {
   background-color: #16120E;
-  color: #EDE4D4;
-  background-image: radial-gradient(rgba(182, 166, 144, 0.1) 0.75px, transparent 0.75px);
+  color: #F2EAE0;
+  background-image: radial-gradient(rgba(198, 183, 162, 0.1) 0.75px, transparent 0.75px);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Dark-mode optical letter-spacing compensation for CJK serif prose (zero specificity so tracking-* wins) */
+:where(html.theme-ink .font-serif):not(.vertical-marginalia) {
+  letter-spacing: 0.015em;
 }
 
 html.theme-ink ::-webkit-scrollbar-track {
@@ -518,6 +609,7 @@ html.theme-ink .border-\[\#2A2016\] {
 
 html.theme-ink .border-\[\#A6281D\],
 html.theme-ink .border-t-\[\#A6281D\],
+html.theme-ink .border-l-\[\#A6281D\],
 html.theme-ink .hover\:border-\[\#A6281D\]:hover {
   border-color: #E26D5E !important;
 }
@@ -550,24 +642,27 @@ html.theme-ink .border-\[\#B45309\]\/50 {
 html.theme-ink .text-\[\#2A2016\],
 html.theme-ink .text-\[\#2A2421\],
 html.theme-ink .text-\[\#3E342F\],
+html.theme-ink .text-\[\#3B2E22\],
 html.theme-ink .hover\:text-\[\#2A2016\]:hover {
-  color: #EDE4D4 !important;
+  color: #F2EAE0 !important;
 }
 
 html.theme-ink .text-\[\#4A3B2C\],
 html.theme-ink .text-\[\#4A3F36\] {
-  color: #D7CBB8 !important;
+  color: #E2D7C6 !important;
 }
 
 html.theme-ink .text-\[\#6B5644\],
+html.theme-ink .text-\[\#5C4938\],
 html.theme-ink .text-\[\#5A4837\],
 html.theme-ink .text-\[\#5A4F46\],
 html.theme-ink .text-\[\#7A6E65\],
 html.theme-ink .text-\[\#8A7662\],
+html.theme-ink .text-\[\#6A5745\],
 html.theme-ink .text-\[\#A08B73\],
 html.theme-ink .text-\[\#A89680\],
 html.theme-ink .text-\[\#A89F95\] {
-  color: #B6A690 !important;
+  color: #C6B7A2 !important;
 }
 
 html.theme-ink .text-\[\#A6281D\],
@@ -709,7 +804,7 @@ html.theme-ink .text-stone-700 {
 html.theme-ink input,
 html.theme-ink textarea,
 html.theme-ink select {
-  color: #EDE4D4;
+  color: #F2EAE0;
 }
 
 /* ======================================================= */

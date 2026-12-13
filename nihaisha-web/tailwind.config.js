@@ -36,8 +36,34 @@ export default {
         }
       },
       fontFamily: {
-        serif: ['"Noto Serif SC"', '"Songti SC"', 'SimSun', 'serif'],
-        sans: ['"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+        serif: [
+          '"Noto Serif SC"',
+          '"Source Han Serif SC"',
+          '"Songti SC"',
+          '"STSong"',
+          '"Noto Sans SC"',
+          '"PingFang SC"',
+          '"Microsoft YaHei"',
+          'serif',
+        ],
+        sans: [
+          '"Noto Sans SC"',
+          '"PingFang SC"',
+          '"Hiragino Sans GB"',
+          '"Microsoft YaHei"',
+          'system-ui',
+          '-apple-system',
+          'sans-serif',
+        ],
+        mono: [
+          '"IBM Plex Mono"',
+          'ui-monospace',
+          'SFMono-Regular',
+          'Menlo',
+          'Monaco',
+          'Consolas',
+          'monospace',
+        ],
       }
     },
   },

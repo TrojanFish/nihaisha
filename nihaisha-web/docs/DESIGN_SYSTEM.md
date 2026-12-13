@@ -26,8 +26,8 @@
 | 正文纸面底 | `--card-bg` | `#FBF6EB` | `#201A15` | `.song-sheet`、顶部栏、二级导航条、按钮底 |
 | 主分割细线 | `--card-border` | `#D8C6A8` | `#3B3127` | 栏间竖线、区块下划线、按钮描边 |
 | 极细辅助线 | `--card-border-subtle` | `#E8DBC5` | `#2F261E` | 列表内 `divide-y`、页脚分割线 |
-| 主墨正文色 | `--text-main` | `#2A2016` | `#EDE4D4` | 标题、原文、核心数据 |
-| 辅助墨灰字 | `--text-muted` | `#6B5644` | `#B6A690` | 副标题、索引号、释义说明 |
+| 主墨正文色 | `--text-main` | `#2A2016` | `#F2EAE0` | 标题、原文、核心数据 |
+| 辅助墨灰字 | `--text-muted` | `#5C4938`（`#8A7662` 自动加深至 `#6A5745`） | `#C6B7A2` | 副标题、索引号、释义说明（AA+ 对比度） |
 | 朱砂核心强调 | `--accent` | `#A6281D` | `#E26D5E` / `#DC6456` | 当前选中下划线、印章、眉注竖线、核心按钮 |
 | 青黛针灸/良效 | `--green` | `#2C6A4F` | `#6CC29B` | 针灸要穴、已掌握状态、医案转归 |
 | 琥珀辅色 | `--gold` | `#B45309` | `#E3A857` | 辅助节气/象数标示 |
@@ -61,8 +61,15 @@
 
 ---
 
-## 四、主副标题与五级字号阶梯（Typography Scale）
+## 四、宋刻双体光学字体方案与五级字号阶梯（Typography System）
 
+### 1. 双体光学字体架构（拒绝细弱宋体伤眼）
+- **标题与经典正文（`font-serif`）**：加载 `Noto Serif SC` **`500 / 600 / 700`**（刻意不加载极细的 `400` 字重，并彻底移除锯齿过细的 `SimSun` 回退），通过零优先级 `:where(.font-serif, .font-classic) { font-weight: 500; }` 确保所有宋版衬线字最低以饱满的 **500 中宋** 呈现，同时不干扰 `font-semibold` / `font-bold`。
+- **界面控件与小号辅文（`font-sans` / `≤12px`）**：加载 `Noto Sans SC`（`400 / 500 / 600 / 700`）。全站 `10px–12px`（`text-[10px]` / `text-[11px]` / `text-xs`）的小号标签、按钮、辅助说明自动以光学清晰度更高的 `Noto Sans SC` 500 渲染（同时保留 `.vermilion-stamp`、`.ancient-seal`、`.vertical-marginalia`、`h1–h4` 与 `≥14px` 典籍正文为 `Noto Serif SC`），并将 `text-[10px]` 光学底线抬升至 `11px`（`0.6875rem`）。
+- **等宽数字与编码（`font-mono`）**：加载 `IBM Plex Mono`（`400 / 500 / 600`）配 `tabular-nums`，克重、案号、穴位编号整齐清晰。
+- **渲染防削细与夜间光学补偿**：宣纸日间模式禁止在 `<body>` 使用会削细中文笔画的 `antialiased`；仅在玄墨夜间模式（`html.theme-ink`）开启抗锯齿平滑，并附加 `0.015em` 衬线字距补偿与更明亮的墨色阶（主墨 `#F2EAE0` / 辅墨 `#C6B7A2`）。
+
+### 2. 主副标题与五级字号阶梯
 建立约 `1.25×–1.33×` 的严密字号梯度，**严禁内页右侧正文标题（`h3`）与页头主标题（`PageHeader` `h2`）同号抢主次**：
 
 | 层级 | 语义角色 | 标准类名 |
@@ -73,8 +80,8 @@
 | **L2 正文卷首主标题** | 主 `.song-sheet` / 浮笺内 `h3` | `font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug` |
 | **L3 区块/案台/弹窗标题** | 分区标题、辅助案台、弹窗头 | `font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug` |
 | **L4 卷内分项小标题** | 原方组成、主治证候、按语标题 | `font-serif font-bold text-sm text-[#2A2016]`（紧凑字段标可用 `text-xs font-serif font-bold text-[#6B5644] tracking-wider`） |
-| **经典正文与按语** | 典籍原文、心法讲解、病机分析 | `text-sm sm:text-base font-serif text-[#2A2016] leading-relaxed`（长文阅读 `leading-loose`） |
-| **副标题与辅助说明** | 元数据、列表摘要、说明文字 | `text-xs sm:text-sm font-serif text-[#6B5644]` 或 `text-xs` |
+| **经典正文与按语** | 典籍原文、心法讲解、病机分析 | `text-[15px] sm:text-base font-serif text-[#2A2016] leading-relaxed`（`BookReader` 默认中号 `text-base sm:text-[17px]`） |
+| **副标题与辅助说明** | 元数据、列表摘要、说明文字 | `text-xs sm:text-sm font-serif text-[#6B5644]` 或 `text-xs`（小号自动切 `Noto Sans SC` 500） |
 | **等宽数字与编号** | 克重、案号、`HT-XX`、卦序、时刻 | `font-mono tabular-nums` |
 
 ---

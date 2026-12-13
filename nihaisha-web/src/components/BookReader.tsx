@@ -78,7 +78,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
   const [selectedChapter, setSelectedChapter] = useState<Chapter>(
     restoredInitialChapter || initialMatch?.chapter || initialBook.chapters[0]
   );
-  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
+  const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('large');
   const [lineSpacing, setLineSpacing] = useState<'normal' | 'relaxed' | 'loose'>('relaxed');
   const [copied, setCopied] = useState(false);
   const [readMode, setReadMode] = useState<'curated' | 'full'>(
@@ -390,9 +390,9 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
   const getFontSizeClass = () => {
     switch (fontSize) {
-      case 'large': return 'text-base sm:text-lg';
+      case 'large': return 'text-base sm:text-[17px]';
       case 'xlarge': return 'text-lg sm:text-xl';
-      default: return 'text-xs sm:text-sm';
+      default: return 'text-[15px] sm:text-base';
     }
   };
 
@@ -885,7 +885,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
             {/* Classical Recitation Simulation Control (名家诵读与宣读音效) */}
             {(readMode === 'curated' || (bookHasFullCorpus && !corpusLoading && activeSection)) && (
-              <div className="pr-0 xl:pr-6">
+              <div>
                 <ClassicRecitationBar
                   variant="reader"
                   track={
@@ -915,7 +915,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
             {/* Reading Content Spread */}
             {readMode === 'curated' ? (
-              <div className="space-y-8 pr-0 xl:pr-6">
+              <div className="space-y-8">
                 {/* Original Classic Text directly on spacious rice paper */}
                 <section className="space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
@@ -982,8 +982,12 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 未检索到与“{fullTextSearch}”匹配的条文，请尝试其他关键词。
               </div>
             ) : (
-              <div className={`font-sans text-[#2A2016] pr-0 xl:pr-6 ${getFontSizeClass()} ${getLineSpacingClass()}`}>
-                <MarkdownRenderer content={activeSection.content} />
+              <div className="text-[#2A2016]">
+                <MarkdownRenderer
+                  content={activeSection.content}
+                  fontSizeClass={getFontSizeClass()}
+                  lineSpacingClass={getLineSpacingClass()}
+                />
               </div>
             )}
 

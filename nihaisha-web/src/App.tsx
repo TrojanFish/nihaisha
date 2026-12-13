@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider, useLang } from './context/LanguageContext';
 import { Navbar } from './components/Navbar';
-import { SpaceSubNav } from './components/SpaceSubNav';
 import { HomeMonograph } from './components/HomeMonograph';
 import { HerbSafetyModal } from './components/HerbSafetyModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
@@ -247,16 +246,13 @@ const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
-      {/* Top Minimalist 3-Space Navbar */}
+      {/* Top Minimalist 3-Space Navbar with Full-Width Hover Secondary Menu */}
       <Navbar
         activeTab={route.tab}
         onNavigate={(tab, itemId) => navigate(tab, itemId)}
         onOpenSearch={() => setSearchOpen(true)}
         onOpenSafetyModal={() => setSafetyModalOpen(true)}
       />
-
-      {/* Contextual Space Sub-Navigation Strip */}
-      <SpaceSubNav activeTab={route.tab} onNavigate={(tab, itemId) => navigate(tab, itemId)} />
 
       {/* Main Content Area */}
       <main className={`flex-1 ${route.tab !== 'home' ? 'interior-workspace' : ''}`}>

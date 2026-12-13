@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useLang } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import {
   SPACE_DEFINITIONS,
+  SpaceDefinition,
   TabId,
   getSpaceForTab,
 } from '../utils/navigation';
@@ -13,6 +14,8 @@ import {
   X,
   Moon,
   Sun,
+  ChevronDown,
+  ChevronRight,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -21,6 +24,11 @@ interface NavbarProps {
   onOpenSearch: () => void;
   onOpenSafetyModal: () => void;
 }
+
+type DesktopSpaceId = SpaceDefinition['id'];
+
+const HOVER_OPEN_DELAY_MS = 110;
+const HOVER_CLOSE_DELAY_MS = 190;
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
@@ -31,11 +39,90 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { lang, toggleLang } = useLang();
   const { theme, cycleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hoveredSpaceId, setHoveredSpaceId] = useState<DesktopSpaceId | null>(null);
+
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const clearHoverTimers = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const handleSpaceEnter = useCallback(
+    (spaceId: DesktopSpaceId) => {
+      clearHoverTimers();
+      // Instant switch if a dropdown is already open; brief intent delay from closed state
+      if (hoveredSpaceId !== null) {
+        setHoveredSpaceId(spaceId);
+        return;
+      }
+      openTimerRef.current = window.setTimeout(() => {
+        setHoveredSpaceId(spaceId);
+        openTimerRef.current = null;
+      }, HOVER_OPEN_DELAY_MS);
+    },
+    [clearHoverTimers, hoveredSpaceId]
+  );
+
+  const handleSpaceLeave = useCallback(() => {
+    clearHoverTimers();
+    closeTimerRef.current = window.setTimeout(() => {
+      setHoveredSpaceId(null);
+      closeTimerRef.current = null;
+    }, HOVER_CLOSE_DELAY_MS);
+  }, [clearHoverTimers]);
+
+  const keepDropdownOpen = useCallback(() => {
+    clearHoverTimers();
+  }, [clearHoverTimers]);
+
+  const closeDropdownNow = useCallback(() => {
+    clearHoverTimers();
+    setHoveredSpaceId(null);
+  }, [clearHoverTimers]);
+
+  useEffect(() => {
+    if (!hoveredSpaceId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeDropdownNow();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hoveredSpaceId, closeDropdownNow]);
+
+  useEffect(() => {
+    return () => clearHoverTimers();
+  }, [clearHoverTimers]);
 
   const activeSpaceId = getSpaceForTab(activeTab);
+  const hoveredSpace = hoveredSpaceId
+    ? SPACE_DEFINITIONS.find(s => s.id === hoveredSpaceId) || null
+    : null;
+
+  const getSubGridClass = (count: number) => {
+    if (count <= 2) return 'grid-cols-2';
+    if (count === 5) return 'grid-cols-2 md:grid-cols-5';
+    return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6';
+  };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#F4EBD9]/95 backdrop-blur-md border-b border-[#D8C6A8]">
+    <header
+      className="sticky top-0 z-40 w-full bg-[#F4EBD9]/95 backdrop-blur-md border-b border-[#D8C6A8]"
+      onBlur={e => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          closeDropdownNow();
+        }
+      }}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-[60px] gap-4">
           {/* Zone 1: Song-Edition Brand Seal */}
@@ -44,6 +131,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => {
               onNavigate('home');
               setMobileMenuOpen(false);
+              closeDropdownNow();
             }}
             className="flex items-center gap-2.5 text-left group shrink-0"
           >
@@ -60,24 +148,39 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </button>
 
-          {/* Zone 2: Minimalist 3-Space Navigation */}
-          <nav className="hidden md:flex items-center gap-8 h-full" aria-label="三大研习空间">
+          {/* Zone 2: Minimalist 3-Space Navigation Triggers */}
+          <nav className="hidden md:flex items-center gap-7 lg:gap-8 h-full" aria-label="三大研习空间">
             {SPACE_DEFINITIONS.map(space => {
               const isActive = activeSpaceId === space.id;
+              const isOpen = hoveredSpaceId === space.id;
+
               return (
                 <button
                   key={space.id}
                   type="button"
-                  onClick={() => onNavigate(space.defaultTab)}
+                  aria-haspopup="true"
+                  aria-expanded={isOpen}
+                  onMouseEnter={() => handleSpaceEnter(space.id)}
+                  onMouseLeave={handleSpaceLeave}
+                  onFocus={() => setHoveredSpaceId(space.id)}
+                  onClick={() => {
+                    onNavigate(space.defaultTab);
+                    closeDropdownNow();
+                  }}
                   className={`relative h-full inline-flex items-center gap-1.5 text-sm font-serif transition-colors whitespace-nowrap ${
-                    isActive
+                    isActive || isOpen
                       ? 'text-[#A6281D] font-bold'
                       : 'text-[#4A3B2C] hover:text-[#2A2016] font-medium'
                   }`}
                 >
-                  <span className="text-[11px] opacity-70">{space.numeral}</span>
+                  <span className="text-[11px] opacity-75">{space.numeral}</span>
                   <span>{space.label}</span>
-                  {isActive && (
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                      isOpen ? 'rotate-180 text-[#A6281D]' : 'opacity-55'
+                    }`}
+                  />
+                  {(isActive || isOpen) && (
                     <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#A6281D]" />
                   )}
                 </button>
@@ -135,7 +238,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(prev => !prev)}
+              onClick={() => {
+                closeDropdownNow();
+                setMobileMenuOpen(prev => !prev);
+              }}
               aria-label="展开导航菜单"
               className="md:hidden p-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[#2A2016]"
             >
@@ -144,6 +250,84 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Full-Width Hover Slide-Down Song-Edition Secondary Menu Bar (Desktop) */}
+      {hoveredSpace && (
+        <div
+          role="menu"
+          aria-label={`${hoveredSpace.label}子模块`}
+          onMouseEnter={keepDropdownOpen}
+          onMouseLeave={handleSpaceLeave}
+          className="nav-dropdown-in hidden md:block absolute left-0 right-0 top-full z-50 w-full bg-[#FBF6EB]/95 backdrop-blur-md border-b border-[#D8C6A8] shadow-lg"
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+            {/* Compact Space Meta Bar */}
+            <div className="flex items-center justify-between gap-4 pb-2.5 border-b border-[#E8DBC5]">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="vermilion-stamp shrink-0">{hoveredSpace.numeral}</span>
+                <span className="font-serif font-bold text-sm text-[#2A2016] shrink-0">
+                  {hoveredSpace.label}
+                </span>
+                <span className="text-xs text-[#6B5644] truncate">
+                  {hoveredSpace.subtitle}
+                </span>
+              </div>
+              <span className="text-[11px] font-mono tabular-nums text-[#8A7662] shrink-0">
+                共 {hoveredSpace.subTabs.length} 卷
+              </span>
+            </div>
+
+            {/* Edge-to-Edge Song Hairline Ledger Row */}
+            <div
+              className={`grid gap-px bg-[#D8C6A8] border border-[#D8C6A8] ${getSubGridClass(
+                hoveredSpace.subTabs.length
+              )}`}
+            >
+              {hoveredSpace.subTabs.map(sub => {
+                const subActive = activeTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      onNavigate(sub.id);
+                      closeDropdownNow();
+                    }}
+                    className={`group text-left px-4 py-3 transition-colors flex items-start justify-between gap-2 ${
+                      subActive
+                        ? 'bg-[#F4EBD9]/75 border-t-2 border-t-[#A6281D]'
+                        : 'bg-[#FBF6EB] hover:bg-[#F4EBD9]/70'
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div
+                        className={`text-sm font-serif leading-snug transition-colors ${
+                          subActive
+                            ? 'text-[#A6281D] font-bold'
+                            : 'text-[#2A2016] font-bold group-hover:text-[#A6281D]'
+                        }`}
+                      >
+                        {sub.label}
+                      </div>
+                      <div className="text-xs text-[#6B5644] leading-relaxed line-clamp-2">
+                        {sub.shortDesc}
+                      </div>
+                    </div>
+                    <ChevronRight
+                      className={`w-3.5 h-3.5 mt-0.5 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                        subActive
+                          ? 'text-[#A6281D]'
+                          : 'text-[#8A7662] opacity-60 group-hover:text-[#A6281D] group-hover:opacity-100'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (

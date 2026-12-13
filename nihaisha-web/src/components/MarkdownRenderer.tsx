@@ -10,7 +10,7 @@ interface MarkdownRendererProps {
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   content,
-  fontSizeClass = 'text-sm sm:text-base',
+  fontSizeClass = 'text-[15px] sm:text-base',
   lineSpacingClass = 'leading-relaxed',
 }) => {
   return (
@@ -20,14 +20,14 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         components={{
           table: ({ ...props }) => (
             <div className="my-6 overflow-x-auto border border-[#D8C6A8] bg-[#FBF6EB]">
-              <table className="min-w-full divide-y divide-[#D8C6A8] text-left text-xs sm:text-sm" {...props} />
+              <table className="min-w-full divide-y divide-[#D8C6A8] text-left font-sans text-xs sm:text-sm" {...props} />
             </div>
           ),
           thead: ({ ...props }) => (
-            <thead className="bg-[#F4EBD9] border-b border-[#D8C6A8] font-serif font-bold text-[#2A2016]" {...props} />
+            <thead className="bg-[#F4EBD9] border-b border-[#D8C6A8] font-sans font-semibold text-[#2A2016]" {...props} />
           ),
           th: ({ ...props }) => (
-            <th className="px-4 py-3 border-r border-[#D8C6A8] last:border-r-0 tracking-wider whitespace-nowrap font-bold" {...props} />
+            <th className="px-4 py-3 border-r border-[#D8C6A8] last:border-r-0 tracking-wide whitespace-nowrap font-semibold" {...props} />
           ),
           tbody: ({ ...props }) => (
             <tbody className="divide-y divide-[#E8DBC5] bg-[#FBF6EB]" {...props} />
@@ -36,7 +36,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             <tr className="hover:bg-[#F4EBD9]/60 transition-colors" {...props} />
           ),
           td: ({ ...props }) => (
-            <td className="px-4 py-3 text-[#4A3B2C] border-r border-[#E8DBC5] last:border-r-0 align-top leading-normal" {...props} />
+            <td className="px-4 py-3 text-[#3B2E22] border-r border-[#E8DBC5] last:border-r-0 align-top leading-relaxed font-normal" {...props} />
           ),
           h1: ({ ...props }) => (
             <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2A2016] mt-8 mb-4 pb-2 border-b border-[#D8C6A8]" {...props} />
@@ -48,22 +48,22 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             <h3 className="text-lg sm:text-xl font-serif font-bold text-[#A6281D] mt-5 mb-2.5" {...props} />
           ),
           h4: ({ ...props }) => (
-            <h4 className="text-base sm:text-lg font-serif font-semibold text-[#6B5644] mt-4 mb-2" {...props} />
+            <h4 className="text-base sm:text-lg font-serif font-semibold text-[#5C4938] mt-4 mb-2" {...props} />
           ),
           blockquote: ({ ...props }) => (
-            <blockquote className="my-5 song-marginalia-note text-[#4A3B2C] font-serif leading-relaxed text-xs sm:text-sm" {...props} />
+            <blockquote className="my-5 song-marginalia-note text-[#3B2E22] font-serif leading-relaxed text-sm sm:text-[15px]" {...props} />
           ),
           ul: ({ ...props }) => (
-            <ul className="list-disc list-outside ml-6 my-3 space-y-1.5 text-[#3E342F]" {...props} />
+            <ul className="list-disc list-outside ml-6 my-3 space-y-1.5 text-[#2A2016]" {...props} />
           ),
           ol: ({ ...props }) => (
-            <ol className="list-decimal list-outside ml-6 my-3 space-y-1.5 text-[#3E342F]" {...props} />
+            <ol className="list-decimal list-outside ml-6 my-3 space-y-1.5 text-[#2A2016]" {...props} />
           ),
           li: ({ ...props }) => <li className="leading-relaxed" {...props} />,
           strong: ({ ...props }) => <strong className="font-bold text-[#A6281D]" {...props} />,
-          em: ({ ...props }) => <em className="text-[#6B5644] italic font-serif" {...props} />,
+          em: ({ ...props }) => <em className="text-[#5C4938] italic font-serif" {...props} />,
           code: ({ ...props }) => (
-            <code className="px-1.5 py-0.5 bg-[#F4EBD9] border border-[#D8C6A8] font-mono text-xs text-[#A6281D] font-bold" {...props} />
+            <code className="px-1.5 py-0.5 bg-[#F4EBD9] border border-[#D8C6A8] font-mono text-xs text-[#A6281D] font-semibold" {...props} />
           ),
           hr: ({ ...props }) => <hr className="my-6 border-[#D8C6A8]" {...props} />,
           p: ({ ...props }) => <p className="my-3 text-justify leading-relaxed text-[#2A2016]" {...props} />,

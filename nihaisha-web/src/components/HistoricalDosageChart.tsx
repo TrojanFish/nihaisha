@@ -352,9 +352,9 @@ export const HistoricalDosageChart: React.FC = () => {
     () => ({
       grid: isInk ? '#3B3127' : '#E8DBC5',
       axis: isInk ? '#4E4134' : '#D8C6A8',
-      tick: isInk ? '#B6A690' : '#6B5644',
+      tick: isInk ? '#C6B7A2' : '#5C4938',
       refLine: isInk ? '#E26D5E' : '#A6281D',
-      officialLine: isInk ? '#8F7F6B' : '#8A7662',
+      officialLine: isInk ? '#9C8D79' : '#6A5745',
       clinicalLine: isInk ? '#E26D5E' : '#A6281D',
       dotBg: isInk ? '#201A15' : '#FBF6EB',
     }),
@@ -495,13 +495,13 @@ export const HistoricalDosageChart: React.FC = () => {
               <XAxis
                 dataKey="shortEra"
                 stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 12, fontFamily: 'serif' }}
+                tick={{ fill: palette.tick, fontSize: 12, fontWeight: 500, fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif' }}
                 tickLine={false}
                 dy={8}
               />
               <YAxis
                 stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 11, fontFamily: 'monospace' }}
+                tick={{ fill: palette.tick, fontSize: 11, fontWeight: 500, fontFamily: '"IBM Plex Mono", ui-monospace, monospace' }}
                 tickLine={false}
                 axisLine={false}
                 unit="g"
@@ -558,13 +558,13 @@ export const HistoricalDosageChart: React.FC = () => {
               <XAxis
                 dataKey="shortEra"
                 stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 12, fontFamily: 'serif' }}
+                tick={{ fill: palette.tick, fontSize: 12, fontWeight: 500, fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif' }}
                 tickLine={false}
                 dy={8}
               />
               <YAxis
                 stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 11, fontFamily: 'monospace' }}
+                tick={{ fill: palette.tick, fontSize: 11, fontWeight: 500, fontFamily: '"IBM Plex Mono", ui-monospace, monospace' }}
                 tickLine={false}
                 axisLine={false}
                 unit="g"
@@ -583,7 +583,8 @@ export const HistoricalDosageChart: React.FC = () => {
                   position: 'insideTopRight',
                   fill: palette.tick,
                   fontSize: 11,
-                  fontFamily: 'serif',
+                  fontWeight: 500,
+                  fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif',
                 }}
               />
               <Line
