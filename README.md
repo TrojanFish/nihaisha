@@ -1,118 +1,140 @@
-# 倪海厦经方书房 · 人纪与天纪数字化知识库
+<div align="center">
 
-以南宋雕版书房与传统经方医馆案台为视觉基准打造的离线优先数字化研学与临证参考系统，系统整合《人纪》五经、《天纪》易理象数、320+ 经方与 100 首汉唐丸散、1,257 例佛州汉唐临床真案及十二时辰子午流注图谱。
+# Ni Haisha Classical Formula Studio
+### Digital Knowledge Base of *Renji* (Human Classics), *Tianji* (Heavenly Arts), and *Diji* (Clinical Legacy)
 
-> **学术声明**：本项目仅用于中医经典文献整理、学术研读与文化交流；临证诊治与用药请在执业中医师指导下辨证施治。
+**English** | [简体中文](./README.zh-CN.md) | [繁體中文](./README.zh-TW.md) | [日本語](./README.ja.md) | [한국어](./README.ko.md)
 
----
+*An offline-first classical Traditional Chinese Medicine (TCM) study & clinical reference workspace inspired by Southern Song woodblock print aesthetics.*
 
-## 核心功能架构（三境全览）
-
-### 壹 · 研经书房
-- **人纪与天纪典籍精读（`BookReader`）**：内置 12 部经典全本语料（针灸、神农本草经、黄帝内经、伤寒论、金匮要略、仲景心法、汉唐方剂讲解、天机道、人间道、地脉道等），支持分卷目录、原文词条实时朱批锚点、个人分卷笔记与繁简体一键切换。
-- **中医古籍名家诵读（`ClassicRecitationBar`）**：内置《内经》《伤寒》《金匮》《本草》《标幽赋》精选篇目与各阅读视图内嵌宣读控件，支持分句随点随诵、语速调节、开卷玉磬/拍板句读与五声古琴伴读音效。
-- **案头记忆复习卡（`StudyFlashcards`）**：支持将收藏书签与阅读朱批一键转为间隔重复复习卡，并提供本地学习进度 JSON 备份与恢复（`StudyBackupModal`）。
-
-### 贰 · 临证案台
-- **六经辨证与经方鉴别台（`FormulaMatcher`）**：支持症状检索、六经八纲决策推导、仲景类证鉴别对药及双方案头药味加减并排对照，内嵌实时汉制克数换算。
-- **经方剂量换算与本草安全（`DosageConverter` / `HistoricalDosageChart` / `HerbSafetyModal`）**：
-  - 支持「倪师实战直换法（1两=1钱=3g）」与「东汉考古折算法（1两≈15.625g）」双向换算、15 首核心经方抓药清单与合方配伍台（实时扫描十八反/十九畏禁忌）。
-  - 集成 **Recharts 历代金方剂量演进对比折线图**，可视化对比生半夏、茯苓、麻黄、生附子、桂枝、生石膏在东汉、魏晋、唐代、宋明、清民至倪师实战折算的克重曲线与历代官秤/药秤变迁。
-- **佛州汉唐临床医案库（`ClinicalCases`）**：收录 1,257 例真实临床医案与深度析案，支持多维筛选、**隐方考校**（先自拟病机处方再揭晓倪师原方）及宣纸版打印导出。
-- **汉唐百方谱（`HanTangCatalog`）**：完整收录 HT-1 至 HT-100 汉唐丸散方剂、经方原型对照及 1,257 医案实证反查。
-- **人体经络铜人与针灸图谱（`AcupunctureAtlas` / `HumanBodyMap`）**：天圣铜人多视图点穴图版、太医局试针考校、《灵枢·骨度》定位、六经辨证针药合参与进针安全角度图解。
-- **六大健康标准自查（`HealthAssessment`）**：依据倪海厦健康六大标准逐项自评，输出体质调理建议与历次记录追踪。
-
-### 叁 · 天时象数
-- **十二时辰子午流注（`MeridianClock` / `ShichenDial`）**：实时映射当前时辰当令经脉、五输穴与《难经》子母补泻法则。
-- **二十四节气天时养生（`SolarTermsHealth`）**：自动计算当前当令节气与下一节气倒计时，提供四时调摄与食养经方要点。
-- **天纪易经六十四卦矩阵（`HexagramMatrix`）**：集成京房八宫纳甲世应六亲六神、古法三枚铜钱起卦、梅花易数及多动爻「本卦→互卦→之卦」推演。
-- **紫微斗数与四柱干支排盘（`TianjiCalculator`）**：支持干支历象与命宫盘面演算。
-- **地脉道阳宅风水罗盘（`FengShuiCompass`）**：结合八宅方位与家庭成员卦位进行阳宅格局分析。
-
-### 全局交互特性
-- **双主题宋版美学**：默认「宣纸日间」，一键切换「玄墨夜间（`html.theme-ink`）」，全站严格贯彻 `0px` 锐利直角与极细墨线。
-- **全局跨卷检索（`Cmd / Ctrl + K`）** 与 **朱批浮笺（`ReferenceDrawer`）**：在任意页面点击经方、丸散、穴位或卦象，右侧即时展笺核对药味克数、取穴骨度与同方真案。
-- **繁简体实时切换** 与 **宣纸卡片导出 / 打印（`ExportCardModal`）**。
+</div>
 
 ---
 
-## 目录结构
+> **Academic Disclaimer**: This project is created strictly for classical Chinese medicine textual research, historical study, and cultural preservation. Clinical diagnosis and herbal prescribing must always be performed under the guidance of a licensed healthcare practitioner.
+
+---
+
+## Archive Scale at a Glance
+
+| Domain | Structured Content |
+| :--- | :--- |
+| **Classical Canons** | **13** structured classics (*Renji* Five Classics, *Tianji* Three Arts, *Diji* legacy notes, *Zhongjing Heart Method*, Han-Tang formula lectures; 11 full-text corpus JSON volumes) |
+| **Classical Formulas** | **143** deduplicated *Shanghan Lun* & *Jingui Yaolue* formulas with Six-Meridian differentiation, herb matrices, and Han-dynasty dosage conversion |
+| **Shennong Bencao** | **104** structured *Shennong Bencao Jing* herbs (Superior / Middle / Inferior grades) + **16** classic paired herb combinations |
+| **Modern Pharmacology** | **68** high-frequency classical herbs with active chemical constituents, pharmacological mechanisms, decoction/toxicology notes, and peer-reviewed / Pharmacopoeia citations |
+| **Han-Tang Formulas** | **100** Han-Tang patent formulas (`HT-01` – `HT-100`) mapped to classical prototypes and clinical cases |
+| **Clinical Cases** | **1,257** real Florida Han-Tang clinical cases with Blind Prescription Practice mode |
+| **Acupuncture Atlas** | **169** structured acupoints (5-Shu, Yuan-Luo, Back-Shu, Front-Mu, Xi-Cleft, Eight Confluent, and Ni Haisha clinical extraordinary points) |
+| **I Ching & Cosmic Arts** | **64** hexagrams (Jing Fang Najia, Six Relations, Six Spirits), **Ziwei Doushu** flying-star engine, **Xiangfa** diagnostics, **Yangzhai Feng Shui**, **12** Shichen Meridian Clock, and **24** Solar Terms |
+
+---
+
+## Core Architecture (Three Realms)
+
+### I. Study Hall (`研经书房`)
+- **Classical Canon Reader (`BookReader`)**: Full-text study of 13 canonical works with volume/chapter navigation, inline entity hyperlinks to the Vermilion Reference Drawer, personal margin notes, and one-click Simplified/Traditional Chinese conversion.
+- **Shennong Bencao Atlas (`BencaoAtlas`)**: Browse 104 structured herbs across Superior, Middle, and Inferior grades with taste/nature profiles, processing (*paozhi*), clinical dosage guidance, and 16 classic paired herb synergies.
+- **Spaced Repetition Flashcards (`StudyFlashcards`)**: Built-in **SM-2** spaced repetition engine turning bookmarks, formulas, herbs, and acupoints into scheduled review decks, backed by local `NI-SYNC-V1` transfer codes and JSON backup/restore (`StudyBackupModal`).
+
+### II. Clinical Desk (`临证案台`)
+- **Six-Meridian Differentiation & Reverse Herb Matrix (`FormulaMatcher` / `HerbMatrixExplorer`)**:
+  - Symptom-based Six-Meridian lookup, classical differential comparison, and side-by-side 3-formula herb addition/subtraction matrix.
+  - **Reverse Herb Lookup** with canonical herb synonym normalization and interactive **Modern Pharmacology Floating Annotations (`HerbPharmacologyTooltip`)** displaying active compounds, molecular targets, decoction/safety precautions, and literature citations on hover or click-to-pin.
+- **Six-Meridian Transmission & Preventive Medicine (`TransmissionAtlas`)**: Interactive Six-Meridian disease progression map, Five-Element preventive transmission rules, and critical-condition clinical decision trees.
+- **Pulse, Abdominal & Thoracic Diagnostics (`DiagnosticsAtlas`)**: Zhongjing pulse waveform reference, 9-zone abdominal palpation map, and thoracic spinal tenderness diagnostic markers.
+- **Han-Tang Clinical Case Archive (`ClinicalCases`)**: Searchable database of 1,257 real clinical records featuring **Blind Prescription Practice** (formulate your own diagnosis before revealing the original prescription) and printable parchment cards.
+- **Han-Tang 100 Formulas (`HanTangCatalog`)**: Complete catalog of `HT-01` through `HT-100` linked directly to classical formulas and matching clinical cases.
+- **Dosage Converter & Herb Safety (`DosageConverter` / `HistoricalDosageChart` / `HerbSafetyModal`)**:
+  - Dual conversion between Ni Haisha's clinical rule (`1 Liang = 1 Qian = 3g`) and Eastern Han archaeological weights (`1 Liang ≈ 15.625g`), plus a custom formula builder with real-time **18 Incompatibilities & 19 Antagonisms** conflict scanning.
+  - Interactive **Recharts Historical Dosage Evolution Chart** comparing classical herb weights from the Eastern Han through Tang, Song, Ming, Qing, and modern clinical practice.
+- **Six Health Standards Self-Check (`HealthAssessment`)**: Structured evaluation based on Ni Haisha's Ten Questions and Six Golden Health Standards with local history tracking.
+
+### III. Cosmic & Acupoint Arts (`天时象数`)
+- **Bronze Figure Acupuncture Atlas & Pairing Studio (`AcupunctureAtlas` / `AcupointPairingStudio` / `HumanBodyMap`)**: Multi-view anatomical plates covering 169 points, safe needling angles, and five interactive classical pairing studios (Five-Shu Mother-Child Tonification/Sedation, Shu-Mu, Yuan-Luo, Xi-Cleft, and Eight Confluent points).
+- **I Ching 64-Hexagram Najia Matrix (`HexagramMatrix` & `iching/*`)**: Complete Jing Fang Eight-Palace Najia table, Six Relations/Six Spirits quick-reference modal (`NajiaMnemonicSheet`), Three-Coin & Plum Blossom divination rituals, multi-moving-line transformations (`Base → Mutual → Changed`), and a persistent Divination Archive with outcome tracking.
+- **Ziwei Doushu & Four Pillars Engine (`TianjiCalculator` / `ziweiEngine`)**: Full 12-palace chart calculation with star brightness (*Miao/Wang/Ping/Xian*), all 6 malefic stars, Daxian / Xiaoxian / Liunian transit projection, Palace Flying Sihua (*Lu/Quan/Ke/Ji*), and saved chart profiles.
+- **Xiangfa & Visual Diagnostics (`XiangfaAtlas`)**: Twelve Facial Palaces, Five-Color prognosis indicators, palm lines, and character-divination references.
+- **Yangzhai Feng Shui Compass (`FengShuiCompass`)**: Eight-Mansions directional compass, Nine-Palace Bagua mapping, family role alignment checks, and saved floorplan evaluations.
+- **Meridian Clock & 24 Solar Terms (`MeridianClock` / `SolarTermsHealth`)**: Real-time 12-Shichen active meridian dial with Xu Feng Najia & Linggui Bafa open-point calculation, alongside live Solar Term countdowns and seasonal regimen guidance.
+
+### Global Experience
+- **Dual Song-Edition Themes**: Instant switch between **Parchment Day** and **Pine-Soot Ink Night** (`html.theme-ink`), crafted with strict `0px` sharp right angles, hairline ink rules, and high-contrast semantic tokens.
+- **Global Cross-Corpus Search (`Cmd / Ctrl + K`)** & **Vermilion Reference Drawer (`ReferenceDrawer`)**: Click any formula, herb, acupoint, or hexagram anywhere in the app to inspect full clinical context without losing your place.
+- **Offline-First & Private**: 100% local `localStorage` persistence with PWA Service Worker caching, zero external backend requirements, and portable `NI-SYNC-V1` backup codes.
+
+---
+
+## Project Structure
 
 ```text
 .
-├── README.md                              # 项目总览与使用指南（本文件）
-├── package.json                           # Workspace 根配置
-├── bun.lock                               # 依赖锁文件
-├── nihaisha-web/                          # 前端 Web 应用（React 18 + Vite 5 + TS + Tailwind）
-│   ├── README.md                          # 前端子工程架构与开发说明
-│   ├── docs/
-│   │   └── DESIGN_SYSTEM.md               # 宋版雕版视觉规范（色板、间距、字号、图表）
-│   ├── skills/
-│   │   └── song-edition-theme/
-│   │       └── SKILL.md                   # 宋版主题设计技能规范
-│   ├── public/                            # PWA manifest、Service Worker 与解剖图版资源
+├── README.md                              # English documentation (primary)
+├── README.zh-CN.md                        # Simplified Chinese documentation
+├── README.zh-TW.md                        # Traditional Chinese documentation
+├── README.ja.md                           # Japanese documentation
+├── README.ko.md                           # Korean documentation
+├── package.json                           # Workspace root configuration
+├── bun.lock                               # Lockfile
+├── nihaisha-web/                          # Frontend SPA (React 18 + Vite 5 + TS + Tailwind)
+│   ├── README.md                          # Frontend architecture & developer guide
+│   ├── docs/DESIGN_SYSTEM.md              # Song-edition visual design specification
+│   ├── skills/song-edition-theme/SKILL.md # Theme design system constraints
+│   ├── public/                            # PWA manifest, Service Worker & anatomical plates
+│   ├── tests/coreEngines.test.ts          # Automated engine & dataset unit test suite
 │   └── src/
-│       ├── App.tsx                        # 顶层路由、三境导航与全局抽屉/弹窗调度
-│       ├── index.css                      # 双主题 CSS 变量、宋版原语与暗墨模式映射
-│       ├── components/                    # 32 个业务模块、可视化图谱与通用宋版组件
-│       ├── context/                       # ThemeContext（宣纸/玄墨）、LanguageContext（简/繁）
-│       ├── data/                          # 经方、医案、穴位、64 卦、本草安全与 11 份典籍语料
-│       └── utils/                         # 易经、紫微、子午流注、配伍禁忌、古典音效等引擎
-├── docs/                                  # 使用指南与补充研学资料
-│   ├── guides/
-│   │   └── 【使用教程】免费一键部署上线指南.md
-│   └── notes/                             # 经方速查、经典治验精选、梁冬对话与地脉道文本
-├── library/                               # 原始典籍与学术文献归档（PDF / DOC）
-│   ├── renji-simplified/                  # 人纪 · 简体横排文字版（伤寒、金匮、内经、本草、针灸）
-│   ├── renji-traditional/                 # 人纪 · 繁体竖排原版
-│   ├── renji-transcripts/                 # 人纪 · 视频同步文稿与《汉唐中医方剂讲解》
-│   ├── tianji-simplified/                 # 天纪 · 简体横排文字版（天机道、人间道、64 卦、四柱）
-│   ├── tianji-traditional/                # 天纪 · 繁体横排与竖排原版
-│   └── tianji-notes/                      # 天纪易学、六神诀、紫微斗数与罗经易解笔记（.doc）
-└── scripts/                               # 本地快捷脚本
-    └── 启动本地知识库.bat                  # Windows 一键启动本地开发服务器
+│       ├── App.tsx                        # Top-level routing, Three-Realm nav & drawers
+│       ├── index.css                      # Dual-theme semantic CSS variables & primitives
+│       ├── components/                    # 40+ feature modules, atlases & iching/ studio
+│       ├── context/                       # ThemeContext (parchment/ink) & LanguageContext
+│       ├── data/                          # Structured TCM/I-Ching datasets + 11 corpus JSONs
+│       └── utils/                         # 13 pure client-side calculation & sync engines
+├── docs/                                  # Deployment guides & supplementary study notes
+├── library/                               # Archival classical texts & lecture transcripts
+└── scripts/                               # Local quick-start helper scripts
 ```
 
 ---
 
-## 快速开始
+## Getting Started
 
-### 环境要求
-- Node.js `>= 18`（或 Bun `>= 1.1`）
+### Prerequisites
+- Node.js `>= 18` or Bun `>= 1.1`
 
-### 安装与启动
+### Installation & Local Development
 
-在仓库根目录执行：
+Run from the repository root:
 
 ```bash
-# 1. 安装依赖
+# 1. Install dependencies
 npm install
 
-# 2. 启动本地开发服务器（默认监听 http://localhost:3000）
+# 2. Start the local dev server (http://localhost:3000)
 npm run dev
 ```
 
-Windows 用户也可直接双击 `scripts/启动本地知识库.bat` 启动本地服务。
+Windows users can also double-click `scripts/启动本地知识库.bat` to launch the local workspace.
 
-### 常用命令
+### Common Commands
 
-| 命令 | 说明 |
+| Command | Description |
 | :--- | :--- |
-| `npm run dev` | 启动 Vite 开发服务器（端口 `3000`） |
-| `npm run build` | 执行 TypeScript 类型编译并打包生产产物至 `nihaisha-web/dist/` |
-| `npm run lint` | 运行 TypeScript 全量类型校验（`tsc --noEmit`） |
-| `npm run preview` | 预览生产构建产物（端口 `3000`） |
+| `npm run dev` | Start Vite development server on port `3000` |
+| `npm run build` | Run TypeScript type check and production build into `nihaisha-web/dist/` |
+| `npm run lint` | Run full TypeScript static type validation (`tsc --noEmit`) |
+| `npm run preview` | Preview the production bundle on port `3000` |
+| `bun test nihaisha-web/tests/coreEngines.test.ts` | Run the automated engine & dataset integrity test suite (19 tests / 183 assertions) |
 
 ---
 
-## 技术栈与设计规范
+## Tech Stack & Documentation Index
 
-- **前端框架**：React 18 + TypeScript 5 + Vite 5
-- **样式体系**：Tailwind CSS 3 + 自定义宋版雕版 CSS 原语（宣纸日间 / 玄墨夜间双主题）
-- **数据可视化与图标**：Recharts、Lucide React、React Markdown (`remark-gfm`)
-- **文档与规范索引**：
-  - 前端子工程详情：`nihaisha-web/README.md`
-  - 宋版视觉与组件设计规范：`nihaisha-web/docs/DESIGN_SYSTEM.md`
-  - 主题设计技能约束：`nihaisha-web/skills/song-edition-theme/SKILL.md`
-  - 免费部署上线指南：`docs/guides/【使用教程】免费一键部署上线指南.md`
+- **Frontend**: React 18, TypeScript 5, Vite 5
+- **Styling**: Tailwind CSS 3 + custom Southern Song woodblock CSS design system
+- **Visualization & Markdown**: Recharts, Lucide React, React Markdown (`remark-gfm`)
+- **Testing & PWA**: Bun Test, Vite PWA / Service Worker
+- **Further Reading**:
+  - Frontend Sub-Package Guide: [`nihaisha-web/README.md`](./nihaisha-web/README.md)
+  - Visual Design Specification: [`nihaisha-web/docs/DESIGN_SYSTEM.md`](./nihaisha-web/docs/DESIGN_SYSTEM.md)
+  - Theme Design Constraints: [`nihaisha-web/skills/song-edition-theme/SKILL.md`](./nihaisha-web/skills/song-edition-theme/SKILL.md)
+  - Free Deployment Guide (Chinese): [`docs/guides/【使用教程】免费一键部署上线指南.md`](./docs/guides/【使用教程】免费一键部署上线指南.md)
