@@ -425,7 +425,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
               </div>
             </header>
 
-            <section className="space-y-4 text-xs sm:text-sm pr-0 xl:pr-5">
+            <section className="space-y-4 text-xs sm:text-sm">
               <div>
                 <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] mb-1">
                   【精准解剖取穴定位】
@@ -441,7 +441,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
               </div>
             </section>
 
-            <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+            <section className="song-marginalia-note space-y-1.5">
               <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>倪海厦针灸临证心法与下针手法</span>
@@ -456,7 +456,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
               const sixStyle = SIX_MERIDIAN_STYLE[shanghan.sixMeridian];
               const linkedFormulas = resolveVerifiedFormulas(shanghan.formulas);
               return (
-                <section className="border-t border-[#E8DBC5] pt-4 mr-0 xl:mr-5 space-y-2.5 text-xs">
+                <section className="border-t border-[#E8DBC5] pt-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <span className="font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                       <BookOpen className="w-3.5 h-3.5" />
@@ -513,7 +513,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
             {(() => {
               const safety = getAcupointSafetyGuide(selectedPoint);
               return (
-                <section className="border-t border-[#E8DBC5] pt-4 mr-0 xl:mr-5 space-y-1.5 text-xs">
+                <section className="border-t border-[#E8DBC5] pt-4 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                       <ShieldAlert className="w-3.5 h-3.5" />

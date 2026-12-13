@@ -643,7 +643,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             </header>
 
             {/* 3-Column Hairline Attribute Strip */}
-            <dl className="grid grid-cols-3 border-b border-[#E8DBC5] pb-4 text-center pr-0 xl:pr-5">
+            <dl className="grid grid-cols-3 border-b border-[#E8DBC5] pb-4 text-center">
               <div>
                 <dt className="text-[11px] font-serif text-[#8A7662]">脏腑归属</dt>
                 <dd className="text-base font-serif font-bold text-[#2A2016] mt-0.5">{activeItem.organ}</dd>
@@ -659,7 +659,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             </dl>
 
             {/* Ni Health Tips Marginalia */}
-            <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+            <section className="song-marginalia-note space-y-1.5">
               <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>倪师时辰脏腑病机心悟</span>
@@ -670,7 +670,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             </section>
 
             {/* Wushu Points Precision Table (clickable acupoints open ReferenceDrawer) */}
-            <section className="space-y-2.5 pr-0 xl:pr-5">
+            <section className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h4 className="font-serif font-bold text-sm text-[#2A2016] flex items-center gap-1.5 tracking-wider">
                   <Compass className="w-4 h-4 text-[#A6281D]" />
@@ -718,7 +718,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             </section>
 
             {/* Mother-Child Tonification / Sedation */}
-            <section className="space-y-3 pt-2 pr-0 xl:pr-5">
+            <section className="space-y-3 pt-2">
               <h4 className="font-serif font-bold text-sm text-[#2A2016] flex items-center gap-1.5 tracking-wider">
                 <Shield className="w-4 h-4 text-[#A6281D]" />
                 <span>《难经》子母补泻取穴法则（虚则补其母 · 实则泻其子）</span>

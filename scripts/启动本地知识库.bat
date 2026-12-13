@@ -7,6 +7,6 @@ echo ============================================================
 echo.
 echo 正在开启本地高速 Web 服务，并在浏览器中自动打开...
 echo.
-cd /d "%~dp0nihaisha-web"
+cd /d "%~dp0..\nihaisha-web"
 start http://localhost:3000
 npm run dev

@@ -664,7 +664,7 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
             </header>
 
             {/* Interactive 6-Yao Najia & Multi-Moving-Line Workbench */}
-            <section className="border-y border-[#D8C6A8] py-4 space-y-4 mr-0 xl:mr-5">
+            <section className="border-y border-[#D8C6A8] py-4 space-y-4">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.12em]">
@@ -947,7 +947,7 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
               </div>
             </section>
 
-            <div className="pr-0 xl:pr-5">
+            <div>
               <ClassicRecitationBar
                 variant="reader"
                 track={{
@@ -961,7 +961,7 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
               />
             </div>
 
-            <section className="space-y-4 text-xs sm:text-sm pr-0 xl:pr-5">
+            <section className="space-y-4 text-xs sm:text-sm">
               <div>
                 <div className="text-xs font-bold text-[#6B5644] font-serif tracking-wider mb-1">
                   【卦辞 · 彖传】
@@ -976,7 +976,7 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
               </div>
             </section>
 
-            <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+            <section className="song-marginalia-note space-y-1.5">
               <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>倪海厦《人间道》处世进退心法</span>

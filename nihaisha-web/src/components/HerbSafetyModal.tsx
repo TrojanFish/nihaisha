@@ -120,7 +120,7 @@ export const HerbSafetyModal: React.FC<HerbSafetyModalProps> = ({ isOpen, onClos
 
           {/* Section 1: 十八反 */}
           <div className="space-y-3">
-            <h4 className="font-serif font-bold text-base text-[#2A2016] flex items-center gap-2">
+            <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
               <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">壹</span>
               <span>经典中药「十八反」歌诀与配伍禁忌</span>
             </h4>
@@ -147,7 +147,7 @@ export const HerbSafetyModal: React.FC<HerbSafetyModalProps> = ({ isOpen, onClos
 
           {/* Section 2: 十九畏 */}
           <div className="space-y-3 pt-4 border-t border-[#E8DBC5]">
-            <h4 className="font-serif font-bold text-base text-[#2A2016] flex items-center gap-2">
+            <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
               <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">贰</span>
               <span>经典中药「十九畏」歌诀</span>
             </h4>
@@ -162,7 +162,7 @@ export const HerbSafetyModal: React.FC<HerbSafetyModalProps> = ({ isOpen, onClos
 
           {/* Section 3: 倪师纯阳有毒药物煎服心法 */}
           <div className="space-y-3 pt-4 border-t border-[#E8DBC5]">
-            <h4 className="font-serif font-bold text-base text-[#2A2016] flex items-center gap-2">
+            <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
               <Flame className="w-4 h-4 text-[#A6281D]" />
               <span>倪师「生附子 / 生乌头 / 生硫黄」安全煎服铁律</span>
             </h4>

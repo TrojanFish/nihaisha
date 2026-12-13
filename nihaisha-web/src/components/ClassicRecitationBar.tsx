@@ -562,8 +562,8 @@ export const ClassicRecitationBar: React.FC<ClassicRecitationBarProps> = ({
             <span>
               <strong className="text-[#2A2016]">{activeTrack.source}</strong> · {activeTrack.title}
             </span>
-            <span className="font-mono text-[11px] text-[#8A7662]">
-              {voiceReady ? '中文语音引擎就绪' : '韵律字幕宣读模式'}
+            <span className="font-serif text-[11px] text-[#8A7662]">
+              {voiceReady ? '名家原声伴读 · 随句可点' : '韵律句读伴读 · 随句可点'}
             </span>
           </div>
 

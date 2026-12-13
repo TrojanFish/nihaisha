@@ -2051,7 +2051,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     </span>
                     <span className="text-[#6B5644]">{VIEW_LABELS[plateKind]}图版考校</span>
                   </div>
-                  <h3 className="font-serif font-bold text-2xl text-[#2A2016] mt-1.5 tracking-tight">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-1.5 tracking-tight leading-snug">
                     {examDifficulty === 'clinical' && examStatus !== 'correct'
                       ? '请依下述证候辨穴并点刺'
                       : `请点刺：${examTargetPoint.name}`}
@@ -2250,7 +2250,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     <span className="text-[#8A7662]" aria-hidden="true">·</span>
                     <span className="text-[#6B5644]">{VIEW_LABELS[activePrecisionPoint.view]}图版</span>
                   </div>
-                  <h3 className="font-serif font-bold text-2xl text-[#2A2016] mt-1 tracking-tight">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-1 tracking-tight leading-snug">
                     {activePrecisionPoint.name}
                   </h3>
                 </div>

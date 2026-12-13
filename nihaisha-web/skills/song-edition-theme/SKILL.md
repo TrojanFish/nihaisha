@@ -42,15 +42,17 @@ Never improvise ad-hoc page padding (`py-5 sm:py-7`, `mb-7`, `mb-10`, `gap-7`, `
 | Slot | Canonical Class | Notes |
 | :--- | :--- | :--- |
 | **Interior Page Container** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8` | Mandatory across all interior pages |
-| **Home Monograph Container** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16` | Front-page broadsheet rhythm |
+| **Home Monograph Container** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-14` | Front-page broadsheet rhythm (hero `song-frame py-7 sm:py-9`, `gap-8`) |
 | **PageHeader Masthead** | `song-frame pt-5 pb-5 mb-8` | Rendered via `<PageHeader />` |
 | **Mode / Category Tab Bar** | `flex items-center gap-5 sm:gap-6 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar` | Active tab: `border-b-2 border-[#A6281D] -mb-[1px]` |
 | **Major Section Gap** | `mb-8` (32px) | Between stacked top-level `<section>` blocks |
 | **Utility / Filter Strip Gap** | `mb-6` (24px) | Between toolbar/filter bars and content grid |
 | **12-Col Split Workbench** | `grid grid-cols-1 lg:grid-cols-12 gap-8 items-start` | Left ledger `lg:border-r lg:border-[#D8C6A8] lg:pr-6` |
-| **Primary `.song-sheet` (With Marginalia)** | `song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6` | Main detail sheet (`BookReader` may use `space-y-8`) |
-| **Primary `.song-sheet` (No Marginalia)** | `song-sheet p-6 sm:p-8 space-y-6` | Full-width calculation / diagnostic sheets |
+| **Primary `.song-sheet` (With Marginalia)** | `song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6` | Main detail sheet (`BookReader` may use `space-y-8`). **NEVER add redundant inner `pr-0 xl:pr-5` or `mr-0 xl:mr-5` offsets**—`sm:pr-12` already clears the vertical marginalia. |
+| **Primary `.song-sheet` (No Marginalia)** | `song-sheet p-6 sm:p-8 space-y-6` | Full-width calculation, chart, or diagnostic sheets |
 | **Compact `.song-sheet` (Sub-panel / Tool)** | `song-sheet p-5 sm:p-6 space-y-4` (or `space-y-5`) | Secondary panels, notes drawer, side cards |
+| **Song Hairline Ledger Card Grid** | `grid ... gap-px bg-[#D8C6A8] border border-[#D8C6A8]` | Cells use `bg-[#FBF6EB] p-5 sm:p-6 hover:bg-[#F4EBD9]/75`. Always prefer this symmetric 1px grid over `divide-x first:pl-0 last:pr-0`. |
+| **Hairline Border Hierarchy** | Primary `#D8C6A8` vs Subtle `#E8DBC5` | Use `#D8C6A8` for outer frames, tab bars, column dividers, and grid hairlines; use `#E8DBC5` for internal section/list `divide-y` rules. |
 | **Modal Shell & Sections** | Header `px-5 py-4 border-b border-[#D8C6A8] bg-[#F4EBD9]`, Body `p-6`, Footer `px-6 py-3.5 border-t border-[#D8C6A8]` | Sharp `0px` corners on `.song-sheet shadow-2xl` |
 
 ## 4. Typographic Hierarchy & Title Scale (Strict 5-Tier Scale)
@@ -76,6 +78,10 @@ Maintain a disciplined ~1.25–1.33× visual step between heading levels. Never 
 - **`.vertical-marginalia`**: Always `hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none`.
 - **`.song-marginalia-note`**: `2.5px` vermilion left border, no rounded fill box; use for Ni Haisha insights, pathogenesis notes, and classical takeaways.
 - **Inline Cross-References**: `.annotated-entity` / `.annotated-entity-acu` or clickable formula/acupoint links calling `onOpenReference` (`ReferenceDrawer` 朱批浮笺).
+- **Song-Edition Data Charts (`recharts`)**:
+  - Wrap charts inside `.song-sheet p-6 sm:p-8 sm:pr-12 relative` with a framed hairline canvas (`border border-[#E8DBC5] bg-[#F4EBD9]/45 p-3 sm:p-4`).
+  - Always read `const { theme } = useTheme()` (`theme === 'ink'`) to switch SVG stroke, axis, tick, dashed `<CartesianGrid strokeDasharray="3 3" vertical={false} />`, and custom tooltip colors dynamically between Parchment (`#A6281D`, `#2C6A4F`, `#2A2016`, `#B45309`, `#355C7D`, `#7C3A52`) and Dark-Ink (`#E26D5E`, `#6CC29B`, `#EDE4D4`, `#E3A857`, `#7EB2DD`, `#D48BA3`).
+  - Custom `<Tooltip />` MUST have `borderRadius: 0`, crisp 1px border, serif labels, and `font-mono tabular-nums` metric values.
 
 ## 6. Dark-Mode & Right-Angle Audit Protocol
 Before finishing ANY UI edit in `nihaisha-web/src/`:
@@ -84,9 +90,13 @@ Before finishing ANY UI edit in `nihaisha-web/src/`:
    grep -rnIE 'rounded-(sm|md|lg|xl|2xl|3xl)|rounded[" ]' nihaisha-web/src/
    ```
    (Expected output: empty outside `src/index.css` zero-radius guardrails.)
-2. **Dark-Mode Color Check**: Inspect all arbitrary hex/opacity utility classes:
+2. **Duplicate Right-Offset Check**: Confirm no stale `pr-0 xl:pr-5` or `mr-0 xl:mr-5` remains inside `.song-sheet`:
+   ```bash
+   grep -rnE 'pr-0 xl:pr-5|mr-0 xl:mr-5' nihaisha-web/src/
+   ```
+3. **Dark-Mode Color Check**: Inspect all arbitrary hex/opacity utility classes:
    ```bash
    grep -rhEo '(hover:)?(bg|text|border|divide)-\[#[0-9A-Fa-f]+\](/[0-9]+)?' nihaisha-web/src/ | sort -u
    ```
-3. Verify every light background (`bg-[#FBF6EB]*`, `bg-[#F4EBD9]*`, etc.), hover background, dark text, and border/divide class has an explicit `html.theme-ink` mapping in `nihaisha-web/src/index.css`.
-4. Never use unmapped light hover classes like `hover:bg-emerald-50` — use `hover:bg-[#F4EBD9]` or `hover:bg-[#EFE4CE]` instead.
+4. Verify every light background (`bg-[#FBF6EB]*`, `bg-[#F4EBD9]*`, etc.), hover background, dark text, and border/divide class has an explicit `html.theme-ink` mapping in `nihaisha-web/src/index.css`.
+5. Never use unmapped light hover classes like `hover:bg-emerald-50` — use `hover:bg-[#F4EBD9]` or `hover:bg-[#EFE4CE]` instead.

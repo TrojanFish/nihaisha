@@ -457,7 +457,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
             </div>
 
             <div className="space-y-4">
-              <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016]">
+              <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
                 {currentQ.title}
               </h3>
               <p className="song-marginalia-note text-xs sm:text-sm font-serif text-[#4A3B2C] leading-relaxed">
@@ -759,7 +759,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
           {/* Historical Trend Ledger */}
           {history.length > 0 && (
             <div className="song-sheet p-6 space-y-3">
-              <h4 className="font-serif font-bold text-base text-[#2A2016] flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
+              <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
                 <History className="w-4 h-4 text-[#A6281D]" />
                 <span>历次自测记录</span>
               </h4>

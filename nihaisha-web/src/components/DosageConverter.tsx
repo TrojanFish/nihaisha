@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { PageHeader } from './PageHeader';
 import { ExportCardModal } from './ExportCardModal';
 import { ReferenceTarget } from './ReferenceDrawer';
+import { HistoricalDosageChart } from './HistoricalDosageChart';
 import { formulasData } from '../data/formulas';
 import { checkHerbConflicts } from '../utils/herbSafetyEngine';
 import {
@@ -1056,7 +1057,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </span>
             <span className="text-xs font-mono tabular-nums text-[#6B5644]">1两 = 1钱 = 3g</span>
           </div>
-          <h4 className="font-serif font-bold text-lg text-[#2A2016] mt-2.5">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-2.5">
             古方一两 直换 临床一钱 (3克)
           </h4>
           <p className="text-xs text-[#6B5644] mt-1.5 leading-relaxed">
@@ -1080,7 +1081,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </span>
             <span className="text-xs font-mono tabular-nums text-[#6B5644]">1两 ≈ 15.625g</span>
           </div>
-          <h4 className="font-serif font-bold text-lg text-[#2A2016] mt-2.5">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-2.5">
             汉代度量衡考古折算法 (15.625克)
           </h4>
           <p className="text-xs text-[#6B5644] mt-1.5 leading-relaxed">
@@ -1198,6 +1199,9 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
         </div>
       </section>
 
+      {/* Historical Jingfang Dosage Evolution Recharts Comparison */}
+      <HistoricalDosageChart />
+
       {/* Feature 2: 12-Col Split Ledger + Full Classic Formula Prescription Table */}
       <section className="mb-8">
         <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[#D8C6A8]">
@@ -1267,7 +1271,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                   <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">经方权衡</span>
                   <span>{selectedFullFormula.source}</span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug mt-2">
                   {selectedFullFormula.name}
                 </h3>
               </div>
@@ -1806,8 +1810,8 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
 
       {/* Classical Reference Principles & Non-Weight Unit Table */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div className="song-sheet p-5 sm:p-6 space-y-4">
-          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
+        <div className="song-sheet p-6 sm:p-8 space-y-4">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
             <Sparkles className="w-4 h-4 text-[#A6281D]" />
             <span>倪海厦经方剂量学核心心法</span>
           </h4>
@@ -1827,8 +1831,8 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           </ul>
         </div>
 
-        <div className="song-sheet p-5 sm:p-6 space-y-4">
-          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
+        <div className="song-sheet p-6 sm:p-8 space-y-4">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
             <Info className="w-4 h-4 text-[#A6281D]" />
             <span>汉唐经方常用非重量单位对照</span>
           </h4>

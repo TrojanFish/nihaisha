@@ -349,12 +349,12 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-14">
       {/* 1. Asymmetric Song-Edition Opening Spread */}
-      <section className="song-frame py-8 sm:py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+      <section className="song-frame py-7 sm:py-9">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Left Editorial Column (7 cols) */}
-          <div className="lg:col-span-7 flex gap-5 sm:gap-7 items-start">
+          <div className="lg:col-span-7 flex gap-5 sm:gap-6 items-start">
             {/* Subtle Vertical Marginalia Strip (desktop) */}
             <div
               aria-hidden="true"
@@ -364,13 +364,13 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 漢唐經方
               </span>
               <span className="w-px h-10 bg-[#D8C6A8]" />
-              <span className="vertical-marginalia text-[11px] text-[#8A7662] font-serif">
+              <span className="vertical-marginalia text-[11px] text-[#8A7662] font-serif opacity-75">
                 陽化氣陰成形
               </span>
             </div>
 
             <div className="flex-1 min-w-0 space-y-5">
-              <div className="text-xs tracking-[0.2em] text-[#6B5644] uppercase">
+              <div className="text-xs font-serif tracking-[0.18em] text-[#6B5644]">
                 人纪五经 · 佛州汉唐医案 · 天纪易理
               </div>
 
@@ -379,7 +379,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 <span className="text-[#A6281D] block sm:inline">案头即临证</span>
               </h1>
 
-              <p className="text-sm sm:text-base text-[#5A4837] max-w-xl leading-relaxed">
+              <p className="text-sm sm:text-base font-serif text-[#6B5644] max-w-xl leading-relaxed">
                 以《伤寒杂病论》与《黄帝内经》为骨，融典籍朱批伴读、症状辨证查方、1,257 例汉唐真案与十二时辰象数于一案。
               </p>
 
@@ -638,25 +638,25 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
         </div>
 
         {deskTab === 'starter' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#D8C6A8] border-b border-[#D8C6A8]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
             {NEWCOMER_PATHS.map(path => (
               <button
                 key={path.key}
                 type="button"
                 onClick={() => handleSelectItem(path)}
-                className="text-left py-5 sm:px-5 first:sm:pl-0 last:sm:pr-0 group flex flex-col justify-between gap-4 hover:bg-[#FBF6EB]/60 transition-colors"
+                className="text-left p-5 sm:p-6 bg-[#FBF6EB] hover:bg-[#F4EBD9]/75 group flex flex-col justify-between gap-4 transition-colors"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-[#A6281D] font-medium">{path.goalLabel}</span>
+                    <span className="font-serif font-bold text-[#A6281D]">{path.goalLabel}</span>
                     <span className="font-serif text-[#8A7662]">{path.numeral}</span>
                   </div>
-                  <h3 className="font-serif font-bold text-lg text-[#2A2016] group-hover:text-[#A6281D] transition-colors">
+                  <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug group-hover:text-[#A6281D] transition-colors">
                     {path.title}
                   </h3>
                   <p className="text-xs text-[#6B5644] leading-relaxed">{path.subtitle}</p>
                 </div>
-                <div className="text-xs font-medium text-[#2A2016] group-hover:text-[#A6281D] inline-flex items-center gap-1">
+                <div className="text-xs font-serif font-bold text-[#2A2016] group-hover:text-[#A6281D] inline-flex items-center gap-1">
                   <span>{path.cta}</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -664,24 +664,24 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             ))}
           </div>
         ) : deskTab === 'recent' ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#D8C6A8] border-b border-[#D8C6A8]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
             {recentItems.slice(0, 3).map((item, idx) => (
               <button
                 key={`${item.tab}-${item.itemId || idx}`}
                 type="button"
                 onClick={() => handleSelectItem(item)}
-                className="text-left py-5 md:px-5 first:md:pl-0 last:md:pr-0 group flex flex-col justify-between gap-3 hover:bg-[#FBF6EB]/60 transition-colors"
+                className="text-left p-5 sm:p-6 bg-[#FBF6EB] hover:bg-[#F4EBD9]/75 group flex flex-col justify-between gap-3 transition-colors"
               >
                 <div>
-                  <div className="text-xs text-[#A6281D] font-medium">{item.categoryLabel}</div>
-                  <div className="font-serif font-bold text-base text-[#2A2016] group-hover:text-[#A6281D] mt-1">
+                  <div className="text-xs font-serif font-bold text-[#A6281D]">{item.categoryLabel}</div>
+                  <div className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug group-hover:text-[#A6281D] mt-1.5">
                     {item.title}
                   </div>
-                  <p className="text-xs text-[#6B5644] line-clamp-2 mt-1 leading-relaxed">
+                  <p className="text-xs text-[#6B5644] line-clamp-2 mt-1.5 leading-relaxed">
                     {item.subtitle}
                   </p>
                 </div>
-                <div className="text-xs text-[#6B5644] group-hover:text-[#A6281D] inline-flex items-center gap-1">
+                <div className="text-xs font-serif text-[#6B5644] group-hover:text-[#A6281D] inline-flex items-center gap-1">
                   <span>继续研读</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -689,26 +689,26 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             ))}
           </div>
         ) : bookmarks.length === 0 ? (
-          <div className="py-8 text-center text-xs sm:text-sm text-[#6B5644] border-b border-[#D8C6A8]">
+          <div className="py-8 px-6 text-center text-xs sm:text-sm font-serif text-[#6B5644] border border-[#D8C6A8] bg-[#FBF6EB]">
             暂无书签收藏。阅读典籍或查看经方、医案、穴位、卦象时点击「收藏」，即可归档到此处并生成复习闪卡。
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 pb-5 border-b border-[#D8C6A8]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
             {bookmarks.slice(0, 6).map(bm => (
               <div
                 key={bm.key}
-                className="py-3 border-b border-[#E8DBC5] flex items-start justify-between gap-3 group"
+                className="p-4 sm:p-5 bg-[#FBF6EB] hover:bg-[#F4EBD9]/65 flex items-start justify-between gap-3 group transition-colors"
               >
                 <button
                   type="button"
                   onClick={() => handleSelectItem(bm)}
                   className="text-left min-w-0 flex-1"
                 >
-                  <div className="text-[11px] text-[#A6281D] font-medium">{bm.categoryLabel}</div>
-                  <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] truncate mt-0.5">
+                  <div className="text-[11px] font-serif font-bold text-[#A6281D]">{bm.categoryLabel}</div>
+                  <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] truncate mt-1">
                     {bm.title}
                   </div>
-                  <p className="text-xs text-[#6B5644] line-clamp-1 mt-0.5">{bm.subtitle}</p>
+                  <p className="text-xs text-[#6B5644] line-clamp-1 mt-1">{bm.subtitle}</p>
                 </button>
                 <button
                   type="button"
@@ -737,37 +737,37 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
 
       {/* 3. Three Spaces Editorial Architecture (三境导览 — Hairlined, Zero Box Fatigue) */}
       <section className="space-y-8">
-        <div className="flex items-baseline justify-between flex-wrap gap-2 border-b border-[#2A2016] pb-3">
-          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016]">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[#2A2016] pb-3">
+          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
             三境全览 · 研学与临证架构
           </h2>
-          <span className="text-xs text-[#6B5644]">
+          <span className="text-xs sm:text-sm font-serif text-[#6B5644]">
             从「人纪五经」顺序研读，到「临证案台」实时辨证，再到「天时象数」可视化图谱
           </span>
         </div>
 
         {/* Renji 5-Book Authentic Syllabus Strip */}
-        <div className="bg-[#FBF6EB] border border-[#D8C6A8] p-5 sm:p-6 space-y-4">
-          <div className="flex items-baseline justify-between flex-wrap gap-2">
+        <div className="song-sheet p-6 sm:p-8 space-y-5">
+          <div className="flex items-baseline justify-between flex-wrap gap-3 pb-3.5 border-b border-[#E8DBC5]">
             <div>
-              <span className="text-xs font-medium text-[#A6281D] tracking-wider">
+              <span className="text-xs font-serif font-bold text-[#A6281D] tracking-wider">
                 倪师授业原定次序 · 人纪五经阶梯
               </span>
-              <h3 className="font-serif font-bold text-lg text-[#2A2016] mt-0.5">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-1">
                 零基础系统学习，建议自第一卷《针灸》依次渐进
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('reader', 'zhenjiu')}
-              className="text-xs font-medium text-[#A6281D] hover:underline inline-flex items-center gap-1"
+              className="text-xs font-serif font-bold text-[#A6281D] hover:underline inline-flex items-center gap-1"
             >
               <span>进入研经书房</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 pt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
             {RENJI_SYLLABUS.map(step => (
               <button
                 key={step.bookId}
@@ -781,23 +781,27 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                     categoryLabel: '研经书房',
                   })
                 }
-                className="text-left p-3.5 border border-[#D8C6A8] bg-[#F4EBD9]/55 hover:border-[#A6281D] hover:bg-[#FBF6EB] transition-colors group"
+                className="text-left p-4 sm:p-5 bg-[#F4EBD9]/55 hover:bg-[#FBF6EB] transition-colors group flex flex-col justify-between gap-2"
               >
-                <div className="flex items-center justify-between text-xs text-[#6B5644]">
+                <div className="flex items-center justify-between text-xs font-serif text-[#6B5644]">
                   <span>第{step.order}阶</span>
                   <ArrowUpRight className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 group-hover:text-[#A6281D]" />
                 </div>
-                <div className="font-serif font-bold text-base text-[#2A2016] group-hover:text-[#A6281D] mt-1.5">
-                  {step.shortTitle}
+                <div>
+                  <div className="font-serif font-bold text-base text-[#2A2016] leading-snug group-hover:text-[#A6281D]">
+                    {step.shortTitle}
+                  </div>
+                  <div className="text-[11px] font-serif text-[#6B5644] leading-relaxed mt-1">
+                    {step.note}
+                  </div>
                 </div>
-                <div className="text-[11px] text-[#6B5644] mt-1">{step.note}</div>
               </button>
             ))}
           </div>
         </div>
 
         {/* Three Architectural Columns */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {SPACE_DEFINITIONS.map(space => (
             <div key={space.id} className="space-y-4">
               <div className="pb-3 border-b border-[#D8C6A8] flex items-baseline justify-between gap-2">
@@ -807,21 +811,21 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                   className="text-left group"
                 >
                   <span className="font-serif text-xs text-[#A6281D] mr-2">{space.numeral}</span>
-                  <span className="font-serif font-bold text-xl text-[#2A2016] group-hover:text-[#A6281D] transition-colors">
+                  <span className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-tight leading-snug group-hover:text-[#A6281D] transition-colors">
                     {space.label}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate(space.defaultTab)}
-                  className="text-xs text-[#6B5644] hover:text-[#A6281D] inline-flex items-center gap-0.5"
+                  className="text-xs font-serif text-[#6B5644] hover:text-[#A6281D] inline-flex items-center gap-0.5"
                 >
                   <span>进入</span>
                   <ArrowUpRight className="w-3 h-3" />
                 </button>
               </div>
 
-              <p className="text-xs text-[#6B5644] leading-relaxed">{space.subtitle}</p>
+              <p className="text-xs font-serif text-[#6B5644] leading-relaxed">{space.subtitle}</p>
 
               <div className="divide-y divide-[#E8DBC5] border-t border-[#E8DBC5]">
                 {space.subTabs.map(sub => (
@@ -832,12 +836,12 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                     className="w-full text-left py-3 flex items-center justify-between gap-3 group hover:pl-1 transition-all"
                   >
                     <div className="min-w-0">
-                      <div className="font-serif font-semibold text-sm text-[#2A2016] group-hover:text-[#A6281D]">
+                      <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D]">
                         {sub.label}
                       </div>
-                      <div className="text-xs text-[#6B5644] mt-0.5 truncate">{sub.shortDesc}</div>
+                      <div className="text-xs font-serif text-[#6B5644] mt-0.5 truncate">{sub.shortDesc}</div>
                     </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#A08B73] group-hover:text-[#A6281D] shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D] shrink-0" />
                   </button>
                 ))}
               </div>

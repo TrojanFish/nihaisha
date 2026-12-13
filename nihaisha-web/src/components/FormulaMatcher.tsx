@@ -832,7 +832,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   </header>
 
                   {/* Classical Formula Recitation Control */}
-                  <div className="pr-0 xl:pr-5">
+                  <div>
                     <ClassicRecitationBar
                       variant="reader"
                       track={{
@@ -847,7 +847,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   </div>
 
                   {/* Precision Tabular Herb & Han-to-Gram Conversion Ledger */}
-                  <section className="space-y-3 pr-0 xl:pr-5">
+                  <section className="space-y-3">
                     <div className="flex items-center justify-between flex-wrap gap-2">
                       <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] flex items-center gap-1.5">
                         <Scale className="w-3.5 h-3.5" />
@@ -921,7 +921,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   </section>
 
                   {/* Indications & Pulse (Clean Editorial Sections) */}
-                  <section className="space-y-3 text-xs sm:text-sm pr-0 xl:pr-5">
+                  <section className="space-y-3 text-xs sm:text-sm">
                     <div>
                       <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">
                         【主要主治条文】
@@ -935,7 +935,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   </section>
 
                   {/* Ni Haisha Insights as Vermilion Marginalia */}
-                  <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+                  <section className="song-marginalia-note space-y-1.5">
                     <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                       <Stethoscope className="w-3.5 h-3.5" />
                       <span>倪海厦经方临证辨析与深意</span>
@@ -947,7 +947,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
                   {/* Contraindications */}
                   {selectedFormula.contraindications && (
-                    <section className="border-l-2 border-[#A6281D] pl-3.5 py-1 text-xs text-[#6B5644] flex items-start gap-2 pr-0 xl:pr-5">
+                    <section className="border-l-2 border-[#A6281D] pl-3.5 py-1 text-xs text-[#6B5644] flex items-start gap-2">
                       <AlertTriangle className="w-3.5 h-3.5 text-[#A6281D] shrink-0 mt-0.5" />
                       <div>
                         <strong className="text-[#A6281D] font-serif">禁忌注意：</strong>
@@ -957,7 +957,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   )}
 
                   {/* Embedded Live Florida Clinic Cases matching this formula */}
-                  <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5 pr-0 xl:pr-5">
+                  <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5">
                     <div className="flex items-center justify-between text-xs font-serif">
                       <span className="font-bold text-[#6B5644] tracking-wider">
                         【佛州汉唐同方实战医案】
@@ -1095,7 +1095,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
         <div className="space-y-6">
           <div className="song-sheet p-6 sm:p-8 space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-4">
-              <h3 className="font-serif font-bold text-xl text-[#2A2016] flex items-center gap-2">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
                 <GitBranch className="w-4 h-4 text-[#A6281D]" />
                 <span>六经八纲推导问诊案（支持单经与多经并病推导）</span>
               </h3>
@@ -1230,12 +1230,12 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#E8DBC5]">
                 <div className="pt-2 md:pt-0">
                   <span className="text-[11px] font-serif text-[#8A7662]">推导六经病位</span>
-                  <h4 className="font-serif font-bold text-lg text-[#2A2016] mt-1">{treeDiagnosis.meridian}</h4>
+                  <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-1">{treeDiagnosis.meridian}</h4>
                 </div>
                 <div className="pt-3 md:pt-0 md:pl-6 flex flex-col justify-between gap-2">
                   <div>
                     <span className="text-[11px] font-serif text-[#8A7662]">首选对证经方</span>
-                    <h4 className="font-serif font-bold text-xl text-[#A6281D] mt-1">{treeDiagnosis.mainFormula}</h4>
+                    <h4 className="font-serif font-bold text-lg sm:text-xl text-[#A6281D] tracking-tight leading-snug mt-1">{treeDiagnosis.mainFormula}</h4>
                   </div>
                   <button
                     type="button"
@@ -1285,13 +1285,13 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredDiffPairs.map((pair, idx) => (
-              <article key={idx} className="song-sheet p-5 sm:p-6 space-y-4">
+              <article key={idx} className="song-sheet p-6 space-y-4">
                 <div className="flex items-baseline justify-between gap-2 border-b border-[#E8DBC5] pb-2.5 flex-wrap">
                   <div className="flex items-baseline gap-2 min-w-0">
                     <span className="font-mono tabular-nums text-xs font-bold text-[#A6281D]">
                       {String(idx + 1).padStart(2, '0')}.
                     </span>
-                    <h4 className="font-serif font-bold text-base text-[#2A2016]">{pair.title}</h4>
+                    <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug">{pair.title}</h4>
                   </div>
                   <button
                     type="button"
@@ -1456,9 +1456,9 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
           </section>
 
           {/* Herb Diff & Dosage Comparison Ledger */}
-          <section className="song-sheet p-5 sm:p-8 space-y-6">
+          <section className="song-sheet p-6 sm:p-8 space-y-6">
             <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-3">
-              <h3 className="font-serif font-bold text-lg text-[#2A2016] flex items-center gap-2">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
                 <Scale className="w-4 h-4 text-[#A6281D]" />
                 <span>药味加减与剂量同异对照</span>
               </h3>
@@ -1621,7 +1621,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                           </span>
                           <span className="text-[#8A7662]">{formula.category}</span>
                         </div>
-                        <h4 className="font-serif font-bold text-xl text-[#2A2016] mt-1.5">
+                        <h4 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-tight leading-snug mt-1.5">
                           {formula.name}
                         </h4>
                       </div>

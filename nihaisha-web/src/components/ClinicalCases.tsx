@@ -640,14 +640,14 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                         </button>
                       </div>
                     </div>
-                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight">
+                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
                       {selectedMergedCase.diagnosis || '临床辨证施治案'}
                     </h3>
                   </header>
 
                   {/* Structured Patient & Background Hairlined Row */}
                   {(selectedMergedCase.patient || selectedMergedCase.westernBackground) && (
-                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-[#E8DBC5] text-xs sm:text-sm pr-0 xl:pr-5">
+                    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-[#E8DBC5] text-xs sm:text-sm">
                       {selectedMergedCase.patient && (
                         <div>
                           <dt className="text-[11px] font-serif text-[#8A7662] mb-1">患者情况</dt>
@@ -665,7 +665,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                   {/* Ni Pathogenesis as Vermilion Marginalia */}
                   {selectedMergedCase.pathology && (
-                    <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+                    <section className="song-marginalia-note space-y-1.5">
                       <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                         <Stethoscope className="w-3.5 h-3.5" />
                         <span>中医关键病机与四诊分析</span>
@@ -685,7 +685,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                     if (isMasked) {
                       return (
-                        <section className="border border-dashed border-[#A6281D]/55 bg-[#F4EBD9]/55 p-5 sm:p-6 space-y-4 mr-0 xl:mr-5">
+                        <section className="border border-dashed border-[#A6281D]/55 bg-[#F4EBD9]/55 p-5 sm:p-6 space-y-4">
                           <div className="flex items-center justify-between flex-wrap gap-2">
                             <div className="flex items-center gap-2">
                               <span className="vermilion-stamp">隐方考校</span>
@@ -729,7 +729,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       <>
                         {/* Show self-prescription draft for contrast when drilled */}
                         {drillMode && draftText.trim() && (
-                          <section className="border-l-2 border-[#B45309] bg-[#F4EBD9]/50 px-4 py-2.5 text-xs sm:text-sm font-serif space-y-1 mr-0 xl:mr-5">
+                          <section className="border-l-2 border-[#B45309] bg-[#F4EBD9]/50 px-4 py-2.5 text-xs sm:text-sm font-serif space-y-1">
                             <div className="text-[11px] font-bold text-[#B45309]">我的自拟辨证与方药</div>
                             <p className="text-[#2A2016] leading-relaxed whitespace-pre-wrap">{draftText}</p>
                           </section>
@@ -737,7 +737,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                         {/* Formula & Dosage */}
                         {selectedMergedCase.formula && (
-                          <section className="space-y-2 pr-0 xl:pr-5">
+                          <section className="space-y-2">
                             <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] flex items-center justify-between">
                               <span className="flex items-center gap-1.5">
                                 <Activity className="w-3.5 h-3.5" /> 【处方组成与实战剂量】
@@ -757,7 +757,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                         {/* Acupuncture */}
                         {selectedMergedCase.acupuncture && selectedMergedCase.acupuncture !== '未提及' && (
-                          <section className="space-y-1.5 pr-0 xl:pr-5">
+                          <section className="space-y-1.5">
                             <div className="text-xs font-bold text-[#2C6A4F] font-serif flex items-center gap-1.5">
                               <Syringe className="w-3.5 h-3.5" /> 【配合针灸穴位方案】
                             </div>
@@ -769,7 +769,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                         {/* Outcome with subtle celadon left rule */}
                         {selectedMergedCase.outcome && (
-                          <section className="border-l-2 border-[#2C6A4F] pl-4 py-1 text-xs sm:text-sm text-[#2A2016] space-y-1 pr-0 xl:pr-5">
+                          <section className="border-l-2 border-[#2C6A4F] pl-4 py-1 text-xs sm:text-sm text-[#2A2016] space-y-1">
                             <div className="font-bold flex items-center gap-1.5 text-[#2C6A4F] font-serif text-xs">
                               <CheckCircle className="w-3.5 h-3.5" />
                               <span>疗程转归与疗效</span>
@@ -780,7 +780,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                         {/* Lifestyle Advice & Insights */}
                         {(selectedMergedCase.insights || selectedMergedCase.lifestyleAdvice) && (
-                          <section className="pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm text-[#2A2016] space-y-2 pr-0 xl:pr-5">
+                          <section className="pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm text-[#2A2016] space-y-2">
                             {selectedMergedCase.lifestyleAdvice && (
                               <div>
                                 <strong className="text-[#6B5644] font-serif">【生活医嘱】</strong>
@@ -798,7 +798,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                         {/* Drill Self-Evaluation Bar */}
                         {drillMode && (
-                          <section className="pt-3 border-t border-[#D8C6A8] flex items-center justify-between flex-wrap gap-2.5 pr-0 xl:pr-5 text-xs font-serif">
+                          <section className="pt-3 border-t border-[#D8C6A8] flex items-center justify-between flex-wrap gap-2.5 text-xs font-serif">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-[#6B5644]">本案复盘评定：</span>
                               <button
@@ -856,7 +856,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                           (mergedCaseLinks.formulas.length > 0 ||
                             mergedCaseLinks.hantang.length > 0 ||
                             mergedCaseLinks.points.length > 0) && (
-                            <footer className="pt-4 border-t border-[#E8DBC5] space-y-2 pr-0 xl:pr-5">
+                            <footer className="pt-4 border-t border-[#E8DBC5] space-y-2">
                               <div className="text-xs font-serif font-bold text-[#6B5644]">
                                 本案涉及方穴（点击即开「朱批浮笺」核对克数与定位）
                               </div>
@@ -1078,13 +1078,13 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       </button>
                     </div>
                   </div>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
                     {selectedDeepCase.title}
                   </h3>
                 </header>
 
                 {/* Patient & Symptoms */}
-                <dl className="space-y-2.5 pb-4 border-b border-[#E8DBC5] text-xs sm:text-sm pr-0 xl:pr-5">
+                <dl className="space-y-2.5 pb-4 border-b border-[#E8DBC5] text-xs sm:text-sm">
                   <div>
                     <dt className="inline font-serif font-bold text-[#6B5644]">【患者主诉】</dt>
                     <dd className="inline text-[#2A2016] ml-1">{selectedDeepCase.patient}</dd>
@@ -1108,7 +1108,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                   if (isMasked) {
                     return (
-                      <section className="border border-dashed border-[#A6281D]/55 bg-[#F4EBD9]/55 p-5 sm:p-6 space-y-4 mr-0 xl:mr-5">
+                      <section className="border border-dashed border-[#A6281D]/55 bg-[#F4EBD9]/55 p-5 sm:p-6 space-y-4">
                         <div className="flex items-center justify-between flex-wrap gap-2">
                           <div className="flex items-center gap-2">
                             <span className="vermilion-stamp">隐方考校</span>
@@ -1151,14 +1151,14 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                   return (
                     <>
                       {drillMode && draftText.trim() && (
-                        <section className="border-l-2 border-[#B45309] bg-[#F4EBD9]/50 px-4 py-2.5 text-xs sm:text-sm font-serif space-y-1 mr-0 xl:mr-5">
+                        <section className="border-l-2 border-[#B45309] bg-[#F4EBD9]/50 px-4 py-2.5 text-xs sm:text-sm font-serif space-y-1">
                           <div className="text-[11px] font-bold text-[#B45309]">我的自拟辨证与方药</div>
                           <p className="text-[#2A2016] leading-relaxed whitespace-pre-wrap">{draftText}</p>
                         </section>
                       )}
 
                       {/* Ni Haisha Pathogenesis Analysis */}
-                      <section className="song-marginalia-note space-y-1.5 mr-0 xl:mr-5">
+                      <section className="song-marginalia-note space-y-1.5">
                         <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
                           <Stethoscope className="w-3.5 h-3.5" />
                           <span>倪师病机透视与辨证立方思路</span>
@@ -1169,7 +1169,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       </section>
 
                       {/* Tabular Prescription & Dosage */}
-                      <section className="space-y-2 pr-0 xl:pr-5">
+                      <section className="space-y-2">
                         <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em]">
                           【经方处方与实战剂量】
                         </div>
@@ -1187,7 +1187,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       </section>
 
                       {/* Treatment Results & Turning Point */}
-                      <section className="border-l-2 border-[#2C6A4F] pl-4 py-1 text-xs sm:text-sm text-[#2A2016] space-y-1 pr-0 xl:pr-5">
+                      <section className="border-l-2 border-[#2C6A4F] pl-4 py-1 text-xs sm:text-sm text-[#2A2016] space-y-1">
                         <div className="font-bold flex items-center gap-1.5 text-[#2C6A4F] font-serif text-xs">
                           <CheckCircle className="w-3.5 h-3.5" />
                           <span>临证转归与疗效记录</span>
@@ -1196,13 +1196,13 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       </section>
 
                       {/* Key Clinical Insights */}
-                      <section className="pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm text-[#2A2016] pr-0 xl:pr-5">
+                      <section className="pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm text-[#2A2016]">
                         <strong className="text-[#A6281D] font-serif">【倪师心法要诀】</strong>
                         <span className="ml-1 font-serif leading-relaxed">{selectedDeepCase.keyInsights}</span>
                       </section>
 
                       {drillMode && (
-                        <section className="pt-3 border-t border-[#D8C6A8] flex items-center justify-between flex-wrap gap-2.5 pr-0 xl:pr-5 text-xs font-serif">
+                        <section className="pt-3 border-t border-[#D8C6A8] flex items-center justify-between flex-wrap gap-2.5 text-xs font-serif">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="text-[#6B5644]">本案复盘评定：</span>
                             <button
@@ -1256,7 +1256,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       )}
 
                       {(onOpenReference || onNavigate) && deepCaseLinks.length > 0 && (
-                        <footer className="pt-4 border-t border-[#E8DBC5] space-y-2 pr-0 xl:pr-5">
+                        <footer className="pt-4 border-t border-[#E8DBC5] space-y-2">
                           <div className="text-xs font-serif font-bold text-[#6B5644]">
                             本案关联经方（点击即开「朱批浮笺」）
                           </div>

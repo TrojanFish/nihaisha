@@ -46,15 +46,17 @@
 | 结构位 | 统一类名 | 说明 |
 | :--- | :--- | :--- |
 | **内页外层容器** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8` | 全站所有内页统一上下留白 |
-| **首页长卷容器** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-16` | 首页专刊宽阔节律 |
+| **首页长卷容器** | `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-14` | 首页专刊节律（头图 `song-frame py-7 sm:py-9`、栏距 `gap-8`） |
 | **页头版心框（`PageHeader`）** | `song-frame pt-5 pb-5 mb-8` | 页头下方统一 `32px` 呼吸间距 |
 | **模式 / 分类下划线 Tab 条** | `flex items-center gap-5 sm:gap-6 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar` | 激活态 `border-b-2 border-[#A6281D] -mb-[1px]` |
 | **主区块纵向间距** | `mb-8`（32px） | 堆叠的主 `<section>` 之间统一间距 |
 | **工具条 / 筛选栏下间距** | `mb-6`（24px） | 筛选栏与下方工作台之间 |
 | **双栏工作台栏距** | `grid grid-cols-1 lg:grid-cols-12 gap-8 items-start` | 统一 `gap-8`，左栏配 `lg:border-r lg:border-[#D8C6A8] lg:pr-6` |
-| **主展卷 `.song-sheet`（带竖排题签）** | `song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6` | 右侧主正文页（典籍长文阅读可用 `space-y-8`） |
-| **主展卷 `.song-sheet`（无竖排题签）** | `song-sheet p-6 sm:p-8 space-y-6` | 通栏排盘、配伍计算、自查台 |
+| **主展卷 `.song-sheet`（带竖排题签）** | `song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6` | 右侧主正文页（典籍长文阅读可用 `space-y-8`）；**严禁在内部子区块重复叠加 `pr-0 xl:pr-5` / `mr-0 xl:mr-5`** |
+| **主展卷 `.song-sheet`（无竖排题签）** | `song-sheet p-6 sm:p-8 space-y-6` | 通栏排盘、剂量折线图、配伍计算、自查台 |
 | **紧凑型 `.song-sheet`（辅助/工具面）** | `song-sheet p-5 sm:p-6 space-y-4`（或 `space-y-5`） | 辅助分卷、笔记条、次级说明卡 |
+| **宋版细线方格矩阵（多卡并列）** | `grid ... gap-px bg-[#D8C6A8] border border-[#D8C6A8]` | 单元格统一 `bg-[#FBF6EB] p-5 sm:p-6 hover:bg-[#F4EBD9]/75`，取代不对称的 `divide-x first:pl-0 last:pr-0` |
+| **边界线条层级** | 主线 `#D8C6A8` / 辅线 `#E8DBC5` | 外框、Tab 下线、栏间竖线与方格细线用 `#D8C6A8`；内部段落与列表 `divide-y` 用 `#E8DBC5` |
 | **弹窗标准内距** | 顶栏 `px-5 py-4 border-b bg-[#F4EBD9]`、内容 `p-6`、底栏 `px-6 py-3.5 border-t` | `.song-sheet shadow-2xl`，严格直角 |
 
 ---
@@ -96,17 +98,23 @@
 - **主操作 CTA 按钮**：`px-4 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-bold transition-colors whitespace-nowrap`。
 - **输入框 / 下拉选择框**：`px-3 py-2 border border-[#D8C6A8] bg-[#FBF6EB]`（或 `bg-[#F4EBD9]/50`）`text-xs sm:text-sm font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]`。
 
+### 3. 宋版数据图表规范（Recharts 双主题）
+- **外框容器**：图表承载于标准 `.song-sheet p-6 sm:p-8 sm:pr-12 relative` 内，画布区用 `border border-[#E8DBC5] bg-[#F4EBD9]/45 p-3 sm:p-4` 勾勒细线图框。
+- **双主题配色**：必须通过 `useTheme()` 感知 `theme === 'ink'`，同步切换 SVG 折线、坐标轴、虚线网格（`<CartesianGrid strokeDasharray="3 3" vertical={false} />`）与自定义悬浮笺色板（日间 `#A6281D / #2C6A4F / #2A2016 / #B45309 / #355C7D / #7C3A52`，夜间 `#E26D5E / #6CC29B / #EDE4D4 / #E3A857 / #7EB2DD / #D48BA3`）。
+- **悬浮提示笺（Tooltip）**：强制 `borderRadius: 0` 直角细线宣纸卡片，标题与药名使用衬线体，克重数值使用 `font-mono tabular-nums`。
+
 ---
 
 ## 六、禁止反模式（Anti-Patterns）
 
-- ❌ 在按钮、输入框、加载条、弹窗或标引上残留 `rounded` / `rounded-sm` / `rounded-md` / `rounded-lg` / `rounded-xl` / `rounded-2xl`。
+- ❌ 在按钮、输入框、加载条、图表 Tooltip、弹窗或标引上残留 `rounded` / `rounded-sm` / `rounded-md` / `rounded-lg` / `rounded-xl` / `rounded-2xl`。
 - ❌ 在纸面上再套一层圆角白卡（`bg-white rounded-2xl shadow-md`）。
+- ❌ 在 `.song-sheet p-6 sm:p-8 sm:pr-12` 内部子区块重复书写 `pr-0 xl:pr-5` 或 `mr-0 xl:mr-5` 造成桌面端右侧双重缩进。
 - ❌ 用黄色圆角警告框（`bg-amber-50 border-amber-200 rounded-xl`）放倪师心法或按语——一律改用 `.song-marginalia-note`。
 - ❌ 用实心红/绿胶囊按钮（`rounded-full bg-[#A6281D]`）做标签页切换——一律改用底部朱砂细线 Tab。
 - ❌ 让内页右侧 `h3` 标题使用 `text-2xl sm:text-3xl` 与 `PageHeader` `h2` 同号竞争，或随意混用 `py-5 sm:py-7` / `mb-7` / `p-6 sm:p-10 sm:pr-14` 等非标准间距。
 - ❌ 在页面里添加 AI 聊天框、系统日志、状态徽章或「部署上线」等无关入口。
-- ❌ 仅在日间模式验证就提交——任何新页面必须在 `html.theme-ink` 下逐项核查。
+- ❌ 仅在日间模式验证就提交——任何新页面与图表必须在 `html.theme-ink` 下逐项核查。
 
 ---
 
@@ -114,8 +122,10 @@
 
 - [ ] 顶部使用统一 `PageHeader`（`mb-8`），页面外层容器为 `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8`。
 - [ ] 全页零圆角残留（除天然圆形状态点与铜钱外，无 `rounded*` 类）。
-- [ ] `.song-sheet` 严格归入「主展卷 `p-6 sm:p-8 sm:pr-12`」或「紧凑面 `p-5 sm:p-6`」两档，竖排题签样式统一。
-- [ ] 标题字号严格遵守 L1（`2xl/3xl`）→ L2（`xl/2xl`）→ L3（`base/lg`）→ L4（`sm`）梯度，副标题统一 `font-serif`。
+- [ ] `.song-sheet` 严格归入「主展卷 `p-6 sm:p-8 sm:pr-12`」或「紧凑面 `p-5 sm:p-6`」两档，内部无冗余 `pr-0 xl:pr-5` / `mr-0 xl:mr-5`，竖排题签样式统一。
+- [ ] 多卡网格统一采用 `gap-px bg-[#D8C6A8] border border-[#D8C6A8]` 宋版细线方格，外框 `#D8C6A8`、内线 `#E8DBC5` 层次分明。
+- [ ] 标题字号严格遵守 L1（`2xl/3xl`）→ L2（`xl/2xl`）→ L3（`base/lg`）→ L4（`sm`）梯度，主副标题行高、字距与衬线字体统一。
 - [ ] 一级/二级 Tab 采用细线下划线激活态，无彩色胶囊或圆角堆积按钮。
 - [ ] 正文区使用 `.song-sheet`，按语/心法使用 `.song-marginalia-note`，经方/丸散/穴位接入 `onOpenReference`。
+- [ ] Recharts 图表接入 `useTheme()` 双主题色板与 `0px` 直角自定义 Tooltip。
 - [ ] 切换至**玄墨夜间模式（`html.theme-ink`）**核查无残留亮底、无低对比度文字、无刺眼白闪悬停态。

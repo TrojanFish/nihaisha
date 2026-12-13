@@ -417,14 +417,14 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
               categoryLabel="经方"
             />
           </div>
-          <h3 className="font-serif font-bold text-2xl text-[#2A2016]">{formula.name}</h3>
-          <p className="text-xs text-[#6B5644]">{formula.category} · 脉象：{formula.pulse}</p>
+          <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">{formula.name}</h3>
+          <p className="text-xs font-serif text-[#6B5644]">{formula.category} · 脉象：{formula.pulse}</p>
         </div>
 
         {/* Inline Interactive Dosage Converter */}
         <div className="space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <h4 className="text-xs font-bold text-[#2A2016] flex items-center gap-1.5 tracking-wider">
+            <h4 className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5 tracking-wider">
               <Scale className="w-3.5 h-3.5 text-[#A6281D]" />
               <span>原方组成与实时克数换算</span>
             </h4>
@@ -511,16 +511,16 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
         {/* Indications & Ni Commentary */}
         <div className="space-y-4 text-xs sm:text-sm leading-relaxed">
           <div>
-            <h4 className="text-xs font-bold text-[#6B5644] tracking-wider mb-1">主治证候</h4>
+            <h4 className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">主治证候</h4>
             <p className="text-[#2A2016] font-serif">{formula.indications}</p>
           </div>
           <div className="pl-3.5 border-l-2 border-[#A6281D] space-y-1">
-            <h4 className="text-xs font-bold text-[#A6281D] tracking-wider">倪师临证朱批</h4>
+            <h4 className="text-xs font-serif font-bold text-[#A6281D] tracking-wider">倪师临证朱批</h4>
             <p className="text-[#2A2016] font-serif">{formula.niInsights}</p>
           </div>
           {formula.contraindications && (
             <div>
-              <h4 className="text-xs font-bold text-[#6B5644] tracking-wider mb-1">禁忌与注意</h4>
+              <h4 className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">禁忌与注意</h4>
               <p className="text-[#6B5644]">{formula.contraindications}</p>
             </div>
           )}
@@ -566,7 +566,7 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
         {/* Matching Real Cases */}
         <div className="space-y-2.5 pt-2 border-t border-[#D8C6A8]">
           <div className="flex items-center justify-between">
-            <h4 className="text-xs font-bold text-[#2A2016] flex items-center gap-1.5">
+            <h4 className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5 text-[#A6281D]" />
               <span>相关汉唐真案</span>
             </h4>
@@ -642,24 +642,24 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
             categoryLabel="汉唐方"
           />
         </div>
-        <h3 className="font-serif font-bold text-2xl text-[#2A2016]">{ht.name}</h3>
-        <p className="text-xs text-[#6B5644]">经方原型：{ht.prototype}</p>
+        <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">{ht.name}</h3>
+        <p className="text-xs font-serif text-[#6B5644]">经方原型：{ht.prototype}</p>
       </div>
 
       <div className="space-y-4 text-xs sm:text-sm leading-relaxed">
         <div>
-          <h4 className="text-xs font-bold text-[#6B5644] mb-1">主治适应证</h4>
+          <h4 className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">主治适应证</h4>
           <p className="text-[#2A2016] font-serif">{ht.indications}</p>
         </div>
         <div className="pl-3.5 border-l-2 border-[#A6281D] space-y-1">
-          <h4 className="text-xs font-bold text-[#A6281D]">倪师汉唐批注</h4>
+          <h4 className="text-xs font-serif font-bold text-[#A6281D] tracking-wider">倪师汉唐批注</h4>
           <p className="text-[#2A2016] font-serif">{ht.notes}</p>
         </div>
       </div>
 
       {relatedCases.length > 0 && (
         <div className="space-y-2 pt-2 border-t border-[#D8C6A8]">
-          <h4 className="text-xs font-bold text-[#2A2016]">相关临床医案</h4>
+          <h4 className="text-xs font-serif font-bold text-[#2A2016] tracking-wider">相关临床医案</h4>
           <div className="divide-y divide-[#E8DBC5] border-y border-[#E8DBC5]">
             {relatedCases.map(c => (
               <button
@@ -728,7 +728,7 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
             />
           </div>
           <div className="flex items-baseline justify-between gap-2 flex-wrap">
-            <h3 className="font-serif font-bold text-2xl text-[#2A2016]">
+            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
               {acu.name}
               <span className="ml-2 text-sm font-normal text-[#6B5644]">{acu.pinyin}</span>
             </h3>
@@ -958,26 +958,26 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
         </div>
         <div className="flex items-baseline gap-3">
           <span className="text-4xl text-[#2A2016]">{hx.symbol}</span>
-          <h3 className="font-serif font-bold text-2xl text-[#2A2016]">{hx.name}</h3>
+          <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">{hx.name}</h3>
           <span className="text-xs text-[#6B5644]">{hx.pinyin}</span>
         </div>
-        <p className="text-xs text-[#6B5644]">
+        <p className="text-xs font-serif text-[#6B5644]">
           上卦：{hx.upperTrigram} · 下卦：{hx.lowerTrigram}
         </p>
       </div>
 
       <div className="space-y-4 text-xs sm:text-sm leading-relaxed">
         <div>
-          <h4 className="text-xs font-bold text-[#6B5644] mb-1">卦辞与象传</h4>
+          <h4 className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">卦辞与象传</h4>
           <p className="text-[#2A2016] font-serif">{hx.judgment}</p>
           <p className="text-[#6B5644] font-serif mt-1">{hx.image}</p>
         </div>
         <div className="pl-3.5 border-l-2 border-[#A6281D] space-y-1">
-          <h4 className="text-xs font-bold text-[#A6281D]">倪师天纪人间道精解</h4>
+          <h4 className="text-xs font-serif font-bold text-[#A6281D] tracking-wider">倪师天纪人间道精解</h4>
           <p className="text-[#2A2016] font-serif">{hx.niTianjiInsights}</p>
         </div>
         <div>
-          <h4 className="text-xs font-bold text-[#6B5644] mb-1">占断要诀</h4>
+          <h4 className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">占断要诀</h4>
           <p className="text-[#2A2016]">{hx.divinationKey}</p>
         </div>
       </div>

@@ -328,7 +328,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
             </header>
 
             {/* Hairlined 2-column Metadata Row */}
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-b border-[#E8DBC5] text-xs sm:text-sm pr-0 xl:pr-5">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-b border-[#E8DBC5] text-xs sm:text-sm">
               <div>
                 <dt className="text-[11px] font-serif text-[#8A7662] mb-1">经方原型</dt>
                 <dd className="font-serif font-bold text-[#2A2016]">《{selectedFormula.prototype}》</dd>
@@ -339,14 +339,14 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
               </div>
             </dl>
 
-            <section className="space-y-1.5 pr-0 xl:pr-5">
+            <section className="space-y-1.5">
               <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em]">
                 【方剂主治证候与临床运用】
               </div>
               <p className="text-sm text-[#2A2016] leading-relaxed font-serif">{selectedFormula.indications}</p>
             </section>
 
-            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E8DBC5] text-xs pr-0 xl:pr-5">
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E8DBC5] text-xs">
               <div className="space-y-1">
                 <span className="text-[#6B5644] font-serif font-bold block">【经方渊源】</span>
                 <p className="text-[#2A2016] leading-relaxed">
@@ -361,7 +361,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
               </div>
             </section>
 
-            <section className="song-marginalia-note text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed mr-0 xl:mr-5">
+            <section className="song-marginalia-note text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed">
               <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 mb-1">
                 <Info className="w-3.5 h-3.5" />
                 <span>倪师配方心法</span>
@@ -371,7 +371,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
 
             {/* Live Reverse Lookup in 1,257 Clinical Cases */}
             {relatedCases.items.length > 0 && (
-              <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5 pr-0 xl:pr-5">
+              <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
                     <FileText className="w-3.5 h-3.5 text-[#A6281D]" />

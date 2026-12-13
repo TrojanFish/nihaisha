@@ -9,5 +9,8 @@
     "build": "npm run build --workspace=nihaisha-knowledge-base",
     "lint": "npm run lint --workspace=nihaisha-knowledge-base",
     "preview": "npm run preview --workspace=nihaisha-knowledge-base"
+  },
+  "dependencies": {
+    "recharts": "^3.11.3"
   }
 }

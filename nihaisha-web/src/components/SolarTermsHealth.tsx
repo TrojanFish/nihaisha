@@ -768,7 +768,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
               </span>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016]">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
                     {selectedTerm.name} · 四时调摄要诀
                   </h3>
                   {selectedTerm.name === liveInfo.currentName && (
