@@ -10,6 +10,7 @@ import { PageHeader } from './PageHeader';
 import { MobileBackBar } from './MobileBackBar';
 import { BookmarkButton } from './BookmarkButton';
 import { HumanBodyMap } from './HumanBodyMap';
+import { AcupointPairingStudio } from './AcupointPairingStudio';
 import { ReferenceTarget } from './ReferenceDrawer';
 import { matchPinyinQuery } from '../utils/pinyin';
 import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
@@ -74,17 +75,25 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
   const [activeMeridian, setActiveMeridian] = useState<string>(() =>
     parseInitialMeridian(initialItemId)
   );
+  const [atlasMode, setAtlasMode] = useState<'atlas' | 'pairing'>(() =>
+    initialItemId === 'pairing' ? 'pairing' : 'atlas'
+  );
   const [query, setQuery] = useState('');
   const [showBodyMap, setShowBodyMap] = useState(true);
   const [showClassicPairs, setShowClassicPairs] = useState(false);
   const [activePairName, setActivePairName] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
-    initialItemId && !initialItemId.startsWith('meridian:') ? 'detail' : 'list'
+    initialItemId && !initialItemId.startsWith('meridian:') && initialItemId !== 'pairing' ? 'detail' : 'list'
   );
 
   useEffect(() => {
     if (!initialItemId) return;
+    if (initialItemId === 'pairing') {
+      setAtlasMode('pairing');
+      return;
+    }
+    setAtlasMode('atlas');
     if (initialItemId.startsWith('meridian:')) {
       const m = initialItemId.slice('meridian:'.length);
       setActiveMeridian(m);
@@ -167,33 +176,78 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
         title="针灸经络穴位全图鉴与急救九针"
         description="收录十四经脉核心要穴全库，支持六视角天圣铜人明堂图谱（含侧身少阳图）、经典对穴连线演示、涂蜡试针考校与拼音首字母速查。"
         rightAction={
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowClassicPairs(prev => !prev)}
-              className={`px-3 py-1.5 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                showClassicPairs || activePairName
-                  ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
-                  : 'bg-[#FBF6EB] text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D]'
-              }`}
-            >
-              <Award className="w-3.5 h-3.5" />
-              <span>七大对穴</span>
-            </button>
-            <button
-              onClick={() => setShowBodyMap(!showBodyMap)}
-              className={`px-3 py-1.5 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                showBodyMap
-                  ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
-                  : 'bg-[#FBF6EB] text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D]'
-              }`}
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              <span>{showBodyMap ? '收起人体图' : '展开人体图'}</span>
-            </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex border border-[var(--card-border)] bg-[var(--card-bg)] divide-x divide-[var(--card-border)]">
+              <button
+                type="button"
+                onClick={() => setAtlasMode('atlas')}
+                className={`px-3 py-1.5 text-xs font-serif font-bold whitespace-nowrap transition-colors ${
+                  atlasMode === 'atlas'
+                    ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                }`}
+              >
+                铜人寻穴图鉴
+              </button>
+              <button
+                type="button"
+                onClick={() => setAtlasMode('pairing')}
+                className={`px-3 py-1.5 text-xs font-serif font-bold whitespace-nowrap transition-colors ${
+                  atlasMode === 'pairing'
+                    ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+                }`}
+              >
+                五大配穴心法推演
+              </button>
+            </div>
+            {atlasMode === 'atlas' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setShowClassicPairs(prev => !prev)}
+                  className={`px-3 py-1.5 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                    showClassicPairs || activePairName
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent)]'
+                      : 'bg-[var(--card-bg)] text-[var(--text-muted)] border-[var(--card-border)] hover:border-[var(--accent)]'
+                  }`}
+                >
+                  <Award className="w-3.5 h-3.5" />
+                  <span>七大对穴</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowBodyMap(!showBodyMap)}
+                  className={`px-3 py-1.5 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                    showBodyMap
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent)]'
+                      : 'bg-[var(--card-bg)] text-[var(--text-muted)] border-[var(--card-border)] hover:border-[var(--accent)]'
+                  }`}
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{showBodyMap ? '收起人体图' : '展开人体图'}</span>
+                </button>
+              </>
+            )}
           </div>
         }
       />
 
+      {atlasMode === 'pairing' ? (
+        <AcupointPairingStudio
+          onSelectPointByName={ptName => {
+            const found = findPointById(ptName);
+            if (found) {
+              setAtlasMode('atlas');
+              setActiveMeridian('all');
+              setQuery('');
+              selectPointAndTrack(found);
+            }
+          }}
+          onOpenReference={onOpenReference}
+        />
+      ) : (
+        <>
       {/* Collapsible Classic Acupoints Pairs Sheet */}
       {showClassicPairs && (
         <div className="song-sheet p-5 sm:p-6 mb-6 space-y-3">
@@ -581,6 +635,8 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
         </div>
 
       </div>
+        </>
+      )}
 
     </div>
   );

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formulasData } from '../data/formulas';
+import { bencaoHerbsData } from '../data/bencaoHerbs';
 import { hantangData } from '../data/hantangFormulas';
 import { acupunctureData } from '../data/acupuncture';
 import { hexagramsData } from '../data/hexagrams';
@@ -30,6 +31,7 @@ import {
   PenTool,
   Layers,
   ScrollText,
+  Sprout,
 } from 'lucide-react';
 
 interface GlobalSearchModalProps {
@@ -44,6 +46,7 @@ type SearchSection =
   | 'corpus'
   | 'solar'
   | 'formulas'
+  | 'bencao'
   | 'hantang'
   | 'acupoints'
   | 'hexagrams'
@@ -113,6 +116,34 @@ const WORKSPACE_SHORTCUTS: Array<{
     keywords: '健康 自测 十问 睡眠 手脚冰凉 体质 雷达',
   },
   {
+    id: 'ws-bencao',
+    tab: 'bencao',
+    title: '《神农本草经》药典与16组经典药对台',
+    subtitle: '上品中品下品气味归经 · 炮制剂量禁忌 · 倪师药理心法与药对配伍',
+    keywords: '神农本草经 本草 药典 药对 生附子 生石膏 桂枝 麻黄 炮制',
+  },
+  {
+    id: 'ws-transmission',
+    tab: 'transmission',
+    title: '六经传变 · 五行治未病 · 汉唐危重决策树',
+    subtitle: '六经传变路径图 · 见肝之病知肝传脾截断轮 · 阴虚→阳虚→阴实危重辨治',
+    keywords: '六经 传变 五行 治未病 阴实 癌症 胸痹 消渴 肾衰 决策树',
+  },
+  {
+    id: 'ws-diagnostics',
+    tab: 'diagnostics',
+    title: '仲景脉诊 · 腹诊九区 · 胸椎与奇穴压痛诊察台',
+    subtitle: '12大脉象波形图 · 心下痞/结胸/胸胁苦满/蓄血/肠痈腹诊 · T3-T10/胆囊点/阑尾穴',
+    keywords: '脉诊 腹诊 压痛点 胸椎 第五椎 胆囊点 阑尾穴 心下痞 结胸 少腹急结',
+  },
+  {
+    id: 'ws-xiangfa',
+    tab: 'xiangfa',
+    title: '天纪相法与望诊气色同参台',
+    subtitle: '面相十二宫望诊 · 五色入五脏辨生死 · 额凉足温阴阳手诊 · 天纪测字拆字',
+    keywords: '相法 面相 望诊 气色 五色 真脏色 手诊 掌纹 半月痕 测字 拆字 印堂 山根',
+  },
+  {
     id: 'ws-flashcards',
     tab: 'flashcards',
     title: '经方与分卷朱批 SM-2 记忆复习卡',
@@ -130,6 +161,7 @@ const SECTION_META: Record<
   corpus: { label: '十部全本原著正文（穿透检索）', icon: ScrollText, iconColor: 'text-[#A6281D]' },
   solar: { label: '二十四节气', icon: Sun, iconColor: 'text-[#B45309]' },
   formulas: { label: '伤寒金匮经方', icon: FlaskConical, iconColor: 'text-[#A6281D]' },
+  bencao: { label: '神农本草单味药典', icon: Sprout, iconColor: 'text-[#2C6A4F]' },
   hantang: { label: '汉唐方剂（HT 系列）', icon: Pill, iconColor: 'text-[#A6281D]' },
   acupoints: { label: '针灸核心穴位', icon: Activity, iconColor: 'text-[#2C6A4F]' },
   hexagrams: { label: '天纪六十四卦', icon: Compass, iconColor: 'text-[#B45309]' },
@@ -141,6 +173,7 @@ const SECTION_ORDER: SearchSection[] = [
   'tools',
   'notes',
   'formulas',
+  'bencao',
   'hantang',
   'acupoints',
   'cases',
@@ -153,7 +186,7 @@ const SECTION_ORDER: SearchSection[] = [
 const SCOPE_TABS: Array<{ id: FilterScope; label: string }> = [
   { id: 'all', label: '全库十维' },
   { id: 'corpus', label: '全本经文' },
-  { id: 'formulas', label: '经方/汉唐' },
+  { id: 'formulas', label: '经方/本草' },
   { id: 'cases', label: '1257医案' },
   { id: 'acupoints', label: '针灸穴位' },
   { id: 'tianji', label: '卦象/节气' },
@@ -163,7 +196,8 @@ const SCOPE_TABS: Array<{ id: FilterScope; label: string }> = [
 function matchScope(section: SearchSection, scope: FilterScope): boolean {
   if (scope === 'all') return true;
   if (scope === 'corpus') return section === 'corpus' || section === 'books';
-  if (scope === 'formulas') return section === 'formulas' || section === 'hantang';
+  if (scope === 'formulas')
+    return section === 'formulas' || section === 'bencao' || section === 'hantang';
   if (scope === 'cases') return section === 'cases';
   if (scope === 'acupoints') return section === 'acupoints';
   if (scope === 'tianji') return section === 'hexagrams' || section === 'solar';
@@ -361,6 +395,38 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               title: f.name,
               subtitle: f.indications,
               categoryLabel: '经方辨证',
+            },
+          });
+        });
+    }
+
+    // 3b. Shennong Bencao Herbs
+    if (matchScope('bencao', scope)) {
+      bencaoHerbsData
+        .filter(
+          h =>
+            matchPinyinQuery(h.name, q) ||
+            (h.alias && matchPinyinQuery(h.alias, q)) ||
+            matchPinyinQuery(h.niCommentary, q) ||
+            matchPinyinQuery(h.shennongOriginal, q) ||
+            h.meridians.some(m => matchPinyinQuery(m, q))
+        )
+        .slice(0, scope === 'formulas' ? 10 : 4)
+        .forEach(h => {
+          hits.push({
+            uid: `bencao-${h.id}`,
+            section: 'bencao',
+            tab: 'bencao',
+            itemId: h.id,
+            badge: `${h.grade} · ${h.nature}`,
+            title: h.name,
+            subtitle: h.niCommentary,
+            meta: {
+              tab: 'bencao',
+              itemId: h.id,
+              title: `${h.name} · 神农本草经`,
+              subtitle: h.niCommentary,
+              categoryLabel: '神农本草',
             },
           });
         });

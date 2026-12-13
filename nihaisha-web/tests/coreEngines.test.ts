@@ -38,6 +38,8 @@ import {
   buildFormulaComparisonMatrix,
 } from '../src/utils/herbIndex';
 import { formulasData } from '../src/data/formulas';
+import { bencaoHerbsData, CLASSIC_HERB_PAIRS } from '../src/data/bencaoHerbs';
+import { deduceWuShuMotherChild } from '../src/data/acupointPairing';
 import {
   solarToLunar,
   calculateFourPillars,
@@ -45,6 +47,7 @@ import {
   getSanFangSiZheng,
   calculateZiweiChart,
   getZiweiTransitForYear,
+  getPalaceFlyingSihua,
 } from '../src/utils/ziweiEngine';
 import {
   getNajiaOpenPoint,
@@ -391,5 +394,52 @@ describe('7. Ziwei Transit & Tianji Archive (ZiweiProfile + FengshuiPlan)', () =
     expect(getFengshuiPlans()).toHaveLength(0);
   });
 });
+
+describe('8. Complete Renji + Tianji + Diji Knowledge Engines', () => {
+  test('contains >= 85 deduplicated Shanghan & Jingui formulas and complete Bencao grades + 16 drug pairs', () => {
+    expect(formulasData.length).toBeGreaterThanOrEqual(85);
+    const idSet = new Set(formulasData.map(f => f.id));
+    expect(idSet.size).toBe(formulasData.length);
+
+    expect(bencaoHerbsData.some(h => h.grade === '上品')).toBe(true);
+    expect(bencaoHerbsData.some(h => h.grade === '中品')).toBe(true);
+    expect(bencaoHerbsData.some(h => h.grade === '下品')).toBe(true);
+    expect(CLASSIC_HERB_PAIRS).toHaveLength(16);
+  });
+
+  test('deduces WuShu five-element mother-child acupuncture points accurately', () => {
+    const kidneyDef = deduceWuShuMotherChild('足少阴肾经', 'deficiency');
+    expect(kidneyDef).not.toBeNull();
+    expect(kidneyDef!.primaryPoint).toBe('复溜');
+
+    const kidneyExc = deduceWuShuMotherChild('足少阴肾经', 'excess');
+    expect(kidneyExc).not.toBeNull();
+    expect(kidneyExc!.primaryPoint).toBe('涌泉');
+  });
+
+  test('computes Ziwei star brightness, all 6 malefics, Xiaoxian transit, and Palace Flying Sihua', () => {
+    const chart = calculateZiweiChart(1990, 6, 15, 6, 'male');
+    const allMajorStars = chart.palacesByBranch.flatMap(p => p.majorStars);
+    expect(allMajorStars.length).toBe(14);
+    for (const s of allMajorStars) {
+      expect(s.brightness).toBeDefined();
+    }
+
+    const allMinorNames = new Set(chart.palacesByBranch.flatMap(p => p.minorStars.map(a => a.name)));
+    for (const malefic of ['擎羊', '陀罗', '火星', '铃星', '地空', '地劫']) {
+      expect(allMinorNames.has(malefic)).toBe(true);
+    }
+
+    const transit = getZiweiTransitForYear(chart, 1990, 2026);
+    expect(transit.xiaoxianPalace.palaceName.length).toBeGreaterThan(0);
+    expect(transit.xiaoxianBranchIdx).toBeGreaterThanOrEqual(0);
+    expect(transit.xiaoxianBranchIdx).toBeLessThan(12);
+
+    const flying = getPalaceFlyingSihua(chart, chart.mingBranchIdx);
+    expect(flying.flights).toHaveLength(4);
+    expect(flying.flights.map(f => f.type)).toEqual(['禄', '权', '科', '忌']);
+  });
+});
+
 
 

@@ -100,6 +100,18 @@ const SolarTermsHealth = lazyWithRetry(() =>
 const StudyFlashcards = lazyWithRetry(() =>
   import('./components/StudyFlashcards').then(m => ({ default: m.StudyFlashcards }))
 );
+const BencaoAtlas = lazyWithRetry(() =>
+  import('./components/BencaoAtlas').then(m => ({ default: m.BencaoAtlas }))
+);
+const TransmissionAtlas = lazyWithRetry(() =>
+  import('./components/TransmissionAtlas').then(m => ({ default: m.TransmissionAtlas }))
+);
+const DiagnosticsAtlas = lazyWithRetry(() =>
+  import('./components/DiagnosticsAtlas').then(m => ({ default: m.DiagnosticsAtlas }))
+);
+const XiangfaAtlas = lazyWithRetry(() =>
+  import('./components/XiangfaAtlas').then(m => ({ default: m.XiangfaAtlas }))
+);
 const GlobalSearchModal = lazyWithRetry(() =>
   import('./components/GlobalSearchModal').then(m => ({ default: m.GlobalSearchModal }))
 );
@@ -250,7 +262,11 @@ const AppContent: React.FC = () => {
     const CHORD_ROUTES: Record<string, TabId> = {
       h: 'home',
       r: 'reader',
+      b: 'bencao',
       m: 'matcher',
+      t: 'transmission',
+      p: 'diagnostics',
+      x: 'xiangfa',
       c: 'cases',
       f: 'flashcards',
       d: 'converter',
@@ -419,6 +435,34 @@ const AppContent: React.FC = () => {
             )}
             {route.tab === 'health' && (
               <HealthAssessment
+                onNavigate={navigate}
+                onOpenReference={setReferenceTarget}
+              />
+            )}
+            {route.tab === 'bencao' && (
+              <BencaoAtlas
+                initialItemId={route.itemId}
+                onNavigate={navigate}
+                onOpenReference={setReferenceTarget}
+              />
+            )}
+            {route.tab === 'transmission' && (
+              <TransmissionAtlas
+                initialItemId={route.itemId}
+                onNavigate={navigate}
+                onOpenReference={setReferenceTarget}
+              />
+            )}
+            {route.tab === 'diagnostics' && (
+              <DiagnosticsAtlas
+                initialItemId={route.itemId}
+                onNavigate={navigate}
+                onOpenReference={setReferenceTarget}
+              />
+            )}
+            {route.tab === 'xiangfa' && (
+              <XiangfaAtlas
+                initialItemId={route.itemId}
                 onNavigate={navigate}
                 onOpenReference={setReferenceTarget}
               />

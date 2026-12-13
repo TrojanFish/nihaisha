@@ -330,10 +330,74 @@ const LU_CUN_BRANCH = [2, 3, 5, 6, 5, 6, 8, 9, 11, 0]; // 甲寅 乙卯 丙戊�
 const KUI_BRANCH = [1, 0, 11, 11, 1, 0, 1, 6, 3, 3]; // 天魁
 const YUE_BRANCH = [7, 8, 9, 9, 7, 8, 7, 2, 5, 5]; // 天钺
 
+export type StarBrightness = '庙' | '旺' | '得' | '利' | '平' | '不' | '陷';
+
+// Authentic Zi Wei Dou Shu 14 Major + Core Auxiliary Brightness Table indexed by Earthly Branch 0(子)..11(亥)
+export const STAR_BRIGHTNESS_TABLE: Record<string, readonly StarBrightness[]> = {
+  //            子    丑    寅    卯    辰    巳    午    未    申    酉    戌    亥
+  紫微: ['平', '庙', '庙', '旺', '得', '旺', '庙', '庙', '旺', '平', '得', '旺'],
+  天机: ['庙', '陷', '得', '旺', '利', '平', '庙', '陷', '得', '旺', '利', '平'],
+  太阳: ['陷', '不', '旺', '庙', '旺', '旺', '庙', '得', '得', '平', '不', '陷'],
+  武曲: ['旺', '庙', '得', '利', '庙', '平', '旺', '庙', '得', '利', '庙', '平'],
+  天同: ['旺', '不', '利', '平', '平', '庙', '陷', '不', '旺', '平', '平', '庙'],
+  廉贞: ['平', '利', '庙', '平', '利', '陷', '平', '利', '庙', '平', '利', '陷'],
+  天府: ['庙', '庙', '庙', '得', '庙', '得', '旺', '庙', '得', '旺', '庙', '得'],
+  太阴: ['庙', '庙', '旺', '陷', '陷', '陷', '不', '不', '利', '旺', '旺', '庙'],
+  贪狼: ['旺', '庙', '平', '利', '庙', '陷', '旺', '庙', '平', '利', '庙', '陷'],
+  巨门: ['旺', '不', '庙', '庙', '陷', '旺', '旺', '不', '庙', '庙', '陷', '旺'],
+  天相: ['庙', '庙', '庙', '陷', '得', '得', '庙', '得', '庙', '陷', '得', '得'],
+  天梁: ['庙', '旺', '庙', '庙', '旺', '陷', '庙', '旺', '陷', '得', '旺', '陷'],
+  七杀: ['旺', '庙', '庙', '旺', '庙', '平', '旺', '庙', '庙', '旺', '庙', '平'],
+  破军: ['庙', '旺', '得', '陷', '旺', '平', '庙', '旺', '得', '陷', '旺', '平'],
+  文昌: ['得', '庙', '陷', '利', '得', '庙', '陷', '利', '得', '庙', '陷', '利'],
+  文曲: ['得', '庙', '平', '旺', '得', '庙', '陷', '旺', '得', '庙', '平', '旺'],
+  擎羊: ['陷', '庙', '平', '陷', '庙', '平', '平', '庙', '平', '陷', '庙', '平'],
+  陀罗: ['平', '庙', '陷', '平', '庙', '陷', '平', '庙', '陷', '平', '庙', '陷'],
+  火星: ['平', '得', '庙', '利', '陷', '得', '庙', '利', '陷', '得', '庙', '利'],
+  铃星: ['陷', '陷', '庙', '庙', '旺', '旺', '庙', '旺', '旺', '陷', '庙', '庙'],
+};
+
+export function getStarBrightness(starName: string, branchIdx: number): StarBrightness | undefined {
+  const row = STAR_BRIGHTNESS_TABLE[starName];
+  if (!row) return undefined;
+  return row[((branchIdx % 12) + 12) % 12];
+}
+
+// 火星与铃星起宫表 (依生年地支三合局，再顺数生时)
+const HUO_XING_START: Record<number, number> = {
+  // 寅午戌起丑(1), 申子辰起寅(2), 巳酉丑起卯(3), 亥卯未起酉(9)
+  2: 1, 6: 1, 10: 1,
+  8: 2, 0: 2, 4: 2,
+  5: 3, 9: 3, 1: 3,
+  11: 9, 3: 9, 7: 9,
+};
+const LING_XING_START: Record<number, number> = {
+  // 寅午戌起卯(3), 其余申子辰/巳酉丑/亥卯未皆起戌(10)
+  2: 3, 6: 3, 10: 3,
+  8: 10, 0: 10, 4: 10,
+  5: 10, 9: 10, 1: 10,
+  11: 10, 3: 10, 7: 10,
+};
+// 天马星 (依生年地支三合局冲马位)
+const TIAN_MA_BRANCH: Record<number, number> = {
+  2: 8, 6: 8, 10: 8, // 寅午戌马在申(8)
+  8: 2, 0: 2, 4: 2,  // 申子辰马在寅(2)
+  5: 11, 9: 11, 1: 11, // 巳酉丑马在亥(11)
+  11: 5, 3: 5, 7: 5, // 亥卯未马在巳(5)
+};
+// 小限起宫 (1岁虚岁所在宫位地支)
+const XIAOXIAN_START_BRANCH: Record<number, number> = {
+  2: 4, 6: 4, 10: 4,   // 寅午戌起辰(4)
+  8: 10, 0: 10, 4: 10, // 申子辰起戌(10)
+  5: 7, 9: 7, 1: 7,    // 巳酉丑起未(7)
+  11: 1, 3: 1, 7: 1,   // 亥卯未起丑(1)
+};
+
 export interface ZiweiStar {
   name: string;
   tier: 'major' | 'auspicious' | 'malefic';
   sihua?: '禄' | '权' | '科' | '忌';
+  brightness?: StarBrightness;
 }
 
 export interface ZiweiPalace {
@@ -361,6 +425,8 @@ export interface ZiweiMedicalInsight {
 export interface ZiweiChartResult {
   fourPillars: FourPillarsResult;
   lunar: LunarDateInfo;
+  gender: 'male' | 'female';
+  lunarYearBranchIdx: number;
   bureauNum: 2 | 3 | 4 | 5 | 6;
   bureauName: string;
   mingBranchIdx: number;
@@ -547,7 +613,7 @@ export function calculateZiweiChart(
   putMajor(tianfuBranchIdx + 6, '七杀');
   putMajor(tianfuBranchIdx + 10, '破军');
 
-  // 7. 安辅煞星 (左辅、右弼、文昌、文曲、天魁、天钺、禄存、擎羊、陀罗)
+  // 7. 安六吉星、六煞星与禄马鸾喜 (昌曲辅弼魁钺、羊陀火铃空劫、禄存天马红鸾天喜)
   const minorByBranch: Array<{ name: string; tier: 'auspicious' | 'malefic' }>[] = Array.from(
     { length: 12 },
     () => []
@@ -556,6 +622,7 @@ export function calculateZiweiChart(
     minorByBranch[((branchIdx % 12) + 12) % 12].push({ name, tier });
   };
 
+  // 六吉星
   putMinor(4 + (lunar.lunarMonth - 1), '左辅', 'auspicious');
   putMinor(10 - (lunar.lunarMonth - 1), '右弼', 'auspicious');
   putMinor(10 - hourBranchIdx, '文昌', 'auspicious');
@@ -563,10 +630,23 @@ export function calculateZiweiChart(
   putMinor(KUI_BRANCH[lyStemIdx], '天魁', 'auspicious');
   putMinor(YUE_BRANCH[lyStemIdx], '天钺', 'auspicious');
 
+  // 禄存 + 擎羊 + 陀罗
   const lucunPos = LU_CUN_BRANCH[lyStemIdx];
   putMinor(lucunPos, '禄存', 'auspicious');
   putMinor(lucunPos + 1, '擎羊', 'malefic');
   putMinor(lucunPos - 1, '陀罗', 'malefic');
+
+  // 火星 + 铃星 + 地空 + 地劫 (完备六煞星)
+  putMinor(HUO_XING_START[lyBranchIdx] + hourBranchIdx, '火星', 'malefic');
+  putMinor(LING_XING_START[lyBranchIdx] + hourBranchIdx, '铃星', 'malefic');
+  putMinor(11 - hourBranchIdx, '地空', 'malefic');
+  putMinor(11 + hourBranchIdx, '地劫', 'malefic');
+
+  // 天马 + 红鸾 + 天喜
+  putMinor(TIAN_MA_BRANCH[lyBranchIdx], '天马', 'auspicious');
+  const hongluanPos = (((3 - lyBranchIdx) % 12) + 12) % 12;
+  putMinor(hongluanPos, '红鸾', 'auspicious');
+  putMinor(hongluanPos + 6, '天喜', 'auspicious');
 
   // 8. 生年四化
   const yearStemChar = HEAVENLY_STEMS[lyStemIdx];
@@ -608,11 +688,13 @@ export function calculateZiweiChart(
         name,
         tier: 'major' as const,
         sihua: findSihuaTag(name),
+        brightness: getStarBrightness(name, branchIdx),
       })),
       minorStars: minorByBranch[branchIdx].map(st => ({
         name: st.name,
         tier: st.tier,
         sihua: findSihuaTag(st.name),
+        brightness: getStarBrightness(st.name, branchIdx),
       })),
       daxianRange: `${startAge}–${startAge + 9}岁`,
     };
@@ -629,6 +711,8 @@ export function calculateZiweiChart(
   return {
     fourPillars,
     lunar,
+    gender,
+    lunarYearBranchIdx: lyBranchIdx,
     bureauNum: bureau.num,
     bureauName: bureau.name,
     mingBranchIdx,
@@ -666,6 +750,8 @@ export interface ZiweiTransitInfo {
   liunianGanzhi: string;
   liunianPalace: ZiweiPalace;
   liunianSihua: { stem: string; lu: string; quan: string; ke: string; ji: string; desc: string };
+  xiaoxianBranchIdx: number;
+  xiaoxianPalace: ZiweiPalace;
 }
 
 export function getZiweiTransitForYear(
@@ -696,6 +782,15 @@ export function getZiweiTransitForYear(
   const liunianPalace = chart.palacesByBranch[liunianBranchIdx];
   const liunianRaw = SI_HUA_TABLE[liunianStem] || SI_HUA_TABLE['甲'];
 
+  // 小限: 男顺女逆，1岁起于三合对宫起限地支
+  const xiaoStart = XIAOXIAN_START_BRANCH[chart.lunarYearBranchIdx] ?? 4;
+  const ageStep = (nominalAge - 1) % 12;
+  const xiaoxianBranchIdx =
+    chart.gender === 'male'
+      ? (xiaoStart + ageStep) % 12
+      : (((xiaoStart - ageStep) % 12) + 12) % 12;
+  const xiaoxianPalace = chart.palacesByBranch[xiaoxianBranchIdx];
+
   return {
     targetYear,
     nominalAge,
@@ -723,6 +818,88 @@ export function getZiweiTransitForYear(
       ji: `${liunianRaw.ji}化忌`,
       desc: liunianRaw.desc,
     },
+    xiaoxianBranchIdx,
+    xiaoxianPalace,
   };
 }
+
+export interface PalaceFlyingStarItem {
+  type: '禄' | '权' | '科' | '忌';
+  starName: string;
+  targetBranchIdx: number;
+  targetPalaceName: string;
+  targetGanzhi: string;
+  isSelfOutward: boolean; // 离心自化：飞入本宫
+  isIntoOpposite: boolean; // 冲照对宫
+}
+
+export interface PalaceFlyingSihuaResult {
+  sourceBranchIdx: number;
+  sourcePalaceName: string;
+  sourceStem: string;
+  flights: PalaceFlyingStarItem[];
+  inwardFromOpposite: Array<{ type: '禄' | '权' | '科' | '忌'; starName: string; fromPalaceName: string }>;
+}
+
+export function getPalaceFlyingSihua(
+  chart: ZiweiChartResult,
+  sourceBranchIdx: number
+): PalaceFlyingSihuaResult {
+  const source = chart.palacesByBranch[sourceBranchIdx];
+  const oppIdx = (sourceBranchIdx + 6) % 12;
+  const oppPalace = chart.palacesByBranch[oppIdx];
+  const raw = SI_HUA_TABLE[source.stem] || SI_HUA_TABLE['甲'];
+
+  const locateStarPalace = (starName: string): ZiweiPalace => {
+    const found = chart.palacesByBranch.find(
+      p => p.majorStars.some(s => s.name === starName) || p.minorStars.some(s => s.name === starName)
+    );
+    return found || source;
+  };
+
+  const pairs: Array<{ type: '禄' | '权' | '科' | '忌'; starName: string }> = [
+    { type: '禄', starName: raw.lu },
+    { type: '权', starName: raw.quan },
+    { type: '科', starName: raw.ke },
+    { type: '忌', starName: raw.ji },
+  ];
+
+  const flights: PalaceFlyingStarItem[] = pairs.map(({ type, starName }) => {
+    const target = locateStarPalace(starName);
+    return {
+      type,
+      starName,
+      targetBranchIdx: target.branchIdx,
+      targetPalaceName: target.palaceName,
+      targetGanzhi: target.ganzhi,
+      isSelfOutward: target.branchIdx === sourceBranchIdx,
+      isIntoOpposite: target.branchIdx === oppIdx,
+    };
+  });
+
+  // 向心自化：对宫宫干四化飞入本宫
+  const oppRaw = SI_HUA_TABLE[oppPalace.stem] || SI_HUA_TABLE['甲'];
+  const oppPairs: Array<{ type: '禄' | '权' | '科' | '忌'; starName: string }> = [
+    { type: '禄', starName: oppRaw.lu },
+    { type: '权', starName: oppRaw.quan },
+    { type: '科', starName: oppRaw.ke },
+    { type: '忌', starName: oppRaw.ji },
+  ];
+  const inwardFromOpposite = oppPairs
+    .filter(({ starName }) => locateStarPalace(starName).branchIdx === sourceBranchIdx)
+    .map(({ type, starName }) => ({
+      type,
+      starName,
+      fromPalaceName: oppPalace.palaceName,
+    }));
+
+  return {
+    sourceBranchIdx,
+    sourcePalaceName: source.palaceName,
+    sourceStem: source.stem,
+    flights,
+    inwardFromOpposite,
+  };
+}
+
 

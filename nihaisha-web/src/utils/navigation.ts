@@ -3,6 +3,10 @@ export type SpaceId = 'home' | 'study' | 'clinic' | 'cosmos';
 export type TabId =
   | 'home'
   | 'matcher'
+  | 'bencao'
+  | 'transmission'
+  | 'diagnostics'
+  | 'xiangfa'
   | 'cases'
   | 'flashcards'
   | 'converter'
@@ -33,6 +37,10 @@ export interface RecentStudyItem {
 const VALID_TABS = new Set<TabId>([
   'home',
   'matcher',
+  'bencao',
+  'transmission',
+  'diagnostics',
+  'xiangfa',
   'cases',
   'flashcards',
   'converter',
@@ -56,14 +64,18 @@ const SPACE_ALIAS_DEFAULT_TAB: Record<Exclude<SpaceId, 'home'>, TabId> = {
 export const TAB_TO_SPACE: Record<TabId, SpaceId> = {
   home: 'home',
   reader: 'study',
+  bencao: 'study',
   flashcards: 'study',
   matcher: 'clinic',
+  transmission: 'clinic',
+  diagnostics: 'clinic',
   hantang: 'clinic',
   cases: 'clinic',
   health: 'clinic',
   converter: 'clinic',
   acupuncture: 'cosmos',
   hexagrams: 'cosmos',
+  xiangfa: 'cosmos',
   meridian_clock: 'cosmos',
   solar_terms: 'cosmos',
   tianji_calc: 'cosmos',
@@ -84,21 +96,24 @@ export const SPACE_DEFINITIONS: SpaceDefinition[] = [
     id: 'study',
     numeral: '壹',
     label: '研经书房',
-    subtitle: '人纪五经、天纪三道精读与朱批伴读、收藏闪卡复习',
+    subtitle: '人纪五经、天纪三道、地纪遗稿精读，神农本草药典与闪卡复习',
     defaultTab: 'reader',
     subTabs: [
-      { id: 'reader', label: '典籍精读', shortDesc: '12 部经典原文与朱批浮笺' },
-      { id: 'flashcards', label: '记忆复习', shortDesc: '收藏条目与经方主证自测' },
+      { id: 'reader', label: '典籍精读', shortDesc: '13 部经典原文、地纪遗稿与朱批浮笺' },
+      { id: 'bencao', label: '神农本草典', shortDesc: '三品药性、炮制剂量与16组经典药对' },
+      { id: 'flashcards', label: '记忆复习', shortDesc: '收藏条目与经方主证 SM-2 自测' },
     ],
   },
   {
     id: 'clinic',
     numeral: '贰',
     label: '临证案台',
-    subtitle: '症状辨证、汉制克数换算、汉唐百方、1257真案与十问自测',
+    subtitle: '症状辨证、六经传变治未病、脉腹压痛诊法、汉唐百方与1257真案',
     defaultTab: 'matcher',
     subTabs: [
-      { id: 'matcher', label: '辨证查方', shortDesc: '320+ 经方与内联克数换算' },
+      { id: 'matcher', label: '辨证查方', shortDesc: '89 经方与伤寒金匮合方查证' },
+      { id: 'transmission', label: '六经传变图', shortDesc: '六经传变、五行治未病与危重决策树' },
+      { id: 'diagnostics', label: '脉诊与腹诊', shortDesc: '仲景脉波图、腹诊九区与胸椎压痛点' },
       { id: 'cases', label: '1257 医案', shortDesc: '佛州汉唐实证医案检索' },
       { id: 'hantang', label: '汉唐百方', shortDesc: 'HT-01 至 HT-100 专方' },
       { id: 'health', label: '十问自测', shortDesc: '六大健康金标准自查' },
@@ -109,15 +124,16 @@ export const SPACE_DEFINITIONS: SpaceDefinition[] = [
     id: 'cosmos',
     numeral: '叁',
     label: '天时象数',
-    subtitle: '经络穴位互动图鉴、64卦实时变爻、子午流注、节气与阳宅',
+    subtitle: '针灸五大配穴、64卦纳甲变爻、紫微飞星、人相望诊、阳宅与节气',
     defaultTab: 'acupuncture',
     subTabs: [
-      { id: 'acupuncture', label: '经络穴位', shortDesc: '人体铜人定位与急救九针' },
-      { id: 'hexagrams', label: '64 卦变爻台', shortDesc: '实时拨爻变卦与天纪精解' },
-      { id: 'meridian_clock', label: '子午流注', shortDesc: '十二时辰当令经脉与开穴' },
-      { id: 'solar_terms', label: '二十四节气', shortDesc: '四时饮食起居与经方备要' },
-      { id: 'tianji_calc', label: '紫微排盘', shortDesc: '生辰四柱命卦速排' },
-      { id: 'fengshui', label: '阳宅罗盘', shortDesc: '九宫八卦方位立极' },
+      { id: 'acupuncture', label: '经络与配穴', shortDesc: '铜人定位、五输母子补泻与俞募原络' },
+      { id: 'hexagrams', label: '64 卦变爻台', shortDesc: '金钱起卦、纳甲变爻与天纪精解' },
+      { id: 'tianji_calc', label: '紫微飞星盘', shortDesc: '庙旺六煞、大小限与宫干飞星自化' },
+      { id: 'xiangfa', label: '相法与望诊', shortDesc: '面相十二宫、五色辨生死、手诊测字' },
+      { id: 'fengshui', label: '阳宅罗盘', shortDesc: '九宫八卦立极与长幼名位自查' },
+      { id: 'meridian_clock', label: '子午流注', shortDesc: '十二时辰当令经脉与灵龟八法开穴' },
+      { id: 'solar_terms', label: '二十四节气', shortDesc: '四时饮食起居与当令经方备要' },
     ],
   },
 ];

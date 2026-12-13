@@ -11,6 +11,7 @@ import {
   calculateZiweiChart,
   getSanFangSiZheng,
   getZiweiTransitForYear,
+  getPalaceFlyingSihua,
   ZiweiPalace,
 } from '../utils/ziweiEngine';
 import {
@@ -274,6 +275,11 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
   const pOpp = CENTER_EDGE_ANCHOR[sfsz.opposite];
   const pTriA = CENTER_EDGE_ANCHOR[sfsz.trineA];
   const pTriB = CENTER_EDGE_ANCHOR[sfsz.trineB];
+
+  const flyingSihua = useMemo(
+    () => getPalaceFlyingSihua(chart, activePalace.branchIdx),
+    [chart, activePalace.branchIdx]
+  );
 
   // Formatted text for Song-edition ExportCardModal
   const exportCardContent = useMemo(() => {
@@ -707,6 +713,9 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
               <span className="text-[var(--jade)] font-bold">
                 流年：{transit.liunianGanzhi} · 入{transit.liunianPalace.palaceName}
               </span>
+              <span className="text-[var(--accent)] font-bold">
+                小限：{transit.xiaoxianPalace.ganzhi} · 入{transit.xiaoxianPalace.palaceName}
+              </span>
             </div>
           </div>
 
@@ -898,13 +907,14 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
             const isTrine = role === '三合';
             const isActiveDaxian = branchIdx === transit.daxianPalace.branchIdx;
             const isActiveLiunian = branchIdx === transit.liunianBranchIdx;
+            const isActiveXiaoxian = branchIdx === transit.xiaoxianBranchIdx;
 
             return (
               <button
                 key={branchIdx}
                 type="button"
                 onClick={() => setSelectedBranchIdx(branchIdx)}
-                className={`${GRID_POS_BY_BRANCH[branchIdx]} text-left p-3 sm:p-3.5 min-h-[132px] sm:min-h-[152px] flex flex-col justify-between transition-colors relative border-t-2 ${
+                className={`${GRID_POS_BY_BRANCH[branchIdx]} text-left p-3 sm:p-3.5 min-h-[138px] sm:min-h-[158px] flex flex-col justify-between transition-colors relative border-t-2 ${
                   isSelf
                     ? 'bg-[var(--bg-surface-soft)] border-t-[var(--accent)]'
                     : isOpp
@@ -916,7 +926,7 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
               >
                 {/* Top: Major & Minor Stars + Transit Tags */}
                 <div className="space-y-1.5">
-                  {(isActiveDaxian || isActiveLiunian) && (
+                  {(isActiveDaxian || isActiveLiunian || isActiveXiaoxian) && (
                     <div className="flex items-center gap-1 flex-wrap mb-1">
                       {isActiveDaxian && (
                         <span className="px-1.5 py-0 border border-[var(--gold)] bg-[var(--gold-soft)] text-[9px] font-serif font-bold text-[var(--gold)]">
@@ -926,6 +936,11 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
                       {isActiveLiunian && (
                         <span className="px-1.5 py-0 border border-[var(--jade)] bg-[var(--jade-soft)] text-[9px] font-serif font-bold text-[var(--jade)]">
                           {transit.liunianGanzhi}流年
+                        </span>
+                      )}
+                      {isActiveXiaoxian && (
+                        <span className="px-1.5 py-0 border border-[var(--accent-border)] bg-[var(--accent-light)] text-[9px] font-serif font-bold text-[var(--accent)]">
+                          小限
                         </span>
                       )}
                     </div>
@@ -939,6 +954,19 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
                           className="inline-flex items-center gap-0.5 text-xs sm:text-sm font-serif font-bold text-[var(--accent)]"
                         >
                           <span>{st.name}</span>
+                          {st.brightness && (
+                            <span
+                              className={`text-[9px] font-normal ${
+                                st.brightness === '庙' || st.brightness === '旺'
+                                  ? 'text-[var(--jade)]'
+                                  : st.brightness === '陷' || st.brightness === '不'
+                                  ? 'text-[var(--gold)]'
+                                  : 'text-[var(--text-subtle)]'
+                              }`}
+                            >
+                              {st.brightness}
+                            </span>
+                          )}
                           {st.sihua && (
                             <span
                               className={`text-[9px] px-1 py-0 leading-tight font-bold ${SIHUA_BADGE_STYLE[st.sihua]}`}
@@ -965,6 +993,9 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
                           }`}
                         >
                           <span>{st.name}</span>
+                          {st.brightness && (
+                            <span className="text-[8px] opacity-75">{st.brightness}</span>
+                          )}
                           {st.sihua && (
                             <span
                               className={`text-[8px] px-0.5 leading-tight font-bold ${SIHUA_BADGE_STYLE[st.sihua]}`}
@@ -1082,6 +1113,61 @@ export const TianjiCalculator: React.FC<TianjiCalculatorProps> = ({
                 </div>
               </button>
             ))}
+          </div>
+
+          {/* Palace Flying Sihua & Self-Transformation Panel (宫干飞星四化与自化推演) */}
+          <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <span className="text-xs font-serif font-bold text-[var(--text-main)]">
+                宫干飞星四化（{flyingSihua.sourcePalaceName} · {flyingSihua.sourceStem}干飞出）
+              </span>
+              <span className="text-[11px] font-serif text-[var(--text-subtle)]">
+                点击飞入宫位可追踪流向
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
+              {flyingSihua.flights.map(fl => (
+                <button
+                  key={fl.type}
+                  type="button"
+                  onClick={() => setSelectedBranchIdx(fl.targetBranchIdx)}
+                  className="bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] p-2.5 text-left space-y-1 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={`text-[10px] px-1 py-0 font-bold ${SIHUA_BADGE_STYLE[fl.type]}`}>
+                      化{fl.type}
+                    </span>
+                    {fl.isSelfOutward ? (
+                      <span className="text-[10px] font-serif font-bold text-[var(--accent)]">
+                        离心自化
+                      </span>
+                    ) : fl.isIntoOpposite ? (
+                      <span className="text-[10px] font-serif font-bold text-[var(--gold)]">
+                        飞入对宫
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="text-xs font-serif font-bold text-[var(--text-main)]">
+                    {fl.starName}
+                  </div>
+                  <div className="text-[11px] font-serif text-[var(--text-muted)]">
+                    入{fl.targetPalaceName} ({fl.targetGanzhi})
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            {flyingSihua.inwardFromOpposite.length > 0 && (
+              <div className="text-[11px] font-serif text-[var(--jade)] pt-1 border-t border-[var(--card-border-subtle)]">
+                <strong>向心自化提示：</strong>
+                对宫（{flyingSihua.inwardFromOpposite[0].fromPalaceName}）宫干飞入本宫：
+                {flyingSihua.inwardFromOpposite
+                  .map(item => `${item.starName}化${item.type}`)
+                  .join('、')}
+                ，主外缘力量回引本宫，逢大限流年引动尤显。
+              </div>
+            )}
           </div>
 
           <div className="song-marginalia-note space-y-2">

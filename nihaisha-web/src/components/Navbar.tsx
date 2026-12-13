@@ -126,15 +126,23 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getSubGridClass = (count: number) => {
     if (count <= 2) return 'grid-cols-2';
+    if (count === 3) return 'grid-cols-3';
     // 5 items: symmetric 3+2 (6-col span) on md/lg so zero orphan blank cell appears; 5-in-1 row on xl+
     if (count === 5) return 'grid-cols-6 xl:grid-cols-5';
+    // 7 items: symmetric 4+3 (12-col span: first 4 x col-span-3, last 3 x col-span-4) for zero orphan cells
+    if (count === 7) return 'grid-cols-12';
     // 6 items: spacious 3x2 on md-xl, full 6-in-1 single row on 2xl+
     return 'grid-cols-3 2xl:grid-cols-6';
   };
 
   const getSubCellSpanClass = (count: number, idx: number) => {
-    if (count !== 5) return '';
-    return idx < 3 ? 'col-span-2 xl:col-span-1' : 'col-span-3 xl:col-span-1';
+    if (count === 5) {
+      return idx < 3 ? 'col-span-2 xl:col-span-1' : 'col-span-3 xl:col-span-1';
+    }
+    if (count === 7) {
+      return idx < 4 ? 'col-span-3' : 'col-span-4';
+    }
+    return '';
   };
 
   return (

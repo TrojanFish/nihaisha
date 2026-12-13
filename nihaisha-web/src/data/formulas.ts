@@ -1,3 +1,5 @@
+import { formulasExtendedData } from './formulasExtended';
+
 export interface Formula {
   id: string;
   name: string;
@@ -11,7 +13,7 @@ export interface Formula {
   contraindications: string;
 }
 
-export const formulasData: Formula[] = [
+const baseFormulasData: Formula[] = [
   {
     "id": "f-guizhi",
     "name": "桂枝汤",
@@ -1598,3 +1600,11 @@ export const formulasData: Formula[] = [
     "contraindications": "脾虚便溏腹泻、湿痰壅盛者慎用。"
   }
 ];
+
+const baseFormulaIds = new Set(baseFormulasData.map(f => f.id));
+export const formulasData: Formula[] = [
+  ...baseFormulasData,
+  ...formulasExtendedData.filter(f => !baseFormulaIds.has(f.id)),
+];
+
+
