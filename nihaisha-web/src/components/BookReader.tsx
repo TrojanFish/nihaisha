@@ -105,6 +105,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
     }
   });
   const [copied, setCopied] = useState(false);
+  const [readProgress, setReadProgress] = useState(0);
 
   const toggleWusilanMode = () => {
     setWusilanMode(prev => {
@@ -139,6 +140,23 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
       : 0
   );
   const [fullTextSearch, setFullTextSearch] = useState('');
+
+  useEffect(() => {
+    const updateProgress = () => {
+      const doc = document.documentElement;
+      const scrollTop = window.scrollY || doc.scrollTop || 0;
+      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (scrollTop / maxScroll) * 100));
+      setReadProgress(pct);
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, [selectedBook.id, selectedChapter.id, selectedSectionIdx, readMode]);
 
   useEffect(() => {
     const match = findBookMatch(initialItemId);
@@ -578,6 +596,16 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 relative">
+      {/* Fixed 2px Cinnabar Reading Progress Hairline (宋版朱线阅读进度尺) */}
+      <div
+        aria-hidden="true"
+        className="fixed top-[60px] left-0 right-0 h-[2px] bg-[#D8C6A8]/35 z-30 pointer-events-none print:hidden"
+      >
+        <div
+          className="h-full bg-[#A6281D] transition-[width] duration-75 ease-out"
+          style={{ width: `${readProgress.toFixed(1)}%` }}
+        />
+      </div>
       
       {/* Unified Page Header */}
       <PageHeader

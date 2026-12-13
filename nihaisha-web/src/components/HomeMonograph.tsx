@@ -17,7 +17,13 @@ import {
   toggleBookmark,
   getAllChapterNotes,
   getCustomFlashcards,
-  getMasteredCardIds,
+  getFlashcardSrsMap,
+  isCardDueForReview,
+  getStudyStreak,
+  getSavedPrescriptions,
+  subscribeFlashcardSrs,
+  subscribeStudyActivity,
+  subscribeSavedPrescriptions,
 } from '../utils/studyProgress';
 import { flashcardsData } from '../data/flashcards';
 import {
@@ -129,9 +135,20 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
     recentItems.length > 0 ? 'recent' : 'starter'
   );
 
+  const [studyVersion, setStudyVersion] = useState(0);
+
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
+    const bump = () => setStudyVersion(v => v + 1);
+    const u1 = subscribeFlashcardSrs(bump);
+    const u2 = subscribeStudyActivity(bump);
+    const u3 = subscribeSavedPrescriptions(bump);
+    return () => {
+      clearInterval(timer);
+      u1();
+      u2();
+      u3();
+    };
   }, []);
 
   const todayCelestial = useMemo(() => {
@@ -169,13 +186,20 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
       }
     }
 
-    const masteredCount = getMasteredCardIds().length;
-    const customCardsCount = getCustomFlashcards().length;
-    const totalCards = flashcardsData.length + bookmarks.length + customCardsCount;
-    const pendingCards = Math.max(0, totalCards - masteredCount);
+    const srsMap = getFlashcardSrsMap();
+    const customCards = getCustomFlashcards();
+    const allCardIds: string[] = [
+      ...flashcardsData.map(c => c.id),
+      ...bookmarks.map(b => `bm-${b.key}`),
+      ...customCards.map(c => c.id),
+    ];
+    const nowTs = now.getTime();
+    const dueTodayCount = allCardIds.filter(id => isCardDueForReview(id, srsMap, nowTs)).length;
+    const streak = getStudyStreak();
     const chapterNotesCount = Object.values(getAllChapterNotes()).filter(
       n => n.content.trim().length > 0
     ).length;
+    const savedRxCount = getSavedPrescriptions().length;
 
     const shortLunar = lunar.label.replace(/^农历\s*\d+年/, '');
 
@@ -187,10 +211,13 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
       monthGanzhi: pillars.month,
       dayGanzhi: pillars.day,
       shortLunar,
-      pendingCards,
+      dueTodayCount,
+      streakDays: streak.currentStreak,
+      todayReviews: streak.todayCount,
       chapterNotesCount,
+      savedRxCount,
     };
-  }, [now, bookmarks.length]);
+  }, [now, bookmarks, studyVersion]);
 
   useEffect(() => {
     if (!query.trim() || mergedCases.length > 0 || casesLoading) return;
@@ -558,14 +585,103 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               >
                 <div className="text-[10px] font-serif text-[#8A7662] tracking-wider">今日案头</div>
                 <div className="font-mono tabular-nums font-bold text-sm text-[#2C6A4F] group-hover:underline mt-0.5">
-                  待温 {todayCelestial.pendingCards}
+                  待温 {todayCelestial.dueTodayCount}
                 </div>
                 <div className="text-[10px] font-serif text-[#6B5644] mt-0.5 truncate">
-                  朱批 {todayCelestial.chapterNotesCount} 篇
+                  连续 {todayCelestial.streakDays} 日
                 </div>
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 1.5 Compact Daily Study Dashboard Strip (今日功课案头) */}
+      <section aria-label="今日功课案头" className="song-sheet border border-[#D8C6A8]">
+        <div className="px-4 sm:px-6 py-2.5 border-b border-[#E8DBC5] bg-[#F4EBD9]/65 flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2">
+            <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">功课案头</span>
+            <span className="font-serif font-bold text-xs sm:text-sm text-[#2A2016] tracking-[0.06em]">
+              今日研习日课 · SM-2 记忆与验方进度
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('flashcards')}
+            className="text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4 inline-flex items-center gap-1"
+          >
+            <span>立即开启今日温习</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#E8DBC5]">
+          <button
+            type="button"
+            onClick={() => onNavigate('flashcards')}
+            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
+          >
+            <div className="text-[11px] font-serif text-[#8A7662]">SM-2 今日待温闪卡</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono tabular-nums text-xl font-bold text-[#A6281D]">
+                {todayCelestial.dueTodayCount}
+              </span>
+              <span className="text-xs font-serif text-[#6B5644]">张</span>
+            </div>
+            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#A6281D] mt-0.5">
+              今日已温 {todayCelestial.todayReviews} 次 →
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('flashcards')}
+            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
+          >
+            <div className="text-[11px] font-serif text-[#8A7662]">连续研习功课</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono tabular-nums text-xl font-bold text-[#2C6A4F]">
+                {todayCelestial.streakDays}
+              </span>
+              <span className="text-xs font-serif text-[#6B5644]">天</span>
+            </div>
+            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#2C6A4F] mt-0.5">
+              查看 84 日研习热力图 →
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('reader')}
+            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
+          >
+            <div className="text-[11px] font-serif text-[#8A7662]">典籍分卷朱批</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono tabular-nums text-xl font-bold text-[#2A2016]">
+                {todayCelestial.chapterNotesCount}
+              </span>
+              <span className="text-xs font-serif text-[#6B5644]">篇</span>
+            </div>
+            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#A6281D] mt-0.5">
+              展卷续写经文眉批 →
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('converter')}
+            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
+          >
+            <div className="text-[11px] font-serif text-[#8A7662]">个人合方验方集</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="font-mono tabular-nums text-xl font-bold text-[#B45309]">
+                {todayCelestial.savedRxCount}
+              </span>
+              <span className="text-xs font-serif text-[#6B5644]">首</span>
+            </div>
+            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#A6281D] mt-0.5">
+              进入合方配伍算盘 →
+            </div>
+          </button>
         </div>
       </section>
 

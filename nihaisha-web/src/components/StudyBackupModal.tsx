@@ -39,6 +39,7 @@ import {
   removeRecentStudyItem,
   clearRecentStudyItems,
 } from '../utils/navigation';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 export type StudyArchiveTab = 'bookmarks' | 'recent' | 'backup';
 
@@ -74,6 +75,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
   recentItems,
   onNavigate,
 }) => {
+  useBodyScrollLock(isOpen);
   const [activeTab, setActiveTab] = useState<StudyArchiveTab>(initialTab);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('__all__');

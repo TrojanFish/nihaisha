@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { Navbar } from './components/Navbar';
 import { HomeMonograph } from './components/HomeMonograph';
-import { HerbSafetyModal } from './components/HerbSafetyModal';
-import { GlobalSearchModal } from './components/GlobalSearchModal';
-import { StudyBackupModal, StudyArchiveTab } from './components/StudyBackupModal';
-import { ReferenceDrawer, ReferenceTarget } from './components/ReferenceDrawer';
+import type { StudyArchiveTab } from './components/StudyBackupModal';
+import type { ReferenceTarget } from './components/ReferenceDrawer';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import {
@@ -102,6 +100,21 @@ const SolarTermsHealth = lazyWithRetry(() =>
 const StudyFlashcards = lazyWithRetry(() =>
   import('./components/StudyFlashcards').then(m => ({ default: m.StudyFlashcards }))
 );
+const GlobalSearchModal = lazyWithRetry(() =>
+  import('./components/GlobalSearchModal').then(m => ({ default: m.GlobalSearchModal }))
+);
+const ReferenceDrawer = lazyWithRetry(() =>
+  import('./components/ReferenceDrawer').then(m => ({ default: m.ReferenceDrawer }))
+);
+const StudyBackupModal = lazyWithRetry(() =>
+  import('./components/StudyBackupModal').then(m => ({ default: m.StudyBackupModal }))
+);
+const HerbSafetyModal = lazyWithRetry(() =>
+  import('./components/HerbSafetyModal').then(m => ({ default: m.HerbSafetyModal }))
+);
+const KeyboardShortcutsModal = lazyWithRetry(() =>
+  import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal }))
+);
 
 interface RouteErrorBoundaryProps {
   onGoHome: () => void;
@@ -188,8 +201,11 @@ const AppContent: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [safetyModalOpen, setSafetyModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [archiveInitialTab, setArchiveInitialTab] = useState<StudyArchiveTab>('bookmarks');
   const [referenceTarget, setReferenceTarget] = useState<ReferenceTarget | null>(null);
+  const gChordTimerRef = useRef<number | null>(null);
+  const gChordArmedRef = useRef(false);
 
   const openArchiveDrawer = useCallback((tab: StudyArchiveTab = 'bookmarks') => {
     setArchiveInitialTab(tab);
@@ -231,15 +247,80 @@ const AppContent: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const CHORD_ROUTES: Record<string, TabId> = {
+      h: 'home',
+      r: 'reader',
+      m: 'matcher',
+      c: 'cases',
+      f: 'flashcards',
+      d: 'converter',
+      a: 'acupuncture',
+    };
+
+    const disarmChord = () => {
+      gChordArmedRef.current = false;
+      if (gChordTimerRef.current !== null) {
+        window.clearTimeout(gChordTimerRef.current);
+        gChordTimerRef.current = null;
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        disarmChord();
         setSearchOpen(prev => !prev);
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        Boolean(target) &&
+        (target!.tagName === 'INPUT' ||
+          target!.tagName === 'TEXTAREA' ||
+          target!.tagName === 'SELECT' ||
+          target!.isContentEditable);
+      if (isEditable || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        if (searchOpen || safetyModalOpen || backupModalOpen) return;
+        e.preventDefault();
+        disarmChord();
+        setShortcutsOpen(prev => !prev);
+        return;
+      }
+
+      if (searchOpen || safetyModalOpen || backupModalOpen || shortcutsOpen || referenceTarget) {
+        disarmChord();
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (gChordArmedRef.current) {
+        disarmChord();
+        const dest = CHORD_ROUTES[key];
+        if (dest) {
+          e.preventDefault();
+          navigate(dest);
+        }
+        return;
+      }
+
+      if (key === 'g' && !e.shiftKey) {
+        gChordArmedRef.current = true;
+        gChordTimerRef.current = window.setTimeout(() => {
+          gChordArmedRef.current = false;
+          gChordTimerRef.current = null;
+        }, 900);
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+    return () => {
+      disarmChord();
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [navigate, searchOpen, safetyModalOpen, backupModalOpen, shortcutsOpen, referenceTarget]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
@@ -276,6 +357,7 @@ const AppContent: React.FC = () => {
             )}
             {route.tab === 'converter' && (
               <DosageConverter
+                initialItemId={route.itemId}
                 onOpenReference={setReferenceTarget}
                 onOpenSafetyModal={() => setSafetyModalOpen(true)}
               />
@@ -350,41 +432,60 @@ const AppContent: React.FC = () => {
         </RouteErrorBoundary>
       </main>
 
-      {/* Global Slide-Over Reference Drawer (朱批浮笺) */}
-      <ReferenceDrawer
-        target={referenceTarget}
-        onClose={() => setReferenceTarget(null)}
-        onNavigate={(tab, itemId) => navigate(tab, itemId)}
-        onSelectTarget={setReferenceTarget}
-        onOpenSafetyModal={() => setSafetyModalOpen(true)}
-      />
+      {/* Global Slide-Over Reference Drawer & Modals (Lazy-loaded on demand to slim first-load bundle) */}
+      <Suspense fallback={null}>
+        {referenceTarget && (
+          <ReferenceDrawer
+            target={referenceTarget}
+            onClose={() => setReferenceTarget(null)}
+            onNavigate={(tab, itemId) => navigate(tab, itemId)}
+            onSelectTarget={setReferenceTarget}
+            onOpenSafetyModal={() => setSafetyModalOpen(true)}
+          />
+        )}
 
-      {/* Global Modals */}
-      <GlobalSearchModal
-        isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onNavigate={(tab, itemId, meta) => {
-          navigate(tab, itemId, meta);
-          setSearchOpen(false);
-        }}
-      />
+        {searchOpen && (
+          <GlobalSearchModal
+            isOpen={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            onNavigate={(tab, itemId, meta) => {
+              navigate(tab, itemId, meta);
+              setSearchOpen(false);
+            }}
+          />
+        )}
 
-      <HerbSafetyModal
-        isOpen={safetyModalOpen}
-        onClose={() => setSafetyModalOpen(false)}
-      />
+        {safetyModalOpen && (
+          <HerbSafetyModal
+            isOpen={safetyModalOpen}
+            onClose={() => setSafetyModalOpen(false)}
+          />
+        )}
 
-      <StudyBackupModal
-        isOpen={backupModalOpen}
-        onClose={() => setBackupModalOpen(false)}
-        initialTab={archiveInitialTab}
-        bookmarks={bookmarks}
-        recentItems={recentItems}
-        onNavigate={navigate}
-      />
+        {backupModalOpen && (
+          <StudyBackupModal
+            isOpen={backupModalOpen}
+            onClose={() => setBackupModalOpen(false)}
+            initialTab={archiveInitialTab}
+            bookmarks={bookmarks}
+            recentItems={recentItems}
+            onNavigate={navigate}
+          />
+        )}
+
+        {shortcutsOpen && (
+          <KeyboardShortcutsModal
+            isOpen={shortcutsOpen}
+            onClose={() => setShortcutsOpen(false)}
+          />
+        )}
+      </Suspense>
 
       {/* Footer */}
-      <Footer onOpenBackup={() => openArchiveDrawer('backup')} />
+      <Footer
+        onOpenBackup={() => openArchiveDrawer('backup')}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
 
       {/* Offline PWA Status Indicator */}
       <OfflineIndicator />

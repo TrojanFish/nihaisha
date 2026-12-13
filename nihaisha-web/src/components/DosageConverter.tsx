@@ -1,10 +1,17 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { PageHeader } from './PageHeader';
 import { ExportCardModal } from './ExportCardModal';
 import { ReferenceTarget } from './ReferenceDrawer';
 import { HistoricalDosageChart } from './HistoricalDosageChart';
 import { formulasData } from '../data/formulas';
 import { checkHerbConflicts } from '../utils/herbSafetyEngine';
+import {
+  SavedPrescription,
+  getSavedPrescriptions,
+  saveCustomPrescription,
+  deleteSavedPrescription,
+  subscribeSavedPrescriptions,
+} from '../utils/studyProgress';
 import {
   Scale,
   ArrowRightLeft,
@@ -21,6 +28,8 @@ import {
   RotateCcw,
   ShieldAlert,
   ArrowUpRight,
+  BookmarkPlus,
+  BookMarked,
 } from 'lucide-react';
 
 type DecoctionPrep = '常规同煎' | '先煎1~2小时' | '先煎30分' | '先煮去沫' | '后下5分' | '冲服/烊化' | '包煎';
@@ -718,12 +727,48 @@ const presetFullFormulas: ClassicalFormulaDosage[] = [
   }
 ];
 
+const CN_DOSAGE_NUM: Record<string, number> = {
+  半: 0.5,
+  一: 1,
+  二: 2,
+  两: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+  十: 10,
+  十二: 12,
+  十四: 14,
+  十六: 16,
+};
+
+function parseFormulaDosageGrams(dosageText: string): number {
+  const gramMatch = dosageText.match(/(\d+(?:\.\d+)?)\s*(?:克|g)/i);
+  if (gramMatch) return Math.max(1, Math.round(parseFloat(gramMatch[1])));
+  const qianMatch = dosageText.match(/(\d+(?:\.\d+)?)\s*钱/);
+  if (qianMatch) return Math.max(1, Math.round(parseFloat(qianMatch[1]) * 3));
+  const halfLiangMatch = dosageText.match(/([一二三四五六七八九十])两半/);
+  if (halfLiangMatch) return Math.max(1, Math.round(((CN_DOSAGE_NUM[halfLiangMatch[1]] || 1) + 0.5) * 3));
+  const liangMatch = dosageText.match(/(十二|十四|十六|[半一二三四五六七八九十])两/);
+  if (liangMatch) return Math.max(1, Math.round((CN_DOSAGE_NUM[liangMatch[1]] ?? 1) * 3));
+  if (dosageText.includes('半斤')) return 24;
+  if (dosageText.includes('一斤')) return 48;
+  if (dosageText.includes('半升')) return 15;
+  if (dosageText.includes('鸡子大')) return 45;
+  return 9;
+}
+
 interface DosageConverterProps {
+  initialItemId?: string;
   onOpenReference?: (target: ReferenceTarget) => void;
   onOpenSafetyModal?: () => void;
 }
 
 export const DosageConverter: React.FC<DosageConverterProps> = ({
+  initialItemId,
   onOpenReference,
   onOpenSafetyModal,
 }) => {
@@ -732,6 +777,12 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
   const [mode, setMode] = useState<'clinical' | 'archaeological'>('clinical');
   const [selectedFullFormula, setSelectedFullFormula] = useState<ClassicalFormulaDosage>(presetFullFormulas[0]);
   const [copiedRecipe, setCopiedRecipe] = useState(false);
+  const compoundBenchRef = useRef<HTMLElement | null>(null);
+  const [savedPrescriptions, setSavedPrescriptions] = useState<SavedPrescription[]>(() =>
+    getSavedPrescriptions()
+  );
+  const [rxNotes, setRxNotes] = useState<string>('');
+  const [rxSavedFeedback, setRxSavedFeedback] = useState<string | null>(null);
 
   // Feature 3: Classical Formula Compounding & Modification Bench (自由合方与加减配伍台)
   const buildMergedItems = (
@@ -808,6 +859,89 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
       const sName = sIdx !== null && sIdx !== pIdx ? presetFullFormulas[sIdx].name.split(' (')[0] : null;
       setCustomTitle(sName ? `${pName}合${sName}` : `${pName}（加减方）`);
     }
+  };
+
+  useEffect(() => {
+    return subscribeSavedPrescriptions(setSavedPrescriptions);
+  }, []);
+
+  // Load formula directly into the compounding bench when navigated via `converter/formulaId`
+  useEffect(() => {
+    if (!initialItemId) return;
+    const matched = formulasData.find(
+      f => f.id === initialItemId || f.name === initialItemId || f.name.includes(initialItemId)
+    );
+    if (!matched) return;
+
+    const presetIdx = presetFullFormulas.findIndex(pf => {
+      const short = pf.name.split(' (')[0].trim();
+      return short === matched.name || matched.name.includes(short);
+    });
+
+    if (presetIdx >= 0) {
+      setSelectedFullFormula(presetFullFormulas[presetIdx]);
+      setPrimaryFormulaIdx(presetIdx);
+      setSecondaryFormulaIdx(null);
+      setDoseScale(1);
+      setCompoundItems(buildMergedItems(presetIdx, null, 1));
+      setCustomTitle(`${matched.name}（临证配伍）`);
+    } else {
+      const items: CompoundHerbItem[] = matched.ingredients.map((ing, idx) => ({
+        id: `ext-${matched.id}-${idx}`,
+        herb: ing.herb,
+        grams: parseFormulaDosageGrams(ing.dosage),
+        prep: inferDefaultPrep(ing.herb),
+        sourceTag: matched.name,
+      }));
+      setSecondaryFormulaIdx(null);
+      setDoseScale(1);
+      setCompoundItems(items);
+      setCustomTitle(`${matched.name}（临证配伍）`);
+    }
+    setRxNotes(matched.indications.slice(0, 80));
+
+    window.setTimeout(() => {
+      compoundBenchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  }, [initialItemId]);
+
+  const handleSavePrescription = () => {
+    if (compoundItems.length === 0) return;
+    const { item, list } = saveCustomPrescription({
+      name: customTitle,
+      herbs: compoundItems.map(it => ({
+        herb: it.herb,
+        grams: it.grams,
+        prep: it.prep,
+        sourceTag: it.sourceTag,
+      })),
+      notes: rxNotes,
+    });
+    setSavedPrescriptions(list);
+    setRxSavedFeedback(`已存入个人验方集：「${item.name}」`);
+    window.setTimeout(() => setRxSavedFeedback(null), 2600);
+  };
+
+  const handleLoadPrescription = (rx: SavedPrescription) => {
+    setCustomTitle(rx.name);
+    setRxNotes(rx.notes);
+    setDoseScale(1);
+    setSecondaryFormulaIdx(null);
+    setCompoundItems(
+      rx.herbs.map((h, idx) => ({
+        id: `saved-${rx.id}-${idx}`,
+        herb: h.herb,
+        grams: h.grams,
+        prep: (DECOCTION_PREPS.includes(h.prep as DecoctionPrep)
+          ? h.prep
+          : inferDefaultPrep(h.herb)) as DecoctionPrep,
+        sourceTag: h.sourceTag || '个人验方',
+      }))
+    );
+  };
+
+  const handleDeletePrescription = (id: string) => {
+    setSavedPrescriptions(deleteSavedPrescription(id));
   };
 
   const handleScaleChange = (newScale: number) => {
@@ -1383,7 +1517,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
       </section>
 
       {/* Feature 3: Classical Formula Compounding, Modification & Decoction Bench */}
-      <section id="compound-bench" className="mb-8">
+      <section id="compound-bench" ref={compoundBenchRef} className="mb-8 scroll-mt-20">
         <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[#D8C6A8]">
           <div className="flex items-center gap-2">
             <Combine className="w-4 h-4 text-[#A6281D]" />
@@ -1802,6 +1936,96 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                     )}
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          {/* Personal Compound Prescriptions Vault (个人验方集) */}
+          <div className="border-t border-[#D8C6A8] pt-5 space-y-3.5">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div className="flex items-center gap-2">
+                <BookMarked className="w-4 h-4 text-[#A6281D]" />
+                <h4 className="font-serif font-bold text-sm text-[#2A2016]">
+                  个人验方集（本地持久化 · 随同步口令一并备份）
+                </h4>
+                <span className="font-mono text-[11px] text-[#8A7662] tabular-nums">
+                  共 {savedPrescriptions.length} 首
+                </span>
+              </div>
+              {rxSavedFeedback && (
+                <span className="text-xs font-serif font-bold text-[#2C6A4F]">
+                  ✓ {rxSavedFeedback}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <input
+                type="text"
+                placeholder="拟方临证适应证或加减备忘（选填，例如：少阳兼表郁，脉弦微紧）"
+                value={rxNotes}
+                onChange={e => setRxNotes(e.target.value)}
+                className="flex-1 min-w-[220px] px-3 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              />
+              <button
+                type="button"
+                onClick={handleSavePrescription}
+                disabled={compoundItems.length === 0}
+                className="px-3.5 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] disabled:opacity-45 text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors shrink-0"
+              >
+                <BookmarkPlus className="w-3.5 h-3.5" />
+                <span>存入个人验方集</span>
+              </button>
+            </div>
+
+            {savedPrescriptions.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+                {savedPrescriptions.map(rx => {
+                  const totalG = rx.herbs.reduce((s, h) => s + h.grams, 0);
+                  return (
+                    <div
+                      key={rx.id}
+                      className="p-3 border border-[#D8C6A8] bg-[#F4EBD9]/45 flex flex-col justify-between gap-2"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-serif font-bold text-xs text-[#2A2016] truncate">
+                            {rx.name}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#8A7662] tabular-nums shrink-0">
+                            {rx.herbs.length}味 · {Math.round(totalG)}g
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-serif text-[#5C4938] line-clamp-1">
+                          {rx.herbs.map(h => `${h.herb}${h.grams}g`).join('、')}
+                        </p>
+                        {rx.notes && (
+                          <p className="text-[11px] font-serif text-[#8A7662] line-clamp-1">
+                            注：{rx.notes}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between pt-1.5 border-t border-[#E8DBC5] text-[11px]">
+                        <button
+                          type="button"
+                          onClick={() => handleLoadPrescription(rx)}
+                          className="font-serif font-bold text-[#A6281D] hover:underline"
+                        >
+                          载入配伍台 →
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePrescription(rx.id)}
+                          className="text-[#8A7662] hover:text-[#A6281D] inline-flex items-center gap-0.5"
+                          title="删除此验方"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>删</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

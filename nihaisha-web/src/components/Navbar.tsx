@@ -268,18 +268,28 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {lang === 'zh-CN' ? '繁' : '简'}
               </button>
 
+              {/* Dual Theme Toggle: 仿古宣纸 / 松烟暗墨 */}
               <button
                 type="button"
                 onClick={cycleTheme}
-                title={theme === 'parchment' ? '切换至暗墨夜间模式' : '切换至宣纸日间模式'}
-                aria-label={theme === 'parchment' ? '切换至暗墨夜间模式' : '切换至宣纸日间模式'}
-                className="p-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:text-[#A6281D] hover:border-[#A6281D] transition-colors"
+                title={
+                  theme === 'parchment'
+                    ? '当前：仿古宣纸 · 点击切换「松烟暗墨」'
+                    : '当前：松烟暗墨 · 点击切换「仿古宣纸」'
+                }
+                aria-label={
+                  theme === 'parchment' ? '切换为松烟暗墨模式' : '切换为仿古宣纸模式'
+                }
+                className="flex items-center gap-1.5 px-2 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-serif text-[#6B5644] hover:text-[#A6281D] hover:border-[#A6281D] transition-colors whitespace-nowrap"
               >
                 {theme === 'parchment' ? (
-                  <Moon className="w-3.5 h-3.5" />
+                  <Moon className="w-3.5 h-3.5 text-[#A6281D]" />
                 ) : (
-                  <Sun className="w-3.5 h-3.5" />
+                  <Sun className="w-3.5 h-3.5 text-[#A6281D]" />
                 )}
+                <span className="hidden xl:inline">
+                  {theme === 'parchment' ? '仿古宣纸' : '松烟暗墨'}
+                </span>
               </button>
 
               <button

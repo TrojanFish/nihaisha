@@ -15,6 +15,7 @@ import { hexagramsData, Hexagram } from '../data/hexagrams';
 import { loadAllMergedCases, MergedCase } from '../data/cases';
 import { TabId } from '../utils/navigation';
 import { BookmarkButton } from './BookmarkButton';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 export interface ReferenceTarget {
   type: 'formula' | 'hantang' | 'acupoint' | 'hexagram';
@@ -273,6 +274,8 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
   const [history, setHistory] = useState<Array<{ target: ReferenceTarget; label: string }>>([]);
   const bodyScrollRef = useRef<HTMLDivElement | null>(null);
   const internalNavRef = useRef(false);
+
+  useBodyScrollLock(Boolean(target));
 
   useEffect(() => {
     if (!target) {
@@ -612,17 +615,28 @@ export const ReferenceDrawer: React.FC<ReferenceDrawerProps> = ({
         </div>
 
         {/* Footer Action */}
-        <div className="pt-2">
+        <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onNavigate('converter', formula.id);
+            }}
+            className="w-full py-2.5 px-3 border border-[#A6281D] bg-[#FBF6EB] hover:bg-[#A6281D] text-[#A6281D] hover:text-[#FBF6EB] text-xs font-serif font-bold flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>载入合方配伍台</span>
+          </button>
           <button
             type="button"
             onClick={() => {
               onClose();
               onNavigate('matcher', formula.id);
             }}
-            className="w-full py-2.5 px-4 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-medium flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full py-2.5 px-3 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
-            <span>在临证案台展开完整辨证与鉴别</span>
-            <ArrowUpRight className="w-4 h-4" />
+            <span>展开完整辨证</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>

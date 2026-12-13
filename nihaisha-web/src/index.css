@@ -46,7 +46,7 @@
     text-rendering: optimizeLegibility;
     font-feature-settings: "kern" 1;
   }
-  
+
   h1, h2, h3, h4, .font-classic {
     @apply font-serif;
   }

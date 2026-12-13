@@ -1,14 +1,4 @@
 import React, { useState, useMemo } from 'react';
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ReferenceLine,
-} from 'recharts';
 import { TrendingDown, Layers, Check } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
@@ -233,92 +223,28 @@ const UNIT_EVOLUTION_DATA: EraUnitPoint[] = [
   },
 ];
 
-interface TooltipPayloadEntry {
-  dataKey?: string;
-  name?: string;
-  value?: number;
-  color?: string;
-  payload?: EraHerbPoint | EraUnitPoint;
+interface PlotSeries {
+  id: string;
+  name: string;
+  subTag?: string;
+  color: string;
+  strokeWidth: number;
+  strokeDasharray?: string;
+  values: number[];
 }
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: TooltipPayloadEntry[];
-  viewMode: ChartViewMode;
-  isInk: boolean;
+function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
+  if (points.length === 0) return '';
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const cx = ((p0.x + p1.x) / 2).toFixed(1);
+    d += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+  }
+  return d;
 }
-
-const SongChartTooltip: React.FC<CustomTooltipProps> = ({
-  active,
-  payload,
-  viewMode,
-  isInk,
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-  const row = payload[0]?.payload;
-  if (!row) return null;
-
-  return (
-    <div
-      className="border p-3.5 min-w-[230px] max-w-[290px] shadow-sm"
-      style={{
-        backgroundColor: isInk ? '#201A15' : '#FBF6EB',
-        borderColor: isInk ? '#4E4134' : '#D8C6A8',
-        color: isInk ? '#EDE4D4' : '#2A2016',
-        borderRadius: 0,
-      }}
-    >
-      <div
-        className="font-serif font-bold text-xs pb-1.5 mb-2 border-b"
-        style={{ borderColor: isInk ? '#3B3127' : '#E8DBC5' }}
-      >
-        {row.era}
-      </div>
-      <div className="space-y-1.5">
-        {payload.map(entry => {
-          const herbMeta =
-            viewMode === 'herbs'
-              ? HERB_SERIES.find(h => h.key === entry.dataKey)
-              : undefined;
-          return (
-            <div key={String(entry.dataKey)} className="flex items-center justify-between gap-4 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-serif">
-                <span
-                  className="w-2.5 h-0.5 shrink-0 inline-block"
-                  style={{ backgroundColor: entry.color }}
-                />
-                <span>{entry.name}</span>
-                {herbMeta && (
-                  <span
-                    className="text-[10px]"
-                    style={{ color: isInk ? '#9C8D79' : '#8A7662' }}
-                  >
-                    ({herbMeta.ancientMeasure.split('（')[0]})
-                  </span>
-                )}
-              </span>
-              <span
-                className="font-mono font-bold tabular-nums"
-                style={{ color: entry.color }}
-              >
-                {entry.value}g
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      <p
-        className="text-[11px] font-serif leading-relaxed mt-2.5 pt-2 border-t"
-        style={{
-          borderColor: isInk ? '#3B3127' : '#E8DBC5',
-          color: isInk ? '#B6A690' : '#6B5644',
-        }}
-      >
-        {row.standardNote}
-      </p>
-    </div>
-  );
-};
 
 export const HistoricalDosageChart: React.FC = () => {
   const { theme } = useTheme();
@@ -331,11 +257,12 @@ export const HistoricalDosageChart: React.FC = () => {
     'mahuang',
     'fuzi',
   ]);
+  const [hoveredIdx, setHoveredIdx] = useState<number>(5); // Default focus: 倪师实战
 
   const toggleHerb = (key: HerbKey) => {
     setSelectedHerbs(prev => {
       if (prev.includes(key)) {
-        if (prev.length === 1) return prev; // Keep at least one curve visible
+        if (prev.length === 1) return prev;
         return prev.filter(k => k !== key);
       }
       return [...prev, key];
@@ -347,7 +274,6 @@ export const HistoricalDosageChart: React.FC = () => {
     [selectedHerbs]
   );
 
-  // Dual-theme Song SVG palette
   const palette = useMemo(
     () => ({
       grid: isInk ? '#3B3127' : '#E8DBC5',
@@ -360,6 +286,66 @@ export const HistoricalDosageChart: React.FC = () => {
     }),
     [isInk]
   );
+
+  const chartConfig = useMemo(() => {
+    const eras = viewMode === 'herbs' ? HERB_EVOLUTION_DATA : UNIT_EVOLUTION_DATA;
+    const series: PlotSeries[] =
+      viewMode === 'herbs'
+        ? activeHerbMetas.map(h => ({
+            id: h.key,
+            name: h.name,
+            subTag: h.ancientMeasure.split('（')[0],
+            color: isInk ? h.darkColor : h.lightColor,
+            strokeWidth: 2.3,
+            strokeDasharray: h.strokeDasharray,
+            values: HERB_EVOLUTION_DATA.map(row => row[h.key]),
+          }))
+        : [
+            {
+              id: 'officialLiang',
+              name: '历代法定官秤一两',
+              color: palette.officialLine,
+              strokeWidth: 2,
+              strokeDasharray: '5 4',
+              values: UNIT_EVOLUTION_DATA.map(row => row.officialLiang),
+            },
+            {
+              id: 'clinicalPerAncientLiang',
+              name: '临证古一两折合实投克重',
+              color: palette.clinicalLine,
+              strokeWidth: 2.5,
+              values: UNIT_EVOLUTION_DATA.map(row => row.clinicalPerAncientLiang),
+            },
+          ];
+
+    const rawMax = Math.max(
+      10,
+      ...series.flatMap(s => s.values)
+    );
+    const step = rawMax > 90 ? 30 : rawMax > 45 ? 20 : 10;
+    const yMax = Math.ceil(rawMax / step) * step;
+    const yTicks: number[] = [];
+    for (let v = 0; v <= yMax; v += step) yTicks.push(v);
+
+    return { eras, series, yMax, yTicks };
+  }, [viewMode, activeHerbMetas, isInk, palette]);
+
+  // Crisp 760x300 SVG viewBox coordinates
+  const W = 760;
+  const H = 290;
+  const padL = 52;
+  const padR = 26;
+  const padT = 20;
+  const padB = 38;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const getX = (idx: number) =>
+    padL + (idx / Math.max(1, chartConfig.eras.length - 1)) * plotW;
+  const getY = (val: number) =>
+    padT + plotH - (val / Math.max(1, chartConfig.yMax)) * plotH;
+
+  const activeEra = chartConfig.eras[hoveredIdx] || chartConfig.eras[0];
 
   return (
     <section className="song-sheet p-6 sm:p-8 sm:pr-12 relative mb-8 space-y-6">
@@ -379,7 +365,7 @@ export const HistoricalDosageChart: React.FC = () => {
               东汉考古实物 · 历代官秤变迁 · 倪师现代临床实战
             </span>
           </div>
-          <h3 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-tight leading-snug flex items-center gap-2">
+          <h3 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-[0.03em] leading-snug flex items-center gap-2">
             <TrendingDown className="w-4 h-4 text-[#A6281D] shrink-0" />
             <span>历代金方常用药两数与现代克重演进对比</span>
           </h3>
@@ -479,158 +465,218 @@ export const HistoricalDosageChart: React.FC = () => {
         </div>
       )}
 
-      {/* Recharts Line Chart Container */}
-      <div className="w-full h-[300px] sm:h-[340px] border border-[#E8DBC5] bg-[#F4EBD9]/45 p-3 sm:p-4">
-        <ResponsiveContainer width="100%" height="100%">
-          {viewMode === 'herbs' ? (
-            <LineChart
-              data={HERB_EVOLUTION_DATA}
-              margin={{ top: 14, right: 18, left: 0, bottom: 8 }}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke={palette.grid}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="shortEra"
-                stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 12, fontWeight: 500, fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif' }}
-                tickLine={false}
-                dy={8}
-              />
-              <YAxis
-                stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 11, fontWeight: 500, fontFamily: '"IBM Plex Mono", ui-monospace, monospace' }}
-                tickLine={false}
-                axisLine={false}
-                unit="g"
-                width={46}
-              />
-              <Tooltip
-                content={<SongChartTooltip viewMode="herbs" isInk={isInk} />}
-                cursor={{ stroke: palette.axis, strokeWidth: 1, strokeDasharray: '4 4' }}
-              />
-              <ReferenceLine
-                x="倪师实战"
+      {/* Lightweight Native Song-Edition SVG Chart + Synchronized Era Readout Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="lg:col-span-8 border border-[#E8DBC5] bg-[#F4EBD9]/45 p-3 sm:p-4">
+          <svg
+            viewBox={`0 0 ${W} ${H}`}
+            className="w-full h-auto block select-none"
+            role="img"
+            aria-label="历代金方药量演进折线图"
+          >
+            {/* Horizontal Y-Axis Gridlines & Ticks */}
+            {chartConfig.yTicks.map(tick => {
+              const y = getY(tick);
+              return (
+                <g key={tick}>
+                  <line
+                    x1={padL}
+                    x2={W - padR}
+                    y1={y}
+                    y2={y}
+                    stroke={palette.grid}
+                    strokeDasharray="3 3"
+                    strokeWidth="1"
+                  />
+                  <text
+                    x={padL - 8}
+                    y={y + 4}
+                    textAnchor="end"
+                    fill={palette.tick}
+                    fontSize="11"
+                    fontFamily="IBM Plex Mono, ui-monospace, monospace"
+                  >
+                    {tick}g
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Bottom Baseline */}
+            <line
+              x1={padL}
+              x2={W - padR}
+              y1={padT + plotH}
+              y2={padT + plotH}
+              stroke={palette.axis}
+              strokeWidth="1"
+            />
+
+            {/* Reference Line (唐代分水岭 or 倪师实战) */}
+            {viewMode === 'unit' ? (
+              <g>
+                <line
+                  x1={getX(2)}
+                  x2={getX(2)}
+                  y1={padT}
+                  y2={padT + plotH}
+                  stroke={palette.axis}
+                  strokeDasharray="3 3"
+                />
+                <text
+                  x={getX(2) + 6}
+                  y={padT + 14}
+                  fill={palette.tick}
+                  fontSize="11"
+                  fontFamily="Noto Sans SC, sans-serif"
+                >
+                  唐代大两分水岭
+                </text>
+              </g>
+            ) : (
+              <line
+                x1={getX(5)}
+                x2={getX(5)}
+                y1={padT}
+                y2={padT + plotH}
                 stroke={palette.refLine}
                 strokeDasharray="3 3"
-                strokeOpacity={0.55}
+                strokeOpacity="0.55"
               />
-              {activeHerbMetas.map(herb => {
-                const strokeColor = isInk ? herb.darkColor : herb.lightColor;
-                return (
-                  <Line
-                    key={herb.key}
-                    type="monotone"
-                    dataKey={herb.key}
-                    name={herb.name}
-                    stroke={strokeColor}
-                    strokeWidth={2.25}
-                    strokeDasharray={herb.strokeDasharray}
-                    dot={{
-                      r: 3.5,
-                      fill: palette.dotBg,
-                      stroke: strokeColor,
-                      strokeWidth: 2,
-                    }}
-                    activeDot={{
-                      r: 5.5,
-                      fill: strokeColor,
-                      stroke: palette.dotBg,
-                      strokeWidth: 2,
-                    }}
-                    isAnimationActive={false}
+            )}
+
+            {/* Active Hovered Vertical Cursor */}
+            <line
+              x1={getX(hoveredIdx)}
+              x2={getX(hoveredIdx)}
+              y1={padT}
+              y2={padT + plotH}
+              stroke={palette.refLine}
+              strokeWidth="1"
+              strokeDasharray="4 3"
+              strokeOpacity="0.65"
+            />
+
+            {/* Series Curves & Nodes */}
+            {chartConfig.series.map(s => {
+              const pts = s.values.map((v, i) => ({ x: getX(i), y: getY(v) }));
+              return (
+                <g key={s.id}>
+                  <path
+                    d={buildSmoothPath(pts)}
+                    fill="none"
+                    stroke={s.color}
+                    strokeWidth={s.strokeWidth}
+                    strokeDasharray={s.strokeDasharray}
                   />
-                );
-              })}
-            </LineChart>
-          ) : (
-            <LineChart
-              data={UNIT_EVOLUTION_DATA}
-              margin={{ top: 14, right: 18, left: 0, bottom: 8 }}
-            >
-              <CartesianGrid
-                strokeDasharray="3 3"
-                stroke={palette.grid}
-                vertical={false}
-              />
-              <XAxis
-                dataKey="shortEra"
-                stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 12, fontWeight: 500, fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif' }}
-                tickLine={false}
-                dy={8}
-              />
-              <YAxis
-                stroke={palette.axis}
-                tick={{ fill: palette.tick, fontSize: 11, fontWeight: 500, fontFamily: '"IBM Plex Mono", ui-monospace, monospace' }}
-                tickLine={false}
-                axisLine={false}
-                unit="g"
-                width={46}
-              />
-              <Tooltip
-                content={<SongChartTooltip viewMode="unit" isInk={isInk} />}
-                cursor={{ stroke: palette.axis, strokeWidth: 1, strokeDasharray: '4 4' }}
-              />
-              <ReferenceLine
-                x="唐代"
-                stroke={palette.axis}
-                strokeDasharray="3 3"
-                label={{
-                  value: '唐代大两分水岭',
-                  position: 'insideTopRight',
-                  fill: palette.tick,
-                  fontSize: 11,
-                  fontWeight: 500,
-                  fontFamily: '"Noto Sans SC", "PingFang SC", sans-serif',
-                }}
-              />
-              <Line
-                type="monotone"
-                dataKey="officialLiang"
-                name="历代法定官秤一两"
-                stroke={palette.officialLine}
-                strokeWidth={2}
-                strokeDasharray="5 4"
-                dot={{
-                  r: 3.5,
-                  fill: palette.dotBg,
-                  stroke: palette.officialLine,
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 5.5,
-                  fill: palette.officialLine,
-                  stroke: palette.dotBg,
-                  strokeWidth: 2,
-                }}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="clinicalPerAncientLiang"
-                name="临证古一两折合实投克重"
-                stroke={palette.clinicalLine}
-                strokeWidth={2.5}
-                dot={{
-                  r: 4,
-                  fill: palette.dotBg,
-                  stroke: palette.clinicalLine,
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 6,
-                  fill: palette.clinicalLine,
-                  stroke: palette.dotBg,
-                  strokeWidth: 2,
-                }}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          )}
-        </ResponsiveContainer>
+                  {pts.map((pt, i) => {
+                    const isActive = i === hoveredIdx;
+                    return (
+                      <circle
+                        key={i}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r={isActive ? 5.2 : 3.4}
+                        fill={isActive ? s.color : palette.dotBg}
+                        stroke={isActive ? palette.dotBg : s.color}
+                        strokeWidth={2}
+                      />
+                    );
+                  })}
+                </g>
+              );
+            })}
+
+            {/* X-Axis Era Labels & Invisible Hover Hit Columns */}
+            {chartConfig.eras.map((era, idx) => {
+              const x = getX(idx);
+              const colW = plotW / chartConfig.eras.length;
+              const isSelected = idx === hoveredIdx;
+              return (
+                <g
+                  key={era.shortEra}
+                  className="cursor-pointer"
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onClick={() => setHoveredIdx(idx)}
+                >
+                  <rect
+                    x={x - colW / 2}
+                    y={padT}
+                    width={colW}
+                    height={plotH + padB}
+                    fill="transparent"
+                  />
+                  <text
+                    x={x}
+                    y={H - 12}
+                    textAnchor="middle"
+                    fill={isSelected ? palette.refLine : palette.tick}
+                    fontSize="12"
+                    fontWeight={isSelected ? 700 : 500}
+                    fontFamily="Noto Serif SC, serif"
+                  >
+                    {era.shortEra}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Synchronized Song Ledger Inspection Panel for Active Era */}
+        <div className="lg:col-span-4 border border-[#D8C6A8] bg-[#FBF6EB] p-4 flex flex-col justify-between gap-3">
+          <div className="space-y-3">
+            <div className="border-b border-[#E8DBC5] pb-2 flex items-center justify-between gap-2">
+              <span className="font-serif font-bold text-sm text-[#2A2016]">{activeEra.era}</span>
+              <span className="text-[10px] font-serif text-[#8A7662]">点选或悬停朝代切换</span>
+            </div>
+
+            <div className="space-y-2">
+              {chartConfig.series.map(s => (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between gap-2 text-xs font-serif"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-[#2A2016]">
+                    <span
+                      className="w-2.5 h-0.5 inline-block shrink-0"
+                      style={{ backgroundColor: s.color }}
+                    />
+                    <span>{s.name}</span>
+                    {s.subTag && (
+                      <span className="text-[10px] text-[#8A7662]">({s.subTag})</span>
+                    )}
+                  </span>
+                  <span className="font-mono font-bold tabular-nums" style={{ color: s.color }}>
+                    {s.values[hoveredIdx]}g
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-2.5 border-t border-[#E8DBC5] space-y-2">
+            <p className="text-[11px] font-serif text-[#6B5644] leading-relaxed">
+              {activeEra.standardNote}
+            </p>
+            <div className="flex items-center gap-1 flex-wrap">
+              {chartConfig.eras.map((era, idx) => (
+                <button
+                  key={era.shortEra}
+                  type="button"
+                  onClick={() => setHoveredIdx(idx)}
+                  className={`px-1.5 py-0.5 border text-[10px] font-serif transition-colors ${
+                    idx === hoveredIdx
+                      ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
+                      : 'border-[#D8C6A8] bg-[#F4EBD9]/50 text-[#6B5644] hover:border-[#A6281D]'
+                  }`}
+                >
+                  {era.shortEra}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Bottom Song Ledger Readout Strip for Selected Herbs */}

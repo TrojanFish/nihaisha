@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { X, ShieldAlert, Flame, CheckCircle2 } from 'lucide-react';
 import { checkHerbConflicts } from '../utils/herbSafetyEngine';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface HerbSafetyModalProps {
   isOpen: boolean;
@@ -8,6 +9,7 @@ interface HerbSafetyModalProps {
 }
 
 export const HerbSafetyModal: React.FC<HerbSafetyModalProps> = ({ isOpen, onClose }) => {
+  useBodyScrollLock(isOpen);
   const [checkInput, setCheckInput] = useState<string>('生附子、法半夏、炙甘草');
 
   const liveConflicts = useMemo(() => {

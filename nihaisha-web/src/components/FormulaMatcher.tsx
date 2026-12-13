@@ -1058,10 +1058,18 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
                       <button
                         type="button"
-                        onClick={() => onNavigate('converter')}
-                        className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                        onClick={() =>
+                          onNavigate('converter', selectedFormula.id, {
+                            tab: 'converter',
+                            itemId: selectedFormula.id,
+                            title: `${selectedFormula.name} · 合方配伍`,
+                            subtitle: '载入汉制剂量与自由合方配伍台',
+                            categoryLabel: '剂量配伍',
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#A6281D]/55 bg-[#FBF6EB] text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] font-bold transition-colors"
                       >
-                        <span>汉制剂量换算台</span>
+                        <span>载入合方配伍台</span>
                         <ArrowRight className="w-3 h-3" />
                       </button>
 

@@ -1,0 +1,227 @@
+import { describe, expect, test, beforeEach } from 'bun:test';
+import { checkHerbConflicts } from '../src/utils/herbSafetyEngine';
+import {
+  computeSm2NextState,
+  isCardDueForReview,
+  formatIntervalLabel,
+  saveCustomPrescription,
+  getSavedPrescriptions,
+  deleteSavedPrescription,
+  toggleBookmark,
+  getBookmarks,
+  rateFlashcardSrs,
+  getFlashcardSrsMap,
+  encodeSyncCode,
+  importSyncCode,
+} from '../src/utils/studyProgress';
+import {
+  normalizeBaseHerbName,
+  buildReverseHerbIndex,
+  buildFormulaComparisonMatrix,
+} from '../src/utils/herbIndex';
+import { formulasData } from '../src/data/formulas';
+import {
+  solarToLunar,
+  calculateFourPillars,
+  getSolarTermDay,
+  getSanFangSiZheng,
+  calculateZiweiChart,
+} from '../src/utils/ziweiEngine';
+import {
+  getNajiaOpenPoint,
+  calculateLingguiBafa,
+  calculateTimedAcupoints,
+} from '../src/utils/meridianOpenEngine';
+
+// Minimal in-memory localStorage polyfill for Bun CLI test runner
+const memoryStore = new Map<string, string>();
+const mockLocalStorage = {
+  getItem: (key: string) => (memoryStore.has(key) ? memoryStore.get(key)! : null),
+  setItem: (key: string, value: string) => {
+    memoryStore.set(key, String(value));
+  },
+  removeItem: (key: string) => {
+    memoryStore.delete(key);
+  },
+  clear: () => {
+    memoryStore.clear();
+  },
+};
+(globalThis as unknown as { localStorage: typeof mockLocalStorage }).localStorage =
+  mockLocalStorage;
+
+describe('1. herbSafetyEngine (十八反 / 十九畏)', () => {
+  test('detects classical 十八反 conflicts with Zhang Zhongjing commentary', () => {
+    const alerts = checkHerbConflicts(['生附子', '法半夏', '炙甘草']);
+    expect(alerts.length).toBeGreaterThanOrEqual(1);
+    expect(alerts[0].category).toBe('十八反');
+    expect(alerts[0].id.startsWith('fan-wutou-banxia')).toBe(true);
+    expect(alerts[0].zhongjingException).toBeDefined();
+  });
+
+  test('detects 甘草反海藻 and 十九畏 人参畏五灵脂', () => {
+    const gancaoAlerts = checkHerbConflicts(['炙甘草', '海藻']);
+    expect(gancaoAlerts.some(a => a.id.startsWith('fan-gancao-zaojisuiyuan'))).toBe(true);
+
+    const weiAlerts = checkHerbConflicts(['红参', '五灵脂']);
+    expect(
+      weiAlerts.some(a => a.category === '十九畏' && a.id.startsWith('wei-renshen-wulingzhi'))
+    ).toBe(true);
+  });
+
+  test('returns zero conflicts for standard 桂枝汤', () => {
+    const alerts = checkHerbConflicts(['桂枝', '白芍', '炙甘草', '生姜', '大枣']);
+    expect(alerts).toHaveLength(0);
+  });
+});
+
+describe('2. studyProgress (SM-2, Saved Prescriptions & NI-SYNC-V1)', () => {
+  beforeEach(() => {
+    mockLocalStorage.clear();
+  });
+
+  test('computes SM-2 intervals accurately across ratings 1..4', () => {
+    const now = 1_700_000_000_000;
+    const s1 = computeSm2NextState('card-1', undefined, 3, now);
+    expect(s1.repetitions).toBe(1);
+    expect(s1.intervalDays).toBe(1);
+    expect(isCardDueForReview('card-1', { 'card-1': s1 }, now)).toBe(false);
+    expect(isCardDueForReview('card-1', { 'card-1': s1 }, now + 2 * 86_400_000)).toBe(true);
+
+    const s2 = computeSm2NextState('card-1', s1, 3, now);
+    expect(s2.repetitions).toBe(2);
+    expect(s2.intervalDays).toBe(6);
+
+    const sLapse = computeSm2NextState('card-1', s2, 1, now);
+    expect(sLapse.repetitions).toBe(0);
+    expect(sLapse.intervalDays).toBe(0);
+    expect(sLapse.lapses).toBe(1);
+    expect(formatIntervalLabel(sLapse.intervalDays)).toBe('10分钟后');
+  });
+
+  test('persists SavedPrescriptions and survives NI-SYNC-V1 round-trip', () => {
+    toggleBookmark({
+      tab: 'matcher',
+      itemId: 'guizhi-tang',
+      title: '桂枝汤',
+      subtitle: '太阳中风',
+      categoryLabel: '经方',
+      tags: ['经方重点'],
+    });
+    rateFlashcardSrs('fc-test-1', 4);
+    const { item } = saveCustomPrescription({
+      name: '柴胡桂枝加附子汤',
+      herbs: [
+        { herb: '柴胡', grams: 12, prep: '常规同煎', sourceTag: '小柴胡汤' },
+        { herb: '生附子', grams: 9, prep: '先煎1~2小时', sourceTag: '临证加味' },
+      ],
+      notes: '少阳兼少阴寒化',
+    });
+    expect(getSavedPrescriptions()).toHaveLength(1);
+
+    const syncCode = encodeSyncCode();
+    expect(syncCode.startsWith('NI-SYNC-V1::')).toBe(true);
+
+    // Wipe storage & restore from sync code
+    mockLocalStorage.clear();
+    expect(getSavedPrescriptions()).toHaveLength(0);
+    expect(getBookmarks()).toHaveLength(0);
+
+    const res = importSyncCode(syncCode);
+    expect(res.ok).toBe(true);
+    expect(getBookmarks()).toHaveLength(1);
+    expect(getBookmarks()[0].tags).toContain('经方重点');
+    expect(getFlashcardSrsMap()['fc-test-1']?.intervalDays).toBe(4);
+    expect(getSavedPrescriptions()).toHaveLength(1);
+    expect(getSavedPrescriptions()[0].name).toBe('柴胡桂枝加附子汤');
+
+    deleteSavedPrescription(item.id);
+    expect(getSavedPrescriptions()).toHaveLength(0);
+  });
+});
+
+describe('3. herbIndex (Reverse Herb Lookup & Formula Comparison Matrix)', () => {
+  test('normalizes classical processed herb names to canonical base herbs', () => {
+    expect(normalizeBaseHerbName('生附子（先煎）')).toBe('附子');
+    expect(normalizeBaseHerbName('炙甘草')).toBe('甘草');
+    expect(normalizeBaseHerbName('炒白术')).toBe('白术');
+    expect(normalizeBaseHerbName('白芍')).toBe('芍药');
+  });
+
+  test('builds reverse herb index sorted by formula frequency', () => {
+    const index = buildReverseHerbIndex();
+    expect(index.length).toBeGreaterThan(20);
+    expect(index[0].formulaCount).toBeGreaterThanOrEqual(index[1].formulaCount);
+    const gancao = index.find(e => e.baseName === '甘草');
+    expect(gancao).toBeDefined();
+    expect(gancao!.formulaCount).toBeGreaterThan(5);
+  });
+
+  test('builds side-by-side comparison matrix for multiple formulas', () => {
+    const sample = formulasData.slice(0, 3);
+    const matrix = buildFormulaComparisonMatrix(sample);
+    expect(matrix.rows.length).toBeGreaterThan(0);
+    expect(matrix.sharedCount + matrix.uniqueCount).toBe(matrix.rows.length);
+    for (const row of matrix.rows) {
+      expect(row.cells).toHaveLength(sample.length);
+    }
+  });
+});
+
+describe('4. ziweiEngine (Lunar, Four Pillars, Solar Terms & Ziwei Chart)', () => {
+  test('computes valid Four Pillars, Lunar Date, and Solar Terms', () => {
+    const lunar = solarToLunar(2024, 2, 10); // 甲辰年正月初一
+    expect(lunar.lunarYear).toBe(2024);
+    expect(lunar.lunarMonth).toBe(1);
+    expect(lunar.lunarDay).toBe(1);
+
+    const pillars = calculateFourPillars(2024, 6, 21, 6);
+    expect(pillars.year.length).toBe(2);
+    expect(pillars.month.length).toBe(2);
+    expect(pillars.day.length).toBe(2);
+    expect(pillars.hour.length).toBe(2);
+
+    const winterSolstice = getSolarTermDay(2024, 23); // 冬至
+    expect(winterSolstice.month).toBe(12);
+    expect(winterSolstice.day).toBeGreaterThanOrEqual(21);
+    expect(winterSolstice.day).toBeLessThanOrEqual(22);
+  });
+
+  test('computes complete 12-palace Ziwei chart and SanFangSiZheng geometry', () => {
+    const chart = calculateZiweiChart(1990, 8, 15, 4, 'male');
+    expect(chart.palacesByBranch).toHaveLength(12);
+    expect(chart.mingBranchIdx).toBeGreaterThanOrEqual(0);
+    expect(chart.mingBranchIdx).toBeLessThan(12);
+    expect(chart.bureauName.length).toBeGreaterThan(0);
+
+    const sfsz = getSanFangSiZheng(2);
+    expect(sfsz).toEqual({ self: 2, opposite: 8, trineA: 6, trineB: 10 });
+  });
+});
+
+describe('5. meridianOpenEngine (子午流注纳甲法 & 灵龟八法)', () => {
+  test('returns authentic Xu Feng Najia open points for key stem-branch slots', () => {
+    const jiaXu = getNajiaOpenPoint(0, 10); // 甲日戌时
+    expect(jiaXu.isOpen).toBe(true);
+    expect(jiaXu.primaryPoint).toBe('足窍阴');
+
+    const yiYou = getNajiaOpenPoint(1, 9); // 乙日酉时
+    expect(yiYou.isOpen).toBe(true);
+    expect(yiYou.primaryPoint).toBe('大敦');
+  });
+
+  test('computes Linggui Bafa divisor rules and full 12-shichen day schedule', () => {
+    const yangRes = calculateLingguiBafa(0, 0, 0, 0); // 甲子日甲子时 (阳日÷9)
+    expect(yangRes.isYangDay).toBe(true);
+    expect(yangRes.divisor).toBe(9);
+    expect(yangRes.primaryPoint.length).toBeGreaterThan(0);
+
+    const yinRes = calculateLingguiBafa(1, 1, 2, 1); // 乙丑日 (阴日÷6)
+    expect(yinRes.isYangDay).toBe(false);
+    expect(yinRes.divisor).toBe(6);
+
+    const timed = calculateTimedAcupoints(2025, 3, 20, 6);
+    expect(timed.daySchedule).toHaveLength(12);
+    expect(timed.linggui.primaryPoint.length).toBeGreaterThan(0);
+  });
+});

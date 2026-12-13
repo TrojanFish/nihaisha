@@ -12,8 +12,10 @@ import { RecentStudyItem, TabId } from '../utils/navigation';
 import {
   searchAllFullCorpus,
   CorpusSearchHit,
+  CorpusBookCount,
   FULL_CORPUS_BOOK_IDS,
 } from '../utils/corpusSearch';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import {
   Search,
   X,
@@ -190,6 +192,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onClose,
   onNavigate,
 }) => {
+  useBodyScrollLock(isOpen);
+
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<FilterScope>('all');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -199,6 +203,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   // Full-text 10-book corpus search state
   const [corpusEnabled, setCorpusEnabled] = useState(false);
   const [corpusHits, setCorpusHits] = useState<CorpusSearchHit[]>([]);
+  const [corpusBookCounts, setCorpusBookCounts] = useState<CorpusBookCount[]>([]);
+  const [selectedCorpusBook, setSelectedCorpusBook] = useState<string>('__all__');
   const [corpusProgress, setCorpusProgress] = useState<{
     scanning: boolean;
     done: number;
@@ -230,27 +236,32 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     const shouldScan = (corpusEnabled || scope === 'corpus') && q.length >= 2;
     if (!shouldScan) {
       setCorpusHits([]);
+      setCorpusBookCounts([]);
+      setSelectedCorpusBook('__all__');
       setCorpusProgress(prev => ({ ...prev, scanning: false, done: 0 }));
       return;
     }
 
     const runId = ++searchRunRef.current;
     let cancelled = false;
+    setSelectedCorpusBook('__all__');
     setCorpusProgress({ scanning: true, done: 0, total: FULL_CORPUS_BOOK_IDS.length });
 
     const timer = setTimeout(() => {
       searchAllFullCorpus(q, {
-        maxTotalHits: scope === 'corpus' ? 36 : 12,
-        maxHitsPerBook: scope === 'corpus' ? 6 : 2,
+        maxTotalHits: scope === 'corpus' ? 60 : 24,
+        maxHitsPerBook: scope === 'corpus' ? 6 : 3,
         isCancelled: () => cancelled || searchRunRef.current !== runId,
-        onProgress: (done, total, hitsSoFar) => {
+        onProgress: (done, total, hitsSoFar, bookCountsSoFar) => {
           if (cancelled || searchRunRef.current !== runId) return;
           setCorpusProgress({ scanning: done < total, done, total });
           setCorpusHits(hitsSoFar);
+          setCorpusBookCounts(bookCountsSoFar);
         },
-      }).then(finalHits => {
+      }).then(({ hits, bookCounts }) => {
         if (cancelled || searchRunRef.current !== runId) return;
-        setCorpusHits(finalHits);
+        setCorpusHits(hits);
+        setCorpusBookCounts(bookCounts);
         setCorpusProgress(prev => ({ ...prev, scanning: false }));
       });
     }, 180);
@@ -444,7 +455,11 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
     // 7. Full-Text 10-Book Corpus Hits (直达原著全本章节)
     if (matchScope('corpus', scope) && corpusHits.length > 0) {
-      corpusHits.forEach(ch => {
+      const filteredCorpus =
+        selectedCorpusBook === '__all__'
+          ? corpusHits
+          : corpusHits.filter(ch => ch.bookId === selectedCorpusBook);
+      filteredCorpus.forEach(ch => {
         const deepId = `corpus::${ch.bookId}::${ch.sectionIdx}`;
         hits.push({
           uid: ch.uid,
@@ -550,7 +565,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
     }
 
     return hits;
-  }, [q, scope, mergedCases, corpusHits]);
+  }, [q, scope, mergedCases, corpusHits, selectedCorpusBook]);
 
   useEffect(() => {
     setActiveIndex(0);
@@ -752,6 +767,60 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   >
                     立即穿透搜全本 →
                   </button>
+                </div>
+              )}
+
+              {(corpusEnabled || scope === 'corpus') && corpusBookCounts.length > 0 && (
+                <div className="p-3 border border-[#D8C6A8] bg-[#F4EBD9]/60 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-serif">
+                    <span className="font-bold text-[#2A2016] tracking-[0.06em]">
+                      十部典籍命中频次分布（点击筛选单部经书）
+                    </span>
+                    <span className="font-mono text-[10px] text-[#8A7662] tabular-nums">
+                      共 {corpusBookCounts.length} 部 ·{' '}
+                      {corpusBookCounts.reduce((s, b) => s + b.count, 0)} 节命中
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCorpusBook('__all__')}
+                      className={`px-2 py-0.5 border text-[11px] font-serif transition-colors ${
+                        selectedCorpusBook === '__all__'
+                          ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
+                          : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#5C4938] hover:border-[#A6281D]'
+                      }`}
+                    >
+                      全部典籍
+                    </button>
+                    {corpusBookCounts.map(item => {
+                      const active = selectedCorpusBook === item.bookId;
+                      return (
+                        <button
+                          key={item.bookId}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCorpusBook(active ? '__all__' : item.bookId);
+                            if (scope !== 'corpus') setScope('corpus');
+                          }}
+                          className={`px-2 py-0.5 border text-[11px] font-serif transition-colors inline-flex items-center gap-1.5 ${
+                            active
+                              ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
+                              : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D]'
+                          }`}
+                        >
+                          <span>{item.bookTitle}</span>
+                          <span
+                            className={`font-mono text-[10px] tabular-nums ${
+                              active ? 'text-[#FBF6EB]/90' : 'text-[#A6281D] font-bold'
+                            }`}
+                          >
+                            {item.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 

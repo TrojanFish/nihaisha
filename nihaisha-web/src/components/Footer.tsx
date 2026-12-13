@@ -1,12 +1,13 @@
 import React from 'react';
-import { Database, Printer } from 'lucide-react';
+import { Database, Printer, Keyboard } from 'lucide-react';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface FooterProps {
   onOpenBackup?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onOpenBackup }) => {
+export const Footer: React.FC<FooterProps> = ({ onOpenBackup, onOpenShortcuts }) => {
   return (
     <footer className="border-t-2 border-[#2A2016] bg-[#FBF6EB] pt-10 pb-11 mt-16 relative">
       {/* Subtle Song Double-Rule Top Hairline */}
@@ -55,6 +56,19 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBackup }) => {
                 >
                   <Database className="w-3 h-3" />
                   <span>档案备份与跨设备口令</span>
+                </button>
+              </>
+            )}
+            {onOpenShortcuts && (
+              <>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={onOpenShortcuts}
+                  className="inline-flex items-center gap-1.5 text-[#6B5644] hover:text-[#A6281D] transition-colors font-medium"
+                >
+                  <Keyboard className="w-3 h-3" />
+                  <span>快捷键 (?)</span>
                 </button>
               </>
             )}

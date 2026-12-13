@@ -71,6 +71,21 @@ export interface FlashcardSrsState {
 
 export type StudyActivityLog = Record<string, number>; // YYYY-MM-DD -> count
 
+export interface SavedPrescriptionHerb {
+  herb: string;
+  grams: number;
+  prep: string;
+  sourceTag: string;
+}
+
+export interface SavedPrescription {
+  id: string;
+  name: string;
+  herbs: SavedPrescriptionHerb[];
+  notes: string;
+  updatedAt: number;
+}
+
 export interface StudyBackupPayload {
   version: 1;
   exportedAt: string;
@@ -80,6 +95,7 @@ export interface StudyBackupPayload {
   readerNote: string;
   chapterNotes?: Record<string, ChapterMarginaliaNote>;
   customFlashcards?: CustomFlashcard[];
+  savedPrescriptions?: SavedPrescription[];
   caseDrillMap?: Record<string, CaseDrillStatus>;
   masteredCards: unknown[];
   flashcardSrs?: Record<string, FlashcardSrsState>;
@@ -93,6 +109,7 @@ const RECENT_STUDY_KEY = 'nihaixia_recent_study_v1';
 const READER_NOTE_KEY = 'nihaixia_reader_note';
 const CHAPTER_NOTES_KEY = 'nihaixia_chapter_notes_v1';
 const CUSTOM_FLASHCARDS_KEY = 'nihaixia_custom_flashcards_v1';
+const SAVED_PRESCRIPTIONS_KEY = 'nihaixia_saved_prescriptions_v1';
 const CASE_DRILL_KEY = 'nihaixia_case_drill_v1';
 const MASTERED_CARDS_KEY = 'nihaixia_mastered_cards';
 const FLASHCARD_SRS_KEY = 'nihaixia_flashcard_srs_v1';
@@ -101,6 +118,7 @@ const HEALTH_HISTORY_KEY = 'nihaixia_health_history';
 const BOOKMARKS_EVENT = 'nihaixia-bookmarks-updated';
 const CHAPTER_NOTES_EVENT = 'nihaixia-chapter-notes-updated';
 const CUSTOM_FLASHCARDS_EVENT = 'nihaixia-custom-flashcards-updated';
+const SAVED_PRESCRIPTIONS_EVENT = 'nihaixia-saved-prescriptions-updated';
 const FLASHCARD_SRS_EVENT = 'nihaixia-flashcard-srs-updated';
 const STUDY_ACTIVITY_EVENT = 'nihaixia-study-activity-updated';
 
@@ -400,6 +418,90 @@ export function subscribeCustomFlashcards(
   };
   window.addEventListener(CUSTOM_FLASHCARDS_EVENT, handler);
   return () => window.removeEventListener(CUSTOM_FLASHCARDS_EVENT, handler);
+}
+
+// --- Personal Compound Prescriptions (个人验方集) ---
+
+export function getSavedPrescriptions(): SavedPrescription[] {
+  try {
+    const raw = localStorage.getItem(SAVED_PRESCRIPTIONS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as SavedPrescription[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomPrescription(
+  input: Omit<SavedPrescription, 'id' | 'updatedAt'> & { id?: string }
+): { item: SavedPrescription; list: SavedPrescription[] } {
+  const existing = getSavedPrescriptions();
+  const now = Date.now();
+  const cleanName = input.name.trim() || `未命名验方 · ${new Date(now).toLocaleDateString('zh-CN')}`;
+  const cleanHerbs = input.herbs
+    .filter(h => h && h.herb.trim().length > 0 && Number.isFinite(h.grams) && h.grams > 0)
+    .map(h => ({
+      herb: h.herb.trim(),
+      grams: Math.round(h.grams * 10) / 10,
+      prep: h.prep || '常规',
+      sourceTag: h.sourceTag || '自定',
+    }));
+
+  const matchIdx = input.id
+    ? existing.findIndex(p => p.id === input.id)
+    : existing.findIndex(p => p.name === cleanName);
+
+  const savedItem: SavedPrescription = {
+    id:
+      matchIdx >= 0
+        ? existing[matchIdx].id
+        : input.id || `rx-${now}-${Math.random().toString(36).slice(2, 6)}`,
+    name: cleanName,
+    herbs: cleanHerbs,
+    notes: input.notes.trim(),
+    updatedAt: now,
+  };
+
+  const next =
+    matchIdx >= 0
+      ? [savedItem, ...existing.filter((_, i) => i !== matchIdx)]
+      : [savedItem, ...existing].slice(0, 60);
+
+  try {
+    localStorage.setItem(SAVED_PRESCRIPTIONS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SAVED_PRESCRIPTIONS_EVENT, { detail: next }));
+  }
+  return { item: savedItem, list: next };
+}
+
+export function deleteSavedPrescription(id: string): SavedPrescription[] {
+  const next = getSavedPrescriptions().filter(p => p.id !== id);
+  try {
+    localStorage.setItem(SAVED_PRESCRIPTIONS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SAVED_PRESCRIPTIONS_EVENT, { detail: next }));
+  }
+  return next;
+}
+
+export function subscribeSavedPrescriptions(
+  listener: (list: SavedPrescription[]) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => {
+    const custom = e as CustomEvent<SavedPrescription[]>;
+    listener(Array.isArray(custom.detail) ? custom.detail : getSavedPrescriptions());
+  };
+  window.addEventListener(SAVED_PRESCRIPTIONS_EVENT, handler);
+  return () => window.removeEventListener(SAVED_PRESCRIPTIONS_EVENT, handler);
 }
 
 // --- Clinical Case Blind-Prescription Drill Status ---
@@ -754,6 +856,7 @@ export function getStudyBackupStats() {
   const healthHistory = safeParseArray(HEALTH_HISTORY_KEY);
   const chapterNotes = getAllChapterNotes();
   const customFlashcards = getCustomFlashcards();
+  const savedPrescriptions = getSavedPrescriptions();
   const caseDrillMap = getCaseDrillMap();
   const flashcardSrs = getFlashcardSrsMap();
   const streak = getStudyStreak();
@@ -779,6 +882,7 @@ export function getStudyBackupStats() {
     readerNoteLength,
     chapterNotesCount: Object.keys(chapterNotes).length,
     customFlashcardsCount: customFlashcards.length,
+    savedPrescriptionsCount: savedPrescriptions.length,
     caseDrilledCount: Object.keys(caseDrillMap).length,
   };
 }
@@ -800,6 +904,7 @@ export function buildStudyBackup(): StudyBackupPayload {
     readerNote,
     chapterNotes: getAllChapterNotes(),
     customFlashcards: getCustomFlashcards(),
+    savedPrescriptions: getSavedPrescriptions(),
     caseDrillMap: getCaseDrillMap(),
     masteredCards: safeParseArray(MASTERED_CARDS_KEY),
     flashcardSrs: getFlashcardSrsMap(),
@@ -824,6 +929,7 @@ export function importStudyBackup(rawJson: string): {
       typeof parsed.readerNote === 'string' ||
       (parsed.chapterNotes && typeof parsed.chapterNotes === 'object') ||
       Array.isArray(parsed.customFlashcards) ||
+      Array.isArray(parsed.savedPrescriptions) ||
       (parsed.caseDrillMap && typeof parsed.caseDrillMap === 'object') ||
       Array.isArray(parsed.masteredCards) ||
       Array.isArray(parsed.healthHistory) ||
@@ -867,6 +973,14 @@ export function importStudyBackup(rawJson: string): {
       localStorage.setItem(CUSTOM_FLASHCARDS_KEY, JSON.stringify(slicedCards));
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent(CUSTOM_FLASHCARDS_EVENT, { detail: slicedCards }));
+      }
+    }
+
+    if (Array.isArray(parsed.savedPrescriptions)) {
+      const slicedRx = parsed.savedPrescriptions.slice(0, 60);
+      localStorage.setItem(SAVED_PRESCRIPTIONS_KEY, JSON.stringify(slicedRx));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(SAVED_PRESCRIPTIONS_EVENT, { detail: slicedRx }));
       }
     }
 

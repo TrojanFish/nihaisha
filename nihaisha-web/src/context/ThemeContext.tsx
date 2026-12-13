@@ -28,6 +28,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     const root = document.documentElement;
+    // Remove any legacy paper variant classes so only 仿古宣纸 & 松烟暗墨 exist
+    root.classList.remove('paper-xuan', 'paper-bamboo', 'paper-gold_leaf', 'paper-celadon');
     if (theme === 'ink') {
       root.classList.add('theme-ink');
     } else {
@@ -35,9 +37,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
-    } catch {
-      // ignore storage quota errors
-    }
+      localStorage.removeItem('nihaixia_paper_style_v1');
+    } catch {}
   }, [theme]);
 
   const setTheme = useCallback((next: ThemeMode) => {

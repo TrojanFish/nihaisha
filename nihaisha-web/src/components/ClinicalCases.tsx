@@ -13,6 +13,8 @@ import {
   CaseDrillStatus,
   getCaseDrillMap,
   setCaseDrillStatus,
+  addCustomFlashcard,
+  recordStudyActivity,
 } from '../utils/studyProgress';
 import { ExportCardModal } from './ExportCardModal';
 import { 
@@ -77,6 +79,7 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
   );
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
   const [selfDrafts, setSelfDrafts] = useState<Record<string, string>>({});
+  const [flashcardFeedbackKey, setFlashcardFeedbackKey] = useState<string | null>(null);
 
   const getMergedDrillKey = (id: number) => `full::${id}`;
   const getDeepDrillKey = (id: string) => `deep::${id}`;
@@ -85,6 +88,54 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
     const current = drillStatusMap[caseKey];
     const next = setCaseDrillStatus(caseKey, current === status ? null : status);
     setDrillStatusMap(next);
+    if (current !== status) {
+      recordStudyActivity(1);
+    }
+  };
+
+  const handleConvertMergedCaseToCard = (c: MergedCase) => {
+    const key = getMergedDrillKey(c.id);
+    addCustomFlashcard({
+      frontTitle: `医案 #${c.id} · ${c.diagnosis || '临证辨证考校'}`,
+      frontSubtitle: `临床医案隐方转卡 · ${c.category || '汉唐真案'}`,
+      frontContent: [
+        c.patient ? `【患者】${c.patient}` : '',
+        `【四诊病机】${c.pathology || '请根据主证拟定六经辨证与主方'}`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      backTitle: c.formula ? c.formula.slice(0, 60) : c.diagnosis || '经方施治',
+      backAnalysis: [
+        c.formula ? `【处方】${c.formula}` : '',
+        c.acupuncture && c.acupuncture !== '未提及' ? `【针灸】${c.acupuncture}` : '',
+        c.outcome ? `【疗效】${c.outcome}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      niInsights: c.insights || c.lifestyleAdvice || '审证求因，观其脉证，知犯何逆，随证治之。',
+      tags: ['医案考校', c.category || '汉唐真案'].filter(Boolean),
+      sourceKey: `case-${key}`,
+    });
+    recordStudyActivity(1);
+    setFlashcardFeedbackKey(key);
+    window.setTimeout(() => setFlashcardFeedbackKey(prev => (prev === key ? null : prev)), 3200);
+  };
+
+  const handleConvertDeepCaseToCard = (c: ClinicalCase) => {
+    const key = getDeepDrillKey(c.id);
+    addCustomFlashcard({
+      frontTitle: `精案 · ${c.title}`,
+      frontSubtitle: `深度精析转卡 · ${c.category}`,
+      frontContent: `【患者】${c.patient}\n【主诉】${c.symptoms}\n【四诊】${c.fourExams}`,
+      backTitle: c.prescription.map(p => `${p.herb}${p.dose}`).join('、').slice(0, 68),
+      backAnalysis: `【病机】${c.niPathogenesis}\n【煎服】${c.usage}\n【转归】${c.results}`,
+      niInsights: c.keyInsights,
+      tags: ['精案辨证', c.category],
+      sourceKey: `case-${key}`,
+    });
+    recordStudyActivity(1);
+    setFlashcardFeedbackKey(key);
+    window.setTimeout(() => setFlashcardFeedbackKey(prev => (prev === key ? null : prev)), 3200);
   };
 
   const drillStats = useMemo(() => {
@@ -839,16 +890,41 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                                 <span>重新隐方</span>
                               </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={handlePickRandomCase}
-                              className="px-3 py-1 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] font-bold inline-flex items-center gap-1 transition-colors"
-                            >
-                              <Shuffle className="w-3 h-3" />
-                              <span>随机下一案</span>
-                            </button>
+                              <button
+                                type="button"
+                                onClick={handlePickRandomCase}
+                                className="px-3 py-1 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] font-bold inline-flex items-center gap-1 transition-colors"
+                              >
+                                <Shuffle className="w-3 h-3" />
+                                <span>随机下一案</span>
+                              </button>
                           </section>
                         )}
+
+                        {/* One-Click Convert to SM-2 Flashcard Bar */}
+                        <section className="pt-3 border-t border-[#E8DBC5] flex items-center justify-between flex-wrap gap-2 text-xs font-serif">
+                          <button
+                            type="button"
+                            onClick={() => handleConvertMergedCaseToCard(selectedMergedCase)}
+                            className="px-3 py-1.5 border border-[#A6281D]/55 bg-[#FBF6EB] text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] font-bold inline-flex items-center gap-1.5 transition-colors"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>
+                              {flashcardFeedbackKey === mergedKey
+                                ? '已入今日 SM-2 辨证闪卡 ✓'
+                                : '制为 SM-2 辨证闪卡'}
+                            </span>
+                          </button>
+                          {flashcardFeedbackKey === mergedKey && onNavigate && (
+                            <button
+                              type="button"
+                              onClick={() => onNavigate('flashcards')}
+                              className="text-[#2C6A4F] font-bold hover:underline"
+                            >
+                              前往闪卡案台立即温习 →
+                            </button>
+                          )}
+                        </section>
 
                         {/* Cross-Module References opening ReferenceDrawer inline */}
                         {(onOpenReference || onNavigate) &&
@@ -1253,6 +1329,31 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                           </button>
                         </section>
                       )}
+
+                      {/* One-Click Convert Deep Case to SM-2 Flashcard */}
+                      <section className="pt-3 border-t border-[#E8DBC5] flex items-center justify-between flex-wrap gap-2 text-xs font-serif">
+                        <button
+                          type="button"
+                          onClick={() => handleConvertDeepCaseToCard(selectedDeepCase)}
+                          className="px-3 py-1.5 border border-[#A6281D]/55 bg-[#FBF6EB] text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] font-bold inline-flex items-center gap-1.5 transition-colors"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          <span>
+                            {flashcardFeedbackKey === deepKey
+                              ? '已入今日 SM-2 辨证闪卡 ✓'
+                              : '制为 SM-2 辨证闪卡'}
+                          </span>
+                        </button>
+                        {flashcardFeedbackKey === deepKey && onNavigate && (
+                          <button
+                            type="button"
+                            onClick={() => onNavigate('flashcards')}
+                            className="text-[#2C6A4F] font-bold hover:underline"
+                          >
+                            前往闪卡案台立即温习 →
+                          </button>
+                        )}
+                      </section>
 
                       {(onOpenReference || onNavigate) && deepCaseLinks.length > 0 && (
                         <footer className="pt-4 border-t border-[#E8DBC5] space-y-2">
