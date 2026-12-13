@@ -337,10 +337,10 @@ html.theme-ink .bronze-plate {
   }
 }
 
-@keyframes navDropdownSlideDown {
+@keyframes songLeafFadeIn {
   from {
     opacity: 0;
-    transform: translateY(-6px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
@@ -356,8 +356,49 @@ html.theme-ink .bronze-plate {
   animation: drawerSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.nav-dropdown-in {
-  animation: navDropdownSlideDown 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.song-leaf-in {
+  animation: songLeafFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Song-Edition Full-Width Hover Secondary Shelf (宋刻版心通栏悬卷) */
+.song-nav-shelf {
+  background-color: rgba(251, 246, 235, 0.98);
+  background-image: radial-gradient(rgba(196, 176, 145, 0.26) 0.75px, transparent 0.75px);
+  background-size: 20px 20px;
+  border-top: 2px solid #2A2016;
+  border-bottom: 2px solid #2A2016;
+  box-shadow: 0 18px 40px -14px rgba(42, 32, 22, 0.16);
+}
+
+.song-nav-shelf::before,
+.song-nav-shelf::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: #D8C6A8;
+  pointer-events: none;
+}
+
+.song-nav-shelf::before {
+  top: 3px;
+}
+
+.song-nav-shelf::after {
+  bottom: 3px;
+}
+
+.song-nav-shelf-panel {
+  transition:
+    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 220ms;
+}
+
+.song-nav-veil {
+  background-color: rgba(42, 32, 22, 0.14);
+  transition: opacity 220ms ease-out, visibility 220ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -366,8 +407,12 @@ html.theme-ink .bronze-plate {
   .deqi-ripple-ring-delayed,
   .drawer-backdrop-in,
   .drawer-slide-in,
-  .nav-dropdown-in {
+  .song-leaf-in {
     animation: none !important;
+  }
+  .song-nav-shelf-panel,
+  .song-nav-veil {
+    transition: none !important;
   }
 }
 
@@ -719,6 +764,23 @@ html.theme-ink .song-frame {
 
 html.theme-ink .song-frame::before {
   background-color: #3B3127;
+}
+
+html.theme-ink .song-nav-shelf {
+  background-color: rgba(32, 26, 21, 0.98);
+  background-image: radial-gradient(rgba(198, 183, 162, 0.08) 0.75px, transparent 0.75px);
+  border-top-color: #7D6A56;
+  border-bottom-color: #7D6A56;
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.58);
+}
+
+html.theme-ink .song-nav-shelf::before,
+html.theme-ink .song-nav-shelf::after {
+  background-color: #3B3127;
+}
+
+html.theme-ink .song-nav-veil {
+  background-color: rgba(10, 8, 6, 0.42);
 }
 
 html.theme-ink .vermilion-stamp {
