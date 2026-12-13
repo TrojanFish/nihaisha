@@ -1,4 +1,13 @@
-import { TabId, recordRecentStudyItem } from './navigation';
+import { TabId, RecentStudyItem, replaceRecentStudyItems } from './navigation';
+
+export const PRESET_ARCHIVE_TAGS = [
+  '经方重点',
+  '临床实战',
+  '脉证鉴别',
+  '必背条文',
+  '针灸要穴',
+  '待深研',
+] as const;
 
 export interface SavedBookmark {
   key: string;
@@ -8,6 +17,7 @@ export interface SavedBookmark {
   subtitle: string;
   categoryLabel: string;
   savedAt: number;
+  tags?: string[];
 }
 
 export interface BookReadingProgress {
@@ -47,6 +57,20 @@ export interface CustomFlashcard {
 
 export type CaseDrillStatus = 'mastered' | 'review';
 
+export type SrsGrade = 1 | 2 | 3 | 4; // 1: 重来(Again), 2: 困难(Hard), 3: 良好(Good), 4: 轻松(Easy)
+
+export interface FlashcardSrsState {
+  cardId: string;
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  dueAt: number;
+  lastReviewedAt: number;
+  lapses: number;
+}
+
+export type StudyActivityLog = Record<string, number>; // YYYY-MM-DD -> count
+
 export interface StudyBackupPayload {
   version: 1;
   exportedAt: string;
@@ -58,6 +82,8 @@ export interface StudyBackupPayload {
   customFlashcards?: CustomFlashcard[];
   caseDrillMap?: Record<string, CaseDrillStatus>;
   masteredCards: unknown[];
+  flashcardSrs?: Record<string, FlashcardSrsState>;
+  studyActivity?: StudyActivityLog;
   healthHistory: unknown[];
 }
 
@@ -69,13 +95,45 @@ const CHAPTER_NOTES_KEY = 'nihaixia_chapter_notes_v1';
 const CUSTOM_FLASHCARDS_KEY = 'nihaixia_custom_flashcards_v1';
 const CASE_DRILL_KEY = 'nihaixia_case_drill_v1';
 const MASTERED_CARDS_KEY = 'nihaixia_mastered_cards';
+const FLASHCARD_SRS_KEY = 'nihaixia_flashcard_srs_v1';
+const STUDY_ACTIVITY_KEY = 'nihaixia_study_activity_v1';
 const HEALTH_HISTORY_KEY = 'nihaixia_health_history';
 const BOOKMARKS_EVENT = 'nihaixia-bookmarks-updated';
 const CHAPTER_NOTES_EVENT = 'nihaixia-chapter-notes-updated';
 const CUSTOM_FLASHCARDS_EVENT = 'nihaixia-custom-flashcards-updated';
+const FLASHCARD_SRS_EVENT = 'nihaixia-flashcard-srs-updated';
+const STUDY_ACTIVITY_EVENT = 'nihaixia-study-activity-updated';
 
 export function buildBookmarkKey(tab: TabId, itemId: string): string {
   return `${tab}::${itemId}`;
+}
+
+function normalizeTags(tags?: unknown): string[] {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    if (typeof raw !== 'string') continue;
+    const cleaned = raw.trim().replace(/^#+/, '').slice(0, 16);
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    out.push(cleaned);
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+function persistBookmarks(next: SavedBookmark[]): SavedBookmark[] {
+  const sliced = next.slice(0, 120);
+  try {
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(sliced));
+  } catch {
+    // ignore quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(BOOKMARKS_EVENT, { detail: sliced }));
+  }
+  return sliced;
 }
 
 export function getBookmarks(): SavedBookmark[] {
@@ -83,7 +141,11 @@ export function getBookmarks(): SavedBookmark[] {
     const raw = localStorage.getItem(BOOKMARKS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(item => ({
+      ...item,
+      tags: normalizeTags(item?.tags),
+    }));
   } catch {
     return [];
   }
@@ -102,19 +164,33 @@ export function toggleBookmark(
   const exists = existing.some(b => b.key === key);
   const next = exists
     ? existing.filter(b => b.key !== key)
-    : [{ ...item, key, savedAt: Date.now() }, ...existing].slice(0, 80);
+    : [{ ...item, tags: normalizeTags(item.tags), key, savedAt: Date.now() }, ...existing];
 
-  try {
-    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next));
-  } catch {
-    // ignore quota errors
-  }
+  const savedList = persistBookmarks(next);
+  return { saved: !exists, bookmarks: savedList };
+}
 
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(BOOKMARKS_EVENT, { detail: next }));
-  }
+export function updateBookmarkTags(key: string, tags: string[]): SavedBookmark[] {
+  const normalized = normalizeTags(tags);
+  const next = getBookmarks().map(b =>
+    b.key === key ? { ...b, tags: normalized } : b
+  );
+  return persistBookmarks(next);
+}
 
-  return { saved: !exists, bookmarks: next };
+export function addTagToBookmark(key: string, tag: string): SavedBookmark[] {
+  const target = getBookmarks().find(b => b.key === key);
+  if (!target) return getBookmarks();
+  return updateBookmarkTags(key, [...(target.tags || []), tag]);
+}
+
+export function removeTagFromBookmark(key: string, tag: string): SavedBookmark[] {
+  const target = getBookmarks().find(b => b.key === key);
+  if (!target) return getBookmarks();
+  return updateBookmarkTags(
+    key,
+    (target.tags || []).filter(t => t !== tag)
+  );
 }
 
 export function subscribeBookmarks(listener: (bookmarks: SavedBookmark[]) => void): () => void {
@@ -374,6 +450,303 @@ function safeParseArray(key: string): unknown[] {
   }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function getLocalDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getStudyActivityLog(): StudyActivityLog {
+  try {
+    const raw = localStorage.getItem(STUDY_ACTIVITY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function recordStudyActivity(amount = 1): StudyActivityLog {
+  const log = getStudyActivityLog();
+  const key = getLocalDateKey();
+  log[key] = (log[key] || 0) + amount;
+  // Retain up to 365 most recent days
+  const keys = Object.keys(log).sort();
+  if (keys.length > 365) {
+    for (const oldKey of keys.slice(0, keys.length - 365)) {
+      delete log[oldKey];
+    }
+  }
+  try {
+    localStorage.setItem(STUDY_ACTIVITY_KEY, JSON.stringify(log));
+  } catch {}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(STUDY_ACTIVITY_EVENT, { detail: log }));
+  }
+  return log;
+}
+
+export function subscribeStudyActivity(callback: (log: StudyActivityLog) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => callback(getStudyActivityLog());
+  window.addEventListener(STUDY_ACTIVITY_EVENT, handler);
+  window.addEventListener('storage', handler);
+  return () => {
+    window.removeEventListener(STUDY_ACTIVITY_EVENT, handler);
+    window.removeEventListener('storage', handler);
+  };
+}
+
+export function getStudyStreak(log: StudyActivityLog = getStudyActivityLog()): {
+  currentStreak: number;
+  totalReviews: number;
+  todayCount: number;
+  activeDays: number;
+} {
+  const today = new Date();
+  const todayKey = getLocalDateKey(today);
+  const todayCount = log[todayKey] || 0;
+  let totalReviews = 0;
+  let activeDays = 0;
+  for (const val of Object.values(log)) {
+    if (typeof val === 'number' && val > 0) {
+      totalReviews += val;
+      activeDays += 1;
+    }
+  }
+
+  let streak = 0;
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  // If user hasn't reviewed today yet, allow streak to count from yesterday
+  if (!log[getLocalDateKey(cursor)]) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  while (log[getLocalDateKey(cursor)] && log[getLocalDateKey(cursor)] > 0) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return { currentStreak: streak, totalReviews, todayCount, activeDays };
+}
+
+export function getFlashcardSrsMap(): Record<string, FlashcardSrsState> {
+  try {
+    const raw = localStorage.getItem(FLASHCARD_SRS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function subscribeFlashcardSrs(
+  callback: (map: Record<string, FlashcardSrsState>) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = () => callback(getFlashcardSrsMap());
+  window.addEventListener(FLASHCARD_SRS_EVENT, handler);
+  window.addEventListener('storage', handler);
+  return () => {
+    window.removeEventListener(FLASHCARD_SRS_EVENT, handler);
+    window.removeEventListener('storage', handler);
+  };
+}
+
+export function computeSm2NextState(
+  cardId: string,
+  prev: FlashcardSrsState | undefined,
+  grade: SrsGrade,
+  now = Date.now()
+): FlashcardSrsState {
+  const prevEase = prev?.easeFactor ?? 2.5;
+  const prevReps = prev?.repetitions ?? 0;
+  const prevInterval = prev?.intervalDays ?? 0;
+  const prevLapses = prev?.lapses ?? 0;
+
+  let easeFactor = prevEase;
+  let repetitions = prevReps;
+  let intervalDays = prevInterval;
+  let lapses = prevLapses;
+
+  if (grade === 1) {
+    // Again: reset repetition, re-queue in 10 minutes
+    repetitions = 0;
+    intervalDays = 0;
+    lapses = prevLapses + 1;
+    easeFactor = Math.max(1.3, prevEase - 0.2);
+    return {
+      cardId,
+      easeFactor: Number(easeFactor.toFixed(2)),
+      intervalDays: 0,
+      repetitions,
+      dueAt: now + 10 * 60 * 1000,
+      lastReviewedAt: now,
+      lapses,
+    };
+  }
+
+  if (grade === 2) {
+    // Hard
+    easeFactor = Math.max(1.3, prevEase - 0.15);
+    if (prevReps === 0) {
+      intervalDays = 1;
+      repetitions = 1;
+    } else if (prevReps === 1) {
+      intervalDays = 3;
+      repetitions = 2;
+    } else {
+      intervalDays = Math.max(2, Math.round(prevInterval * 1.2));
+      repetitions = prevReps + 1;
+    }
+  } else if (grade === 3) {
+    // Good (standard SM-2)
+    if (prevReps === 0) {
+      intervalDays = 1;
+    } else if (prevReps === 1) {
+      intervalDays = 6;
+    } else {
+      intervalDays = Math.max(2, Math.round(prevInterval * easeFactor));
+    }
+    repetitions = prevReps + 1;
+  } else {
+    // Easy (grade === 4)
+    easeFactor = Math.min(3.0, prevEase + 0.15);
+    if (prevReps === 0) {
+      intervalDays = 4;
+    } else if (prevReps === 1) {
+      intervalDays = 10;
+    } else {
+      intervalDays = Math.max(4, Math.round(prevInterval * easeFactor * 1.3));
+    }
+    repetitions = prevReps + 1;
+  }
+
+  return {
+    cardId,
+    easeFactor: Number(easeFactor.toFixed(2)),
+    intervalDays,
+    repetitions,
+    dueAt: now + intervalDays * DAY_MS,
+    lastReviewedAt: now,
+    lapses,
+  };
+}
+
+export function formatIntervalLabel(intervalDays: number): string {
+  if (intervalDays <= 0) return '10分钟后';
+  if (intervalDays === 1) return '1天后';
+  if (intervalDays < 30) return `${intervalDays}天后`;
+  const months = Math.round((intervalDays / 30) * 10) / 10;
+  return `${months}月后`;
+}
+
+export function previewSm2Intervals(
+  cardId: string,
+  prev: FlashcardSrsState | undefined
+): Record<SrsGrade, string> {
+  return {
+    1: formatIntervalLabel(computeSm2NextState(cardId, prev, 1).intervalDays),
+    2: formatIntervalLabel(computeSm2NextState(cardId, prev, 2).intervalDays),
+    3: formatIntervalLabel(computeSm2NextState(cardId, prev, 3).intervalDays),
+    4: formatIntervalLabel(computeSm2NextState(cardId, prev, 4).intervalDays),
+  };
+}
+
+export function isCardDueForReview(
+  cardId: string,
+  srsMap: Record<string, FlashcardSrsState>,
+  now = Date.now()
+): boolean {
+  const state = srsMap[cardId];
+  if (!state) return true; // Never reviewed -> due
+  return state.dueAt <= now;
+}
+
+export function rateFlashcardSrs(
+  cardId: string,
+  grade: SrsGrade
+): Record<string, FlashcardSrsState> {
+  const map = getFlashcardSrsMap();
+  const nextState = computeSm2NextState(cardId, map[cardId], grade);
+  map[cardId] = nextState;
+  try {
+    localStorage.setItem(FLASHCARD_SRS_KEY, JSON.stringify(map));
+  } catch {}
+
+  // Keep legacy mastered list synchronized (grade >= 3 counts as mastered, grade 1 removes)
+  try {
+    const mastered = new Set<string>(
+      safeParseArray(MASTERED_CARDS_KEY).filter((x): x is string => typeof x === 'string')
+    );
+    if (grade >= 3) {
+      mastered.add(cardId);
+    } else if (grade === 1) {
+      mastered.delete(cardId);
+    }
+    localStorage.setItem(MASTERED_CARDS_KEY, JSON.stringify(Array.from(mastered)));
+  } catch {}
+
+  recordStudyActivity(1);
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FLASHCARD_SRS_EVENT, { detail: map }));
+  }
+  return map;
+}
+
+export function resetFlashcardSrsForIds(cardIds: string[]): Record<string, FlashcardSrsState> {
+  const map = getFlashcardSrsMap();
+  for (const id of cardIds) {
+    delete map[id];
+  }
+  try {
+    localStorage.setItem(FLASHCARD_SRS_KEY, JSON.stringify(map));
+  } catch {}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FLASHCARD_SRS_EVENT, { detail: map }));
+  }
+  return map;
+}
+
+export function encodeSyncCode(): string {
+  const json = JSON.stringify(buildStudyBackup());
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return `NI-SYNC-V1::${btoa(binary)}`;
+}
+
+export function importSyncCode(rawCode: string): { ok: boolean; message: string } {
+  const trimmed = rawCode.trim();
+  if (!trimmed) {
+    return { ok: false, message: '请先粘贴从其他设备复制的研习口令或 JSON 内容。' };
+  }
+  if (trimmed.startsWith('{')) {
+    return importStudyBackup(trimmed);
+  }
+  if (!trimmed.startsWith('NI-SYNC-V1::')) {
+    return { ok: false, message: '口令格式不正确，请确认完整复制了 NI-SYNC-V1:: 开头的同步口令。' };
+  }
+  try {
+    const b64 = trimmed.slice('NI-SYNC-V1::'.length).replace(/\s+/g, '');
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const json = new TextDecoder().decode(bytes);
+    return importStudyBackup(json);
+  } catch {
+    return { ok: false, message: '同步口令解码失败，请确认粘贴完整未被截断。' };
+  }
+}
+
 export function getStudyBackupStats() {
   const bookmarks = getBookmarks();
   const bookProgress = getAllBookProgress();
@@ -382,6 +755,8 @@ export function getStudyBackupStats() {
   const chapterNotes = getAllChapterNotes();
   const customFlashcards = getCustomFlashcards();
   const caseDrillMap = getCaseDrillMap();
+  const flashcardSrs = getFlashcardSrsMap();
+  const streak = getStudyStreak();
 
   let readerNoteLength = 0;
   const chapterChars = Object.values(chapterNotes).reduce(
@@ -398,6 +773,8 @@ export function getStudyBackupStats() {
     bookmarksCount: bookmarks.length,
     booksTrackedCount: Object.keys(bookProgress).length,
     masteredCardsCount: masteredCards.length,
+    srsReviewedCount: Object.keys(flashcardSrs).length,
+    studyStreakDays: streak.currentStreak,
     healthRecordsCount: healthHistory.length,
     readerNoteLength,
     chapterNotesCount: Object.keys(chapterNotes).length,
@@ -425,6 +802,8 @@ export function buildStudyBackup(): StudyBackupPayload {
     customFlashcards: getCustomFlashcards(),
     caseDrillMap: getCaseDrillMap(),
     masteredCards: safeParseArray(MASTERED_CARDS_KEY),
+    flashcardSrs: getFlashcardSrsMap(),
+    studyActivity: getStudyActivityLog(),
     healthHistory: safeParseArray(HEALTH_HISTORY_KEY),
   };
 }
@@ -455,10 +834,13 @@ export function importStudyBackup(rawJson: string): {
     }
 
     if (Array.isArray(parsed.bookmarks)) {
-      localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(parsed.bookmarks.slice(0, 80)));
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent(BOOKMARKS_EVENT, { detail: parsed.bookmarks.slice(0, 80) }));
-      }
+      const sanitizedBookmarks: SavedBookmark[] = parsed.bookmarks
+        .filter((b): b is SavedBookmark => Boolean(b && typeof b.key === 'string' && typeof b.title === 'string'))
+        .map(b => ({
+          ...b,
+          tags: normalizeTags(b.tags),
+        }));
+      persistBookmarks(sanitizedBookmarks);
     }
 
     if (parsed.bookProgress && typeof parsed.bookProgress === 'object') {
@@ -466,20 +848,7 @@ export function importStudyBackup(rawJson: string): {
     }
 
     if (Array.isArray(parsed.recentStudy)) {
-      const sliced = parsed.recentStudy.slice(0, 6);
-      localStorage.setItem(RECENT_STUDY_KEY, JSON.stringify(sliced));
-      if (sliced.length > 0 && typeof sliced[0] === 'object' && sliced[0] !== null) {
-        const first = sliced[0] as { tab?: TabId; itemId?: string; title?: string; subtitle?: string; categoryLabel?: string };
-        if (first.tab && first.title) {
-          recordRecentStudyItem({
-            tab: first.tab,
-            itemId: first.itemId,
-            title: first.title,
-            subtitle: first.subtitle || '',
-            categoryLabel: first.categoryLabel || '研习记录',
-          });
-        }
-      }
+      replaceRecentStudyItems(parsed.recentStudy as RecentStudyItem[]);
     }
 
     if (typeof parsed.readerNote === 'string') {
@@ -507,6 +876,20 @@ export function importStudyBackup(rawJson: string): {
 
     if (Array.isArray(parsed.masteredCards)) {
       localStorage.setItem(MASTERED_CARDS_KEY, JSON.stringify(parsed.masteredCards));
+    }
+
+    if (parsed.flashcardSrs && typeof parsed.flashcardSrs === 'object' && !Array.isArray(parsed.flashcardSrs)) {
+      localStorage.setItem(FLASHCARD_SRS_KEY, JSON.stringify(parsed.flashcardSrs));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(FLASHCARD_SRS_EVENT, { detail: parsed.flashcardSrs }));
+      }
+    }
+
+    if (parsed.studyActivity && typeof parsed.studyActivity === 'object' && !Array.isArray(parsed.studyActivity)) {
+      localStorage.setItem(STUDY_ACTIVITY_KEY, JSON.stringify(parsed.studyActivity));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(STUDY_ACTIVITY_EVENT, { detail: parsed.studyActivity }));
+      }
     }
 
     if (Array.isArray(parsed.healthHistory)) {

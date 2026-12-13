@@ -12,6 +12,20 @@ import {
   getCustomFlashcards,
   deleteCustomFlashcard,
   subscribeCustomFlashcards,
+  FlashcardSrsState,
+  SrsGrade,
+  getFlashcardSrsMap,
+  subscribeFlashcardSrs,
+  rateFlashcardSrs,
+  resetFlashcardSrsForIds,
+  isCardDueForReview,
+  previewSm2Intervals,
+  formatIntervalLabel,
+  StudyActivityLog,
+  getStudyActivityLog,
+  subscribeStudyActivity,
+  getStudyStreak,
+  getLocalDateKey,
 } from '../utils/studyProgress';
 import { PageHeader } from './PageHeader';
 import { AnnotatedText } from './AnnotatedText';
@@ -28,6 +42,8 @@ import {
   RotateCcw,
   Edit3,
   Trash2,
+  Clock,
+  Flame,
 } from 'lucide-react';
 
 interface StudyFlashcardsProps {
@@ -122,12 +138,15 @@ function buildBookmarkFlashcards(bookmarks: SavedBookmark[]): Flashcard[] {
 export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReference }) => {
   const [bookmarks, setBookmarks] = useState<SavedBookmark[]>(() => getBookmarks());
   const [customNotes, setCustomNotes] = useState<CustomFlashcard[]>(() => getCustomFlashcards());
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [srsMap, setSrsMap] = useState<Record<string, FlashcardSrsState>>(() => getFlashcardSrsMap());
+  const [activityLog, setActivityLog] = useState<StudyActivityLog>(() => getStudyActivityLog());
+  const [activeCategory, setActiveCategory] = useState<string>('due');
   const [onlyUnmastered, setOnlyUnmastered] = useState(false);
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [confirmReset, setConfirmReset] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
+  const [lastRatedFeedback, setLastRatedFeedback] = useState<string | null>(null);
   const [masteredIds, setMasteredIds] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('nihaixia_mastered_cards');
@@ -138,6 +157,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
 
   useEffect(() => subscribeBookmarks(setBookmarks), []);
   useEffect(() => subscribeCustomFlashcards(setCustomNotes), []);
+  useEffect(() => subscribeFlashcardSrs(setSrsMap), []);
+  useEffect(() => subscribeStudyActivity(setActivityLog), []);
 
   const bookmarkDeck = useMemo(() => buildBookmarkFlashcards(bookmarks), [bookmarks]);
   const customNoteDeck = useMemo<Flashcard[]>(
@@ -157,12 +178,23 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
     [customNotes]
   );
 
+  const allCombinedCards = useMemo<Flashcard[]>(
+    () => [...customNoteDeck, ...bookmarkDeck, ...flashcardsData],
+    [customNoteDeck, bookmarkDeck]
+  );
+
+  const dueTodayCards = useMemo(() => {
+    const now = Date.now();
+    return allCombinedCards.filter(c => isCardDueForReview(c.id, srsMap, now));
+  }, [allCombinedCards, srsMap]);
+
   const baseCards = useMemo(() => {
+    if (activeCategory === 'due') return dueTodayCards;
     if (activeCategory === 'bookmarks') return bookmarkDeck;
     if (activeCategory === 'notes') return customNoteDeck;
     if (activeCategory === 'all') return flashcardsData;
     return flashcardsData.filter(c => c.category === activeCategory);
-  }, [activeCategory, bookmarkDeck, customNoteDeck]);
+  }, [activeCategory, dueTodayCards, bookmarkDeck, customNoteDeck]);
 
   const orderedBaseCards = useMemo(() => {
     if (shuffleSeed === 0) return baseCards;
@@ -183,16 +215,38 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
 
   const safeIndex = filteredCards.length > 0 ? currentIndex % filteredCards.length : 0;
   const currentCard = filteredCards[safeIndex];
+  const currentSrs = currentCard ? srsMap[currentCard.id] : undefined;
+  const srsPreviews = useMemo(
+    () => (currentCard ? previewSm2Intervals(currentCard.id, currentSrs) : null),
+    [currentCard, currentSrs]
+  );
   const isMastered = currentCard ? masteredIds.includes(currentCard.id) : false;
 
   const deckMasteredCount = useMemo(
     () => baseCards.filter(c => masteredIds.includes(c.id)).length,
     [baseCards, masteredIds]
   );
-  const deckRemainingCount = Math.max(0, baseCards.length - deckMasteredCount);
   const deckProgressPct =
-    baseCards.length > 0 ? Math.round((deckMasteredCount / baseCards.length) * 100) : 0;
-  const totalDeckCount = flashcardsData.length + bookmarkDeck.length + customNoteDeck.length;
+    baseCards.length > 0 ? Math.round((deckMasteredCount / baseCards.length) * 100) : 100;
+  const totalDeckCount = allCombinedCards.length;
+  const streakInfo = useMemo(() => getStudyStreak(activityLog), [activityLog]);
+
+  // Build 84-day (12 weeks) study heatmap grid
+  const heatmapDays = useMemo(() => {
+    const days: Array<{ key: string; count: number; label: string }> = [];
+    const today = new Date();
+    for (let offset = 83; offset >= 0; offset--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+      const key = getLocalDateKey(d);
+      const count = activityLog[key] || 0;
+      days.push({
+        key,
+        count,
+        label: `${d.getMonth() + 1}月${d.getDate()}日 · 温习 ${count} 次`,
+      });
+    }
+    return days;
+  }, [activityLog]);
 
   const persistMastered = (updated: string[]) => {
     setMasteredIds(updated);
@@ -201,21 +255,41 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
     } catch {}
   };
 
-  const toggleMastered = () => {
+  const handleRateCard = (grade: SrsGrade) => {
     if (!currentCard) return;
-    const updated = isMastered
-      ? masteredIds.filter(id => id !== currentCard.id)
-      : [...masteredIds, currentCard.id];
-    persistMastered(updated);
+    const nextMap = rateFlashcardSrs(currentCard.id, grade);
+    setSrsMap(nextMap);
+    const updatedMastered =
+      grade >= 3
+        ? Array.from(new Set([...masteredIds, currentCard.id]))
+        : grade === 1
+        ? masteredIds.filter(id => id !== currentCard.id)
+        : masteredIds;
+    setMasteredIds(updatedMastered);
+
+    const nextState = nextMap[currentCard.id];
+    const gradeLabel = grade === 1 ? '重来' : grade === 2 ? '困难' : grade === 3 ? '良好' : '轻松';
+    setLastRatedFeedback(
+      `已按「${gradeLabel}」排程：下次复习 ${formatIntervalLabel(nextState.intervalDays)}`
+    );
+    setIsFlipped(false);
+
+    // If not in 'due' queue (where card automatically leaves queue), advance index
+    if (activeCategory !== 'due' && filteredCards.length > 1) {
+      setCurrentIndex(i => (i + 1) % filteredCards.length);
+    }
   };
 
   const handleResetCurrentDeck = () => {
-    const deckIdSet = new Set(baseCards.map(c => c.id));
+    const deckIds = baseCards.map(c => c.id);
+    const deckIdSet = new Set(deckIds);
     const updated = masteredIds.filter(id => !deckIdSet.has(id));
     persistMastered(updated);
+    setSrsMap(resetFlashcardSrsForIds(deckIds));
     setConfirmReset(false);
     setCurrentIndex(0);
     setIsFlipped(false);
+    setLastRatedFeedback('已重置当前卡组的间隔重复排程。');
   };
 
   const handleNext = () => {
@@ -251,26 +325,30 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
       } else if (e.key === ' ') {
         e.preventDefault();
         setIsFlipped(f => !f);
+      } else if (isFlipped && ['1', '2', '3', '4'].includes(e.key)) {
+        e.preventDefault();
+        handleRateCard(Number(e.key) as SrsGrade);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredCards.length]);
+  }, [filteredCards.length, isFlipped, currentCard, activeCategory, masteredIds]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
       <PageHeader
         icon={BookCheck}
-        badgeText="研经书房 · 记忆复习"
-        badgeSubtext="支持以藏代练 · 键盘左右切笺、空格翻面"
+        badgeText="研经书房 · 间隔重复记忆"
+        badgeSubtext="SM-2 遗忘曲线排程 · 空格翻面 · 数字键 1–4 评分"
         title="经方条文与个人收藏温习笺"
-        description="除内置《伤寒论》六经提纲与《神农本草经》核心药性卡组外，您在全站收藏的经方、穴位、汉唐方与卦象也会自动编入个人温习册。"
+        description="采用 SM-2 艾宾浩斯间隔重复算法，自动整合《伤寒》《本草》核心题库、全站收藏条目与分卷朱批随笔，每日推送到期温习队列并记录功课热力图。"
       />
 
       {/* Song-Edition Hairlined Deck Bar */}
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6 border-b border-[#D8C6A8]">
         <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
           {[
+            { id: 'due', label: `今日待复习 (${dueTodayCards.length})`, isDue: true },
             { id: 'all', label: `经典题库 (${flashcardsData.length})` },
             { id: 'shanghan', label: '伤寒六经提纲' },
             { id: 'bencao', label: '神农本草药性' },
@@ -294,6 +372,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                     : 'text-[#6B5644] hover:text-[#2A2016]'
                 }`}
               >
+                {cat.isDue && <Clock className="w-3.5 h-3.5" />}
                 {cat.isPersonal && <Bookmark className="w-3.5 h-3.5" />}
                 {cat.isNote && <Edit3 className="w-3.5 h-3.5" />}
                 <span>{cat.label}</span>
@@ -338,39 +417,40 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
         </div>
       </div>
 
-      {/* Unified Song-Edition Review Statistics Ledger Strip */}
+      {/* Unified Song-Edition Review Statistics & 12-Week Study Heatmap Ledger */}
       <section className="border border-[#D8C6A8] bg-[#FBF6EB] mb-8">
         <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[#D8C6A8]">
           <div className="px-4 py-3 space-y-0.5">
-            <div className="text-[11px] font-serif text-[#6B5644]">本组已掌握</div>
-            <div className="flex items-baseline gap-2">
-              <span className="font-mono tabular-nums text-lg font-bold text-[#2C6A4F]">
-                {deckMasteredCount}
-              </span>
-              <span className="font-mono tabular-nums text-xs text-[#8A7662]">
-                / {baseCards.length} 笺（{deckProgressPct}%）
-              </span>
-            </div>
-          </div>
-
-          <div className="px-4 py-3 space-y-0.5">
-            <div className="text-[11px] font-serif text-[#6B5644]">待温习余笺</div>
+            <div className="text-[11px] font-serif text-[#6B5644]">今日待复习</div>
             <div className="flex items-baseline gap-1.5">
               <span className="font-mono tabular-nums text-lg font-bold text-[#A6281D]">
-                {deckRemainingCount}
+                {dueTodayCards.length}
               </span>
-              <span className="text-xs font-serif text-[#8A7662]">笺</span>
+              <span className="text-xs font-serif text-[#8A7662]">/ {totalDeckCount} 笺</span>
             </div>
           </div>
 
           <div className="px-4 py-3 space-y-0.5">
-            <div className="text-[11px] font-serif text-[#6B5644]">全库累计掌握</div>
+            <div className="text-[11px] font-serif text-[#6B5644]">今日温习 / 连续打卡</div>
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono tabular-nums text-lg font-bold text-[#2C6A4F]">
+                {streakInfo.todayCount}
+              </span>
+              <span className="text-xs font-serif text-[#8A7662] inline-flex items-center gap-1">
+                <Flame className="w-3 h-3 text-[#A6281D]" />
+                连修 {streakInfo.currentStreak} 日
+              </span>
+            </div>
+          </div>
+
+          <div className="px-4 py-3 space-y-0.5">
+            <div className="text-[11px] font-serif text-[#6B5644]">全库掌握 / 累计温习</div>
             <div className="flex items-baseline gap-1.5">
               <span className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
                 {masteredIds.length}
               </span>
               <span className="font-mono tabular-nums text-xs text-[#8A7662]">
-                / {totalDeckCount}
+                笺 · {streakInfo.totalReviews} 次
               </span>
             </div>
           </div>
@@ -379,10 +459,10 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
             <div className="min-w-0">
               <div className="text-[11px] font-serif text-[#6B5644]">本组进度管理</div>
               <div className="text-xs font-serif text-[#2A2016] truncate mt-0.5">
-                {deckMasteredCount === 0 ? '尚未标记掌握' : '可清零重新默背'}
+                {lastRatedFeedback || (deckMasteredCount === 0 ? 'SM-2 自动排程中' : `本组已掌握 ${deckProgressPct}%`)}
               </div>
             </div>
-            {deckMasteredCount > 0 && (
+            {(deckMasteredCount > 0 || Object.keys(srsMap).length > 0) && (
               confirmReset ? (
                 <div className="flex items-center gap-1 shrink-0">
                   <button
@@ -414,6 +494,48 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
           </div>
         </div>
 
+        {/* 12-Week Song-Edition Study Heatmap (近 84 日研习功课热力图) */}
+        <div className="px-4 py-3 border-t border-[#E8DBC5] bg-[#F4EBD9]/35 flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-2 text-[11px] font-serif text-[#6B5644]">
+            <span className="song-kicker-mark" aria-hidden="true" />
+            <span className="font-bold text-[#2A2016]">近 84 日研习功课图</span>
+            <span className="text-[#8A7662]">（累计活跃 {streakInfo.activeDays} 天）</span>
+          </div>
+
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
+            <div
+              className="grid grid-flow-col grid-rows-7 gap-[3px]"
+              aria-label="近 84 日研习功课热力图"
+            >
+              {heatmapDays.map(day => {
+                const levelClass =
+                  day.count === 0
+                    ? 'bg-[#EAE0CE] border border-[#DFD2BC]'
+                    : day.count <= 2
+                    ? 'bg-[#D99B8C] border border-[#C77E6D]'
+                    : day.count <= 5
+                    ? 'bg-[#C4594B] border border-[#A6281D]'
+                    : 'bg-[#A6281D] border border-[#7E1B13]';
+                return (
+                  <span
+                    key={day.key}
+                    title={day.label}
+                    className={`w-2.5 h-2.5 block ${levelClass}`}
+                  />
+                );
+              })}
+            </div>
+            <div className="hidden sm:flex items-center gap-1 pl-2 text-[10px] font-serif text-[#8A7662]">
+              <span>少</span>
+              <span className="w-2.5 h-2.5 bg-[#EAE0CE] border border-[#DFD2BC]" />
+              <span className="w-2.5 h-2.5 bg-[#D99B8C] border border-[#C77E6D]" />
+              <span className="w-2.5 h-2.5 bg-[#C4594B] border border-[#A6281D]" />
+              <span className="w-2.5 h-2.5 bg-[#A6281D] border border-[#7E1B13]" />
+              <span>多</span>
+            </div>
+          </div>
+        </div>
+
         {/* Hairline Mastery Progress Bar */}
         <div className="h-[3px] w-full bg-[#E8DBC5] overflow-hidden">
           <div
@@ -424,7 +546,25 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
       </section>
 
       {/* Empty States */}
-      {activeCategory === 'bookmarks' && bookmarkDeck.length === 0 ? (
+      {activeCategory === 'due' && dueTodayCards.length === 0 ? (
+        <div className="song-sheet max-w-2xl mx-auto p-10 text-center space-y-3">
+          <CheckCircle2 className="w-6 h-6 text-[#2C6A4F] mx-auto" />
+          <h3 className="font-serif font-bold text-base text-[#2A2016]">今日到期温习队列已全部清空</h3>
+          <p className="text-xs sm:text-sm text-[#6B5644] leading-relaxed">
+            SM-2 遗忘曲线已为您排好后续复习日程。您也可以切换至「经典题库」「我的收藏」或「我的朱批」提前巩固。
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveCategory('all');
+              setCurrentIndex(0);
+            }}
+            className="px-3.5 py-1.5 border border-[#A6281D] text-xs font-serif text-[#A6281D] hover:bg-[#F4EBD9] transition-colors"
+          >
+            浏览全部经典题库
+          </button>
+        </div>
+      ) : activeCategory === 'bookmarks' && bookmarkDeck.length === 0 ? (
         <div className="song-sheet max-w-2xl mx-auto p-10 text-center space-y-2.5">
           <Bookmark className="w-6 h-6 text-[#A6281D] mx-auto opacity-80" />
           <h3 className="font-serif font-bold text-base text-[#2A2016]">尚未收藏任何条目</h3>
@@ -437,7 +577,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
           <Edit3 className="w-6 h-6 text-[#A6281D] mx-auto opacity-80" />
           <h3 className="font-serif font-bold text-base text-[#2A2016]">尚未将分卷朱批转为复习卡</h3>
           <p className="text-xs sm:text-sm text-[#6B5644] leading-relaxed">
-            在「典籍经阁」精读《人纪》《天纪》时打开「分卷朱批」，写下心得后点击「转为记忆复习卡」，即可自动归入此卡组反复温习。
+            在「典籍经阁」精读《人纪》《天纪》时划选任意经文即可一键制卡，或在「分卷朱批」中点击「转为记忆复习卡」自动归入此卡组。
           </p>
         </div>
       ) : filteredCards.length === 0 ? (
@@ -616,14 +756,14 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
 
                   {/* Back Body */}
                   <div className="py-6 space-y-6 my-auto">
-                    <div className="space-y-2">
-                      <div className="text-xs font-serif font-bold tracking-wider text-[#6B5644]">
+                    <div className="space-y-2.5">
+                      <div className="text-xs font-serif font-bold tracking-[0.12em] text-[#6B5644]">
                         核心义理 · 组成主治
                       </div>
                       <h4 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] leading-snug">
                         {currentCard.backTitle}
                       </h4>
-                      <p className="text-sm font-serif text-[#4A3B2C] leading-relaxed">
+                      <p className="text-sm sm:text-[15px] font-serif text-[#4A3B2C]">
                         {onOpenReference ? (
                           <AnnotatedText
                             text={currentCard.backAnalysis}
@@ -635,11 +775,12 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                       </p>
                     </div>
 
-                    <div className="song-marginalia-note space-y-1.5">
-                      <div className="text-xs font-serif font-bold text-[#A6281D] tracking-wider">
-                        倪海厦先生临证心法
+                    <div className="song-marginalia-note">
+                      <div className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.14em] flex items-center gap-2">
+                        <span className="song-kicker-mark" aria-hidden="true" />
+                        <span>倪海厦先生临证心法</span>
                       </div>
-                      <p className="text-sm font-serif text-[#2A2016] leading-relaxed">
+                      <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
                         {onOpenReference ? (
                           <AnnotatedText
                             text={currentCard.niInsights}
@@ -665,7 +806,74 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
               </div>
             </div>
 
-            {/* Crisp Hairlined Action Bar */}
+            {/* SM-2 4-Grade Spaced Repetition Recall Bar */}
+            {srsPreviews && (
+              <div className="border border-[#D8C6A8] bg-[#FBF6EB] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-serif text-[#6B5644]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="song-kicker-mark" aria-hidden="true" />
+                    <span className="font-bold text-[#2A2016]">SM-2 熟练度评分</span>
+                    <span>（翻面后可按键盘 1–4 快捷评分）</span>
+                  </span>
+                  {currentSrs ? (
+                    <span className="font-mono tabular-nums text-[#8A7662]">
+                      已复习 {currentSrs.repetitions} 次 · 易度 {currentSrs.easeFactor} · 下次{' '}
+                      {formatIntervalLabel(currentSrs.intervalDays)}
+                    </span>
+                  ) : (
+                    <span className="text-[#8A7662]">新笺 · 首次背诵</span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      {
+                        grade: 1 as SrsGrade,
+                        label: '重来',
+                        sub: srsPreviews[1],
+                        cls: 'border-[#A6281D]/60 text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB]',
+                      },
+                      {
+                        grade: 2 as SrsGrade,
+                        label: '困难',
+                        sub: srsPreviews[2],
+                        cls: 'border-[#B45309]/60 text-[#B45309] hover:bg-[#B45309] hover:text-[#FBF6EB]',
+                      },
+                      {
+                        grade: 3 as SrsGrade,
+                        label: '良好',
+                        sub: srsPreviews[3],
+                        cls: 'border-[#2C6A4F]/60 text-[#2C6A4F] hover:bg-[#2C6A4F] hover:text-[#FBF6EB]',
+                      },
+                      {
+                        grade: 4 as SrsGrade,
+                        label: '轻松',
+                        sub: srsPreviews[4],
+                        cls: 'border-[#2A2016]/50 text-[#2A2016] hover:bg-[#2A2016] hover:text-[#FBF6EB]',
+                      },
+                    ] as const
+                  ).map(opt => (
+                    <button
+                      key={opt.grade}
+                      type="button"
+                      onClick={() => handleRateCard(opt.grade)}
+                      className={`px-3 py-2 border bg-[#F4EBD9]/45 transition-colors flex flex-col items-center justify-center gap-0.5 ${opt.cls}`}
+                    >
+                      <span className="text-xs sm:text-sm font-serif font-bold inline-flex items-center gap-1.5">
+                        <span className="font-mono text-[10px] opacity-65">[{opt.grade}]</span>
+                        <span>{opt.label}</span>
+                      </span>
+                      <span className="text-[10px] font-mono tabular-nums opacity-80">
+                        {opt.sub}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Crisp Hairlined Navigation Bar */}
             <div className="flex items-center justify-between flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
@@ -684,19 +892,6 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 >
                   <RotateCw className="w-3.5 h-3.5 text-[#A6281D]" />
                   <span>{isFlipped ? '翻回题面' : '翻看朱批'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleMastered}
-                  className={`px-4 py-2 text-xs sm:text-sm font-serif font-bold inline-flex items-center gap-1.5 transition-colors border ${
-                    isMastered
-                      ? 'bg-[#2C6A4F] border-[#2C6A4F] text-[#FBF6EB]'
-                      : 'bg-[#FBF6EB] border-[#2C6A4F]/60 text-[#2C6A4F] hover:border-[#2C6A4F] hover:bg-[#F4EBD9]'
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{isMastered ? '已掌握' : '标记已掌握'}</span>
                 </button>
 
                 {currentCard.id.startsWith('note-card-') && (
@@ -721,7 +916,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 onClick={handleNext}
                 className="px-4 py-2 bg-[#A6281D] border border-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-medium inline-flex items-center gap-1.5 transition-colors"
               >
-                <span>下一笺</span>
+                <span>跳过 / 下一笺</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>

@@ -12,5 +12,8 @@
   },
   "dependencies": {
     "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

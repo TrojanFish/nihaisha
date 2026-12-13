@@ -20,6 +20,13 @@
     --accent-border: #E8C8B8;
     --gold: #B45309;
     --green: #2C6A4F;
+    /* Song-Edition CJK Reading Rhythm Tokens (宋刻本行气与字距规范) */
+    --song-prose-leading: 1.88;
+    --song-classical-leading: 2.12;
+    --song-marginalia-leading: 1.92;
+    --song-cjk-tracking: 0.03em;
+    --song-heading-tracking: 0.028em;
+    --song-marginalia-tracking: 0.034em;
     color-scheme: light;
   }
 
@@ -28,8 +35,12 @@
     font-weight: 400;
     background-color: var(--bg-main);
     color: var(--text-main);
-    background-image: radial-gradient(rgba(196, 176, 145, 0.35) 0.75px, transparent 0.75px);
-    background-size: 20px 20px;
+    /* Authentic Southern Song Xuan / Bamboo Paper Fiber Texture (南宋澄心堂宣纸肌理) */
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+      radial-gradient(ellipse at 50% 0%, rgba(255, 251, 240, 0.48) 0%, rgba(244, 235, 217, 0) 68%);
+    background-repeat: repeat, no-repeat;
+    background-size: 180px 180px, 100% 540px;
     background-attachment: fixed;
     -webkit-font-smoothing: auto;
     text-rendering: optimizeLegibility;
@@ -107,17 +118,18 @@
   letter-spacing: 0.24em;
 }
 
-/* Square Vermilion Seal Stamp (汉唐朱砂方印) */
+/* Square Vermilion Seal Stamp (汉唐朱砂金石方印) */
 .vermilion-stamp {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 6px;
+  padding: 2px 7px;
   font-size: 11px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.1em;
   border: 1.5px solid #A6281D;
   color: #A6281D;
-  background-color: rgba(166, 40, 29, 0.05);
+  background-color: rgba(166, 40, 29, 0.065);
+  box-shadow: inset 0 0 0 1px rgba(166, 40, 29, 0.22);
   font-family: var(--font-serif-classic);
   font-weight: 700;
   line-height: 1.15;
@@ -130,7 +142,8 @@
   cursor: pointer;
   color: #8F2016;
   border-bottom: 1.5px dotted rgba(166, 40, 29, 0.65);
-  padding: 0 1px;
+  margin-inline: 0.07em;
+  padding: 0 0.12em 0.06em;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
@@ -150,20 +163,93 @@
   border-bottom-color: #2C6A4F;
 }
 
-/* Vermilion Seal Stamp (朱砂印章效果) */
+/* Vermilion Seal Stamp (朱砂金石印章效果) */
 .ancient-seal {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: #A6281D;
-  border: 1px solid rgba(166, 40, 29, 0.75);
-  background-color: rgba(166, 40, 29, 0.05);
+  border: 1.5px solid rgba(166, 40, 29, 0.82);
+  background-color: rgba(166, 40, 29, 0.065);
+  box-shadow: inset 0 0 0 1px rgba(166, 40, 29, 0.22);
   font-family: var(--font-serif-classic);
   font-weight: 700;
-  letter-spacing: 0.05em;
-  padding: 2px 6px;
+  letter-spacing: 0.1em;
+  padding: 2px 7px;
   border-radius: 0;
+}
+
+/* Song Woodblock Cinnabar Kicker Mark (宋刻朱砂方点题记，取代现代线框图标) */
+.song-kicker-mark {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: #A6281D;
+  box-shadow: inset 0 0 0 1px rgba(251, 246, 235, 0.35);
+  flex-shrink: 0;
+}
+
+.song-kicker-mark-jade {
+  background-color: #2C6A4F;
+}
+
+/* Song Woodblock Single-Black-Mouth Fishtail Divider (宋刻版心单黑鱼尾分割线) */
+.song-fishtail-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.song-fishtail-divider::before,
+.song-fishtail-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: #D8C6A8;
+}
+
+.song-fishtail-glyph {
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  background-color: #2A2016;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 60%, 0 100%);
+  flex-shrink: 0;
+}
+
+.song-fishtail-glyph-accent {
+  background-color: #A6281D;
+}
+
+/* Song Woodblock Wusilan Ruled Classical Reading Frame (宋刻乌丝栏经文行格) */
+.song-wusilan {
+  border-top: 1.5px solid #2A2016;
+  border-bottom: 1.5px solid #2A2016;
+  box-shadow:
+    inset 0 3px 0 0 var(--card-bg),
+    inset 0 4px 0 0 #D8C6A8,
+    inset 0 -3px 0 0 var(--card-bg),
+    inset 0 -4px 0 0 #D8C6A8;
+  padding: 1.35rem 1.25rem;
+  background-color: rgba(244, 235, 217, 0.22);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2.15em - 1px),
+    rgba(182, 158, 124, 0.3) calc(2.15em - 1px),
+    rgba(182, 158, 124, 0.3) 2.15em
+  );
+  background-origin: content-box;
+}
+
+/* Song Woodblock Colophon Tablet (宋刻书末牌记双边墨框) */
+.song-colophon-frame {
+  border: 1.5px solid #2A2016;
+  box-shadow:
+    inset 0 0 0 3px var(--card-bg),
+    inset 0 0 0 4px #D8C6A8;
+  background-color: var(--card-bg);
 }
 
 /* Archival Hairline Metadata Tag (去气泡化典籍标引) */
@@ -181,32 +267,157 @@
   font-weight: 600;
 }
 
-/* Song Editorial Sheet (宋版正文纸面 - 去圆角卡片感) */
+/* Song Editorial Sheet (宋版正文纸面 - 宋刻双边乌丝栏与行气规范) */
 .song-sheet {
   background-color: var(--card-bg);
+  background-image: linear-gradient(180deg, rgba(255, 252, 245, 0.42) 0%, rgba(251, 246, 235, 0) 20%);
   border-top: 2px solid #2A2016;
   border-bottom: 1px solid #CBB592;
   border-left: 1px solid #E8DBC5;
   border-right: 1px solid #E8DBC5;
+  box-shadow:
+    inset 0 3px 0 0 var(--card-bg),
+    inset 0 4px 0 0 #E5D6BC,
+    0 1px 3px rgba(42, 32, 22, 0.045);
+  hanging-punctuation: allow-end;
+  font-kerning: normal;
+}
+
+.song-sheet.shadow-2xl {
+  box-shadow:
+    inset 0 3px 0 0 var(--card-bg),
+    inset 0 4px 0 0 #E5D6BC,
+    0 25px 50px -12px rgba(42, 32, 22, 0.28);
+}
+
+/* Song-Edition Vertical Marginalia Spine Gutter (版心鱼尾竖签栏) */
+@media (min-width: 640px) {
+  .song-sheet:has(> .vertical-marginalia) {
+    padding-right: 3.5rem;
+  }
+}
+
+.song-sheet > .vertical-marginalia {
+  right: 0.95rem;
+  letter-spacing: 0.28em;
+  line-height: 1.4;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(216, 198, 168, 0.55);
+}
+
+/* Miniature Song Woodblock Fishtail Notch atop Vertical Spine (版心鱼尾小刻) */
+.song-sheet > .vertical-marginalia::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 6px;
+  margin-bottom: 0.55rem;
+  background-color: #A6281D;
+  opacity: 0.72;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 58%, 0 100%);
+}
+
+/* Strict Song-Edition CJK Typography Cadence Inside .song-sheet */
+.song-sheet h2,
+.song-sheet h3,
+.song-sheet h4 {
+  line-height: 1.4;
+  letter-spacing: var(--song-heading-tracking);
+  text-wrap: balance;
+}
+
+.song-sheet p:not(.truncate):not(.line-clamp-1):not(.leading-none):not(.leading-tight):not(.font-mono),
+.song-sheet dd:not(.truncate):not(.font-mono),
+.song-sheet li:not(.truncate):not(.font-mono) {
+  line-height: var(--song-prose-leading);
+  letter-spacing: var(--song-cjk-tracking);
+}
+
+.song-sheet p + p {
+  margin-top: 0.75em;
+}
+
+.song-sheet dt {
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  margin-bottom: 0.35rem;
+}
+
+.song-sheet th {
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+}
+
+.song-sheet td {
+  line-height: 1.65;
+}
+
+.song-sheet td:not(.font-mono) {
+  letter-spacing: 0.02em;
+}
+
+/* Keep interactive MarkdownReader line-spacing toggle authoritative */
+.song-sheet .markdown-tcm-reader p,
+.song-sheet .markdown-tcm-reader li {
+  line-height: inherit;
+  letter-spacing: inherit;
 }
 
 html.theme-ink .song-sheet {
+  background-image: linear-gradient(180deg, rgba(255, 248, 235, 0.025) 0%, transparent 18%);
   border-top-color: #7D6A56;
   border-bottom-color: #3B3127;
   border-left-color: #2F261E;
   border-right-color: #2F261E;
+  box-shadow:
+    inset 0 3px 0 0 var(--card-bg),
+    inset 0 4px 0 0 #332A21,
+    0 2px 6px rgba(0, 0, 0, 0.24);
 }
 
-/* Editorial Hairline Margin Callout (朱批眉注条，取代圆角黄框) */
+html.theme-ink .song-sheet.shadow-2xl {
+  box-shadow:
+    inset 0 3px 0 0 var(--card-bg),
+    inset 0 4px 0 0 #332A21,
+    0 25px 50px -12px rgba(0, 0, 0, 0.65);
+}
+
+html.theme-ink .song-sheet > .vertical-marginalia {
+  border-left-color: rgba(59, 49, 39, 0.78);
+}
+
+/* Editorial Hairline Margin Callout (朱批眉注条，严格注释留白与行气) */
 .song-marginalia-note {
   border-left: 2.5px solid #A6281D;
-  padding-left: 1rem;
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
+  border-top: 1px solid rgba(216, 198, 168, 0.5);
+  border-bottom: 1px solid rgba(216, 198, 168, 0.5);
+  background-color: rgba(244, 235, 217, 0.36);
+  padding: 0.875rem 1.125rem 0.9375rem 1.25rem;
+  line-height: var(--song-marginalia-leading);
+  letter-spacing: var(--song-marginalia-tracking);
+}
+
+.song-marginalia-note > div:first-child:not(:last-child) {
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+}
+
+.song-marginalia-note p {
+  line-height: var(--song-marginalia-leading);
+  letter-spacing: var(--song-marginalia-tracking);
+}
+
+li.song-marginalia-note,
+.song-marginalia-note.flex {
+  padding: 0.625rem 0.9375rem 0.625rem 1rem;
 }
 
 html.theme-ink .song-marginalia-note {
   border-left-color: #E26D5E;
+  border-top-color: rgba(59, 49, 39, 0.72);
+  border-bottom-color: rgba(59, 49, 39, 0.72);
+  background-color: rgba(42, 34, 27, 0.42);
 }
 
 /* Tactile Song-Edition Flashcard Flip (温习笺双面翻页) */
@@ -340,11 +551,22 @@ html.theme-ink .bronze-plate {
 @keyframes songLeafFadeIn {
   from {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translate3d(0, -6px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes songColophonFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-6px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -357,17 +579,25 @@ html.theme-ink .bronze-plate {
 }
 
 .song-leaf-in {
-  animation: songLeafFadeIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: songLeafFadeIn 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.song-colophon-in {
+  animation: songColophonFadeIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Song-Edition Full-Width Hover Secondary Shelf (宋刻版心通栏悬卷) */
 .song-nav-shelf {
-  background-color: rgba(251, 246, 235, 0.98);
-  background-image: radial-gradient(rgba(196, 176, 145, 0.26) 0.75px, transparent 0.75px);
-  background-size: 20px 20px;
+  background-color: rgba(251, 246, 235, 0.985);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
   border-top: 2px solid #2A2016;
   border-bottom: 2px solid #2A2016;
-  box-shadow: 0 18px 40px -14px rgba(42, 32, 22, 0.16);
+  box-shadow:
+    0 2px 6px rgba(42, 32, 22, 0.08),
+    0 24px 56px -12px rgba(42, 32, 22, 0.24);
+  transform-origin: top center;
+  will-change: opacity, transform;
 }
 
 .song-nav-shelf::before,
@@ -389,16 +619,55 @@ html.theme-ink .bronze-plate {
   bottom: 3px;
 }
 
+/* Asymmetric Enter / Exit Motion Curves (缓落舒展 · 轻收利落) */
 .song-nav-shelf-panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -10px, 0) scaleY(0.985);
   transition:
-    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 220ms;
+    opacity 190ms cubic-bezier(0.4, 0, 1, 1),
+    transform 210ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0ms linear 210ms;
 }
 
+.song-nav-shelf-panel.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scaleY(1);
+  transition:
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 0ms;
+}
+
+/* Immersive Layered Ink Veil (沉浸式淡墨虚化遮罩) */
 .song-nav-veil {
-  background-color: rgba(42, 32, 22, 0.14);
-  transition: opacity 220ms ease-out, visibility 220ms;
+  background: linear-gradient(
+    to bottom,
+    rgba(42, 32, 22, 0.34) 0%,
+    rgba(42, 32, 22, 0.22) 38%,
+    rgba(42, 32, 22, 0.14) 100%
+  );
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: opacity;
+  transition:
+    opacity 210ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0ms linear 210ms;
+}
+
+.song-nav-veil.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 0ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -407,12 +676,16 @@ html.theme-ink .bronze-plate {
   .deqi-ripple-ring-delayed,
   .drawer-backdrop-in,
   .drawer-slide-in,
-  .song-leaf-in {
+  .song-leaf-in,
+  .song-colophon-in {
     animation: none !important;
   }
   .song-nav-shelf-panel,
-  .song-nav-veil {
+  .song-nav-shelf-panel.is-open,
+  .song-nav-veil,
+  .song-nav-veil.is-open {
     transition: none !important;
+    transform: none !important;
   }
 }
 
@@ -560,13 +833,22 @@ html.theme-ink {
   --accent-hover: #E8796C;
   --accent-light: rgba(220, 100, 86, 0.14);
   --accent-border: rgba(220, 100, 86, 0.35);
+  --gold: #E3A857;
+  --song-cjk-tracking: 0.042em;
+  --song-heading-tracking: 0.038em;
+  --song-marginalia-tracking: 0.045em;
   color-scheme: dark;
 }
 
 html.theme-ink body {
   background-color: #16120E;
   color: #F2EAE0;
-  background-image: radial-gradient(rgba(198, 183, 162, 0.1) 0.75px, transparent 0.75px);
+  /* Dark-Ink Pine-Soot Xuan Paper Grain (松烟玄墨宣纸肌理) */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 0%, rgba(198, 183, 162, 0.045) 0%, transparent 65%);
+  background-repeat: repeat, no-repeat;
+  background-size: 180px 180px, 100% 540px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -767,11 +1049,14 @@ html.theme-ink .song-frame::before {
 }
 
 html.theme-ink .song-nav-shelf {
-  background-color: rgba(32, 26, 21, 0.98);
-  background-image: radial-gradient(rgba(198, 183, 162, 0.08) 0.75px, transparent 0.75px);
+  background-color: rgba(32, 26, 21, 0.985);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
   border-top-color: #7D6A56;
   border-bottom-color: #7D6A56;
-  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.58);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.38),
+    0 28px 64px -10px rgba(0, 0, 0, 0.72);
 }
 
 html.theme-ink .song-nav-shelf::before,
@@ -780,13 +1065,73 @@ html.theme-ink .song-nav-shelf::after {
 }
 
 html.theme-ink .song-nav-veil {
-  background-color: rgba(10, 8, 6, 0.42);
+  background: linear-gradient(
+    to bottom,
+    rgba(6, 5, 4, 0.68) 0%,
+    rgba(10, 8, 6, 0.52) 45%,
+    rgba(10, 8, 6, 0.38) 100%
+  );
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
-html.theme-ink .vermilion-stamp {
+html.theme-ink .vermilion-stamp,
+html.theme-ink .ancient-seal {
   border-color: #E26D5E;
   color: #E26D5E;
-  background-color: rgba(226, 109, 94, 0.1);
+  background-color: rgba(226, 109, 94, 0.11);
+  box-shadow: inset 0 0 0 1px rgba(226, 109, 94, 0.28);
+}
+
+html.theme-ink .song-kicker-mark {
+  background-color: #E26D5E;
+  box-shadow: inset 0 0 0 1px rgba(22, 18, 14, 0.45);
+}
+
+html.theme-ink .song-kicker-mark-jade {
+  background-color: #6CC29B;
+}
+
+html.theme-ink .song-sheet > .vertical-marginalia::before {
+  background-color: #E26D5E;
+}
+
+html.theme-ink .song-fishtail-divider::before,
+html.theme-ink .song-fishtail-divider::after {
+  background-color: #3B3127;
+}
+
+html.theme-ink .song-fishtail-glyph {
+  background-color: #C6B7A2;
+}
+
+html.theme-ink .song-fishtail-glyph-accent {
+  background-color: #E26D5E;
+}
+
+html.theme-ink .song-wusilan {
+  border-top-color: #7D6A56;
+  border-bottom-color: #7D6A56;
+  box-shadow:
+    inset 0 3px 0 0 var(--card-bg),
+    inset 0 4px 0 0 #3B3127,
+    inset 0 -3px 0 0 var(--card-bg),
+    inset 0 -4px 0 0 #3B3127;
+  background-color: rgba(26, 21, 17, 0.45);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2.15em - 1px),
+    rgba(198, 183, 162, 0.14) calc(2.15em - 1px),
+    rgba(198, 183, 162, 0.14) 2.15em
+  );
+}
+
+html.theme-ink .song-colophon-frame {
+  border-color: #7D6A56;
+  box-shadow:
+    inset 0 0 0 3px var(--card-bg),
+    inset 0 0 0 4px #3B3127;
 }
 
 html.theme-ink .annotated-entity {
@@ -878,3 +1223,110 @@ html.lang-traditional,
   -webkit-font-feature-settings: "trad" 1;
   font-feature-settings: "trad" 1;
 }
+
+/* Dark-Ink Theme parity for 84-day Study Heatmap squares & highlight marks */
+html.theme-ink .bg-\[\#EAE0CE\] {
+  background-color: #251F19 !important;
+  border-color: #3A3026 !important;
+}
+html.theme-ink .bg-\[\#D99B8C\] {
+  background-color: #6B2E26 !important;
+  border-color: #84392F !important;
+}
+html.theme-ink .bg-\[\#C4594B\] {
+  background-color: #A83E32 !important;
+  border-color: #C45245 !important;
+}
+html.theme-ink mark {
+  background-color: rgba(217, 107, 94, 0.25) !important;
+  color: #F08A7E !important;
+}
+
+/* ======================================================= */
+/* SONG-EDITION PRINT STYLESHEET (宣纸讲义打印排版)        */
+/* ======================================================= */
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  html,
+  body,
+  html.theme-ink,
+  html.theme-ink body {
+    background: #FFFFFF !important;
+    background-image: none !important;
+    color: #1A140F !important;
+    font-size: 11pt;
+    line-height: 1.8 !important;
+  }
+
+  /* Hide navigation chrome, footers, modals, floating indicators & sidebars */
+  header.sticky,
+  nav,
+  footer,
+  aside,
+  .print\:hidden,
+  button:not(.print-keep) {
+    display: none !important;
+  }
+
+  main,
+  .max-w-7xl,
+  .lg\:col-span-8,
+  .lg\:col-span-12 {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .song-sheet {
+    background: #FFFFFF !important;
+    border: 1.5px solid #2A2016 !important;
+    box-shadow: none !important;
+    padding: 14pt 16pt !important;
+    page-break-inside: auto;
+  }
+
+  .song-sheet::before {
+    background-color: #B8A58A !important;
+  }
+
+  .song-wusilan {
+    border-top: 2px solid #2A2016 !important;
+    border-bottom: 2px solid #2A2016 !important;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(2.15em - 1px),
+      rgba(42, 32, 22, 0.18) calc(2.15em - 1px),
+      rgba(42, 32, 22, 0.18) 2.15em
+    ) !important;
+  }
+
+  .song-marginalia-note {
+    border-left: 2px solid #A6281D !important;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: #1A140F !important;
+    page-break-after: avoid;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+  }
+}
+

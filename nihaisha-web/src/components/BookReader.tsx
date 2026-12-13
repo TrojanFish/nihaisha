@@ -23,7 +23,6 @@ import {
   ChevronRight, 
   Search, 
   Type, 
-  Sparkles, 
   BookMarked, 
   Copy, 
   Check, 
@@ -43,8 +42,23 @@ import {
   Trash2
 } from 'lucide-react';
 
-const findBookMatch = (itemId?: string): { book: Book; chapter: Chapter } | undefined => {
+const findBookMatch = (
+  itemId?: string
+): { book: Book; chapter: Chapter; corpusSectionIdx?: number } | undefined => {
   if (!itemId) return undefined;
+  if (itemId.startsWith('corpus::')) {
+    const parts = itemId.split('::');
+    const bookId = parts[1];
+    const secIdx = Number(parts[2] ?? '0');
+    const targetBook = booksData.find(b => b.id === bookId);
+    if (targetBook) {
+      return {
+        book: targetBook,
+        chapter: targetBook.chapters[0],
+        corpusSectionIdx: Number.isFinite(secIdx) && secIdx >= 0 ? secIdx : 0,
+      };
+    }
+  }
   const directBook = booksData.find(b => b.id === itemId || b.title === itemId);
   if (directBook) {
     return { book: directBook, chapter: directBook.chapters[0] };
@@ -65,9 +79,11 @@ interface BookReaderProps {
 export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenReference }) => {
   const initialMatch = findBookMatch(initialItemId);
   const initialBook = initialMatch?.book || booksData[0];
-  const initialSavedProgress = !initialMatch?.chapter || initialBook.id === initialItemId
-    ? getBookProgress(initialBook.id)
-    : null;
+  const initialSavedProgress =
+    initialMatch?.corpusSectionIdx === undefined &&
+    (!initialMatch?.chapter || initialBook.id === initialItemId)
+      ? getBookProgress(initialBook.id)
+      : null;
   const restoredInitialChapter =
     initialSavedProgress?.chapterId
       ? initialBook.chapters.find(c => c.id === initialSavedProgress.chapterId)
@@ -80,9 +96,30 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
   );
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('large');
   const [lineSpacing, setLineSpacing] = useState<'normal' | 'relaxed' | 'loose'>('relaxed');
+  const [wusilanMode, setWusilanMode] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('nihaixia_wusilan_mode');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
   const [copied, setCopied] = useState(false);
+
+  const toggleWusilanMode = () => {
+    setWusilanMode(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('nihaixia_wusilan_mode', next ? '1' : '0');
+      } catch {}
+      return next;
+    });
+  };
   const [readMode, setReadMode] = useState<'curated' | 'full'>(
-    initialSavedProgress?.readMode === 'full' && hasFullCorpus(initialBook.id) ? 'full' : 'curated'
+    (initialMatch?.corpusSectionIdx !== undefined || initialSavedProgress?.readMode === 'full') &&
+      hasFullCorpus(initialBook.id)
+      ? 'full'
+      : 'curated'
   );
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024 && initialItemId) {
@@ -95,7 +132,11 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
   const [currentFullSections, setCurrentFullSections] = useState<CorpusSection[]>([]);
   const [corpusLoading, setCorpusLoading] = useState(false);
   const [selectedSectionIdx, setSelectedSectionIdx] = useState<number>(
-    initialSavedProgress?.readMode === 'full' ? initialSavedProgress.sectionIdx || 0 : 0
+    initialMatch?.corpusSectionIdx !== undefined
+      ? initialMatch.corpusSectionIdx
+      : initialSavedProgress?.readMode === 'full'
+      ? initialSavedProgress.sectionIdx || 0
+      : 0
   );
   const [fullTextSearch, setFullTextSearch] = useState('');
 
@@ -104,17 +145,22 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
     if (match) {
       setSelectedCategory('all');
       setSelectedBook(match.book);
-      const saved = match.book.id === initialItemId ? getBookProgress(match.book.id) : null;
-      const savedCh = saved?.chapterId
-        ? match.book.chapters.find(c => c.id === saved.chapterId)
-        : undefined;
-      setSelectedChapter(savedCh || match.chapter);
-      if (saved?.readMode === 'full' && hasFullCorpus(match.book.id)) {
+      if (match.corpusSectionIdx !== undefined && hasFullCorpus(match.book.id)) {
         setReadMode('full');
-        setSelectedSectionIdx(saved.sectionIdx || 0);
+        setSelectedSectionIdx(match.corpusSectionIdx);
       } else {
-        setReadMode('curated');
-        setSelectedSectionIdx(0);
+        const saved = match.book.id === initialItemId ? getBookProgress(match.book.id) : null;
+        const savedCh = saved?.chapterId
+          ? match.book.chapters.find(c => c.id === saved.chapterId)
+          : undefined;
+        setSelectedChapter(savedCh || match.chapter);
+        if (saved?.readMode === 'full' && hasFullCorpus(match.book.id)) {
+          setReadMode('full');
+          setSelectedSectionIdx(saved.sectionIdx || 0);
+        } else {
+          setReadMode('curated');
+          setSelectedSectionIdx(0);
+        }
       }
       setFullTextSearch('');
       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -132,6 +178,12 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
   const [noteText, setNoteText] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
   const [cardConvertedMsg, setCardConvertedMsg] = useState<string | null>(null);
+  const [selectionBar, setSelectionBar] = useState<{
+    text: string;
+    top: number;
+    left: number;
+  } | null>(null);
+  const [selectionToast, setSelectionToast] = useState<string | null>(null);
 
   const readerCanvasRef = useRef<HTMLDivElement>(null);
 
@@ -321,6 +373,119 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
     setTimeout(() => setCardConvertedMsg(null), 2600);
   };
 
+  // Text-Selection Floating Toolbar (划词摘录至朱批 / 一键制闪卡)
+  const handleReaderSelection = () => {
+    if (typeof window === 'undefined' || !readerCanvasRef.current) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) {
+      setSelectionBar(null);
+      return;
+    }
+    const text = sel.toString().trim().replace(/\s+/g, ' ');
+    if (text.length < 4 || text.length > 420) {
+      setSelectionBar(null);
+      return;
+    }
+    const anchorNode = sel.anchorNode;
+    if (!anchorNode || !readerCanvasRef.current.contains(anchorNode)) {
+      setSelectionBar(null);
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    const rect = range.getBoundingClientRect();
+    const containerRect = readerCanvasRef.current.getBoundingClientRect();
+    setSelectionBar({
+      text,
+      top: Math.max(8, rect.top - containerRect.top - 44),
+      left: Math.min(
+        Math.max(12, rect.left - containerRect.left + rect.width / 2 - 120),
+        Math.max(12, containerRect.width - 252)
+      ),
+    });
+  };
+
+  const handleQuoteToNote = () => {
+    if (!selectionBar) return;
+    const excerpt = `「${selectionBar.text}」\n`;
+    const merged = noteText.trim() ? `${noteText.trim()}\n\n${excerpt}` : excerpt;
+    setNoteText(merged);
+    const next = saveChapterNote({
+      key: activeNoteKey,
+      bookId: selectedBook.id,
+      bookTitle: selectedBook.title,
+      readMode,
+      chapterId: readMode === 'curated' ? selectedChapter.id : undefined,
+      sectionIdx: readMode === 'full' ? selectedSectionIdx : undefined,
+      chapterTitle: activeChapterTitle,
+      content: merged,
+    });
+    setChapterNotes(next);
+    setShowNotes(true);
+    setNotesTab('current');
+    setSelectionBar(null);
+    window.getSelection()?.removeAllRanges();
+    setSelectionToast('已摘录所选经文至本卷朱批');
+    setTimeout(() => setSelectionToast(null), 2400);
+  };
+
+  const handleQuoteToFlashcard = () => {
+    if (!selectionBar) return;
+    const text = selectionBar.text;
+    addCustomFlashcard({
+      frontTitle: `${selectedBook.title} · 摘录温习`,
+      frontSubtitle: `${activeChapterTitle}`,
+      frontContent: `「${text.slice(0, 120)}${text.length > 120 ? '…' : ''}」\n\n请默述此段经文之病机要点、证候鉴别与临证用法。`,
+      backTitle: `出自《${selectedBook.title}》· ${activeChapterTitle}`,
+      backAnalysis: text,
+      niInsights:
+        readMode === 'curated' && selectedChapter.niCommentary
+          ? selectedChapter.niCommentary.replace(/[#>*`]/g, '').slice(0, 160) + '…'
+          : '已编入「温习笺 → 今日待复习」SM-2 遗忘曲线队列。',
+      tags: [selectedBook.title, '划词制卡'],
+    });
+    setSelectionBar(null);
+    window.getSelection()?.removeAllRanges();
+    setSelectionToast('已将所选原文一键制为 SM-2 记忆闪卡');
+    setTimeout(() => setSelectionToast(null), 2600);
+  };
+
+  // Reader keyboard shortcuts: ←/→ turn chapter, N notes, W wusilan, F toggle sidebar
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || target.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === 'ArrowRight') {
+        if (readMode === 'curated' && currentChapterIdx < selectedBook.chapters.length - 1) {
+          setSelectedChapter(selectedBook.chapters[currentChapterIdx + 1]);
+          readerCanvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (readMode === 'full' && selectedSectionIdx < filteredFullSections.length - 1) {
+          setSelectedSectionIdx(s => s + 1);
+          readerCanvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (e.key === 'ArrowLeft') {
+        if (readMode === 'curated' && currentChapterIdx > 0) {
+          setSelectedChapter(selectedBook.chapters[currentChapterIdx - 1]);
+          readerCanvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else if (readMode === 'full' && selectedSectionIdx > 0) {
+          setSelectedSectionIdx(s => s - 1);
+          readerCanvasRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (e.key.toLowerCase() === 'n') {
+        setShowNotes(v => !v);
+      } else if (e.key.toLowerCase() === 'w' && readMode === 'curated') {
+        toggleWusilanMode();
+      } else if (e.key.toLowerCase() === 'f') {
+        setIsSidebarOpen(v => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [readMode, currentChapterIdx, selectedBook.chapters, selectedSectionIdx, filteredFullSections.length]);
+
   const handleJumpToNote = (note: ChapterMarginaliaNote) => {
     const targetBook = booksData.find(b => b.id === note.bookId);
     if (targetBook) {
@@ -398,9 +563,9 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
   const getLineSpacingClass = () => {
     switch (lineSpacing) {
-      case 'loose': return 'leading-loose tracking-wide';
-      case 'relaxed': return 'leading-relaxed tracking-normal';
-      default: return 'leading-normal';
+      case 'loose': return 'leading-[2.2] tracking-[0.045em]';
+      case 'relaxed': return 'leading-[2.0] tracking-[0.035em]';
+      default: return 'leading-[1.84] tracking-[0.025em]';
     }
   };
 
@@ -826,8 +991,48 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
         {/* Right: Song-Edition Reading Spread (8 cols or 12 cols when collapsed) */}
         <div 
           ref={readerCanvasRef}
-          className={`${isSidebarOpen ? 'lg:col-span-8' : 'lg:col-span-12'}`}
+          onMouseUp={handleReaderSelection}
+          onTouchEnd={handleReaderSelection}
+          className={`relative ${isSidebarOpen ? 'lg:col-span-8' : 'lg:col-span-12'}`}
         >
+          {/* Text-Selection Floating Action Bar (划词浮笺) */}
+          {selectionBar && (
+            <div
+              style={{ top: `${selectionBar.top}px`, left: `${selectionBar.left}px` }}
+              className="absolute z-30 flex items-center border border-[#2A2016] bg-[#2A2016] text-[#FBF6EB] shadow-lg text-xs font-serif"
+            >
+              <button
+                type="button"
+                onMouseDown={e => {
+                  e.preventDefault();
+                  handleQuoteToNote();
+                }}
+                className="px-2.5 py-1.5 hover:bg-[#A6281D] transition-colors inline-flex items-center gap-1 border-r border-[#4A3B2C]"
+              >
+                <Edit3 className="w-3 h-3" />
+                <span>摘录至朱批</span>
+              </button>
+              <button
+                type="button"
+                onMouseDown={e => {
+                  e.preventDefault();
+                  handleQuoteToFlashcard();
+                }}
+                className="px-2.5 py-1.5 hover:bg-[#2C6A4F] transition-colors inline-flex items-center gap-1"
+              >
+                <BookCheck className="w-3 h-3" />
+                <span>制为闪卡</span>
+              </button>
+            </div>
+          )}
+
+          {selectionToast && (
+            <div className="mb-3 px-3.5 py-2 border-l-2 border-[#2C6A4F] bg-[#F4EBD9] text-xs font-serif text-[#2A2016] flex items-center justify-between">
+              <span>{selectionToast}</span>
+              <span className="text-[11px] text-[#6B5644]">快捷键：←/→ 翻篇 · N 朱批 · W 乌丝栏 · F 沉浸宽屏</span>
+            </div>
+          )}
+
           <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-8">
             {/* Subtle Song-edition right-margin vertical book title */}
             <div
@@ -864,22 +1069,40 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 </h3>
               </div>
 
-              {/* Minimal Ink Font Controls */}
-              <div className="flex items-center gap-1 border border-[#D8C6A8] px-2 py-1 text-[11px]">
-                <span className="text-[#8A7662] font-serif mr-1">字号</span>
-                {(['normal', 'large', 'xlarge'] as const).map(sz => (
+              {/* Minimal Ink Font & Song Wusilan Controls */}
+              <div className="flex items-center flex-wrap gap-2">
+                {readMode === 'curated' && (
                   <button
-                    key={sz}
-                    onClick={() => setFontSize(sz)}
-                    className={`px-2 py-0.5 font-serif transition-colors ${
-                      fontSize === sz
-                        ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
-                        : 'text-[#6B5644] hover:text-[#2A2016]'
+                    type="button"
+                    onClick={toggleWusilanMode}
+                    title="切换宋刻乌丝栏经文行格"
+                    className={`px-2.5 py-1 border text-[11px] font-serif transition-colors inline-flex items-center gap-1.5 ${
+                      wusilanMode
+                        ? 'border-[#A6281D] bg-[#F4EBD9]/75 text-[#A6281D] font-bold'
+                        : 'border-[#D8C6A8] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
                     }`}
                   >
-                    {sz === 'normal' ? '小' : sz === 'large' ? '中' : '大'}
+                    <span className="song-kicker-mark" aria-hidden="true" />
+                    <span>乌丝栏</span>
                   </button>
-                ))}
+                )}
+
+                <div className="flex items-center gap-1 border border-[#D8C6A8] px-2 py-1 text-[11px]">
+                  <span className="text-[#8A7662] font-serif mr-1">字号</span>
+                  {(['normal', 'large', 'xlarge'] as const).map(sz => (
+                    <button
+                      key={sz}
+                      onClick={() => setFontSize(sz)}
+                      className={`px-2 py-0.5 font-serif transition-colors ${
+                        fontSize === sz
+                          ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
+                          : 'text-[#6B5644] hover:text-[#2A2016]'
+                      }`}
+                    >
+                      {sz === 'normal' ? '小' : sz === 'large' ? '中' : '大'}
+                    </button>
+                  ))}
+                </div>
               </div>
             </header>
 
@@ -916,19 +1139,24 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
             {/* Reading Content Spread */}
             {readMode === 'curated' ? (
               <div className="space-y-8">
-                {/* Original Classic Text directly on spacious rice paper */}
-                <section className="space-y-3">
+                {/* Original Classic Text directly on spacious rice paper / Song Wusilan */}
+                <section className="space-y-3.5">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.18em]">
-                      【经典原著经文】
+                    <span className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.18em] inline-flex items-center gap-2">
+                      <span className="song-fishtail-glyph song-fishtail-glyph-accent" aria-hidden="true" />
+                      <span>经典原著经文</span>
                     </span>
                     {onOpenReference && (
-                      <span className="text-[11px] text-[#8A7662]">
+                      <span className="text-[11px] text-[#8A7662] tracking-[0.04em]">
                         点击虚线方名/穴位随文查克数与真案
                       </span>
                     )}
                   </div>
-                  <div className={`font-serif text-[#2A2016] whitespace-pre-line leading-[2.05] ${getFontSizeClass()}`}>
+                  <div
+                    className={`font-serif text-[#2A2016] whitespace-pre-line leading-[2.15] tracking-[0.04em] ${getFontSizeClass()} ${
+                      wusilanMode ? 'song-wusilan' : ''
+                    }`}
+                  >
                     <AnnotatedText
                       text={selectedChapter.originalText}
                       onOpenReference={onOpenReference}
@@ -936,10 +1164,10 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                   </div>
                 </section>
 
-                {/* Ni Haisha Marginalia Commentary (vermilion left-rule, no yellow card) */}
+                {/* Ni Haisha Marginalia Commentary (vermilion left-rule, Song woodblock kicker) */}
                 <section className="song-marginalia-note space-y-2.5">
-                  <div className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.14em] flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <div className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.14em] flex items-center gap-2">
+                    <span className="song-kicker-mark" aria-hidden="true" />
                     <span>倪海厦先生传讲批解与实战心法</span>
                   </div>
                   <div className={`font-serif text-[#2A2016] whitespace-pre-line ${getFontSizeClass()} ${getLineSpacingClass()}`}>
@@ -952,8 +1180,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
                 {/* Video Highlights as editorial footnote */}
                 {selectedChapter.videoHighlights && (
-                  <section className="pt-5 border-t border-[#E8DBC5] text-xs sm:text-sm text-[#6B5644] leading-relaxed">
-                    <strong className="text-[#A6281D] font-serif mr-1">【传讲要点】</strong>
+                  <section className="pt-5 border-t border-[#E8DBC5] text-sm text-[#6B5644] leading-[1.88] tracking-[0.028em]">
+                    <strong className="text-[#A6281D] font-serif tracking-[0.08em] mr-1.5">【传讲要点】</strong>
                     <AnnotatedText
                       text={selectedChapter.videoHighlights}
                       onOpenReference={onOpenReference}

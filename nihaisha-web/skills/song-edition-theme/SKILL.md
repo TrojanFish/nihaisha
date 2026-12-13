@@ -71,7 +71,7 @@ Never improvise ad-hoc page padding (`py-5 sm:py-7`, `mb-7`, `mb-10`, `gap-7`, `
 | **L2 Sheet / Entry Title** | Primary `h3` inside main `.song-sheet` or `ReferenceDrawer` | `font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug` |
 | **L3 Section / Modal Title** | Section headings, sub-bench titles, modal headers | `font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug` |
 | **L4 Field / Card Sub-Heading** | Inner sheet field titles (`原方组成`, `主治证候`) | `font-serif font-bold text-sm text-[#2A2016]` (or `text-xs font-serif font-bold text-[#6B5644] tracking-wider` for compact kickers) |
-| **Classical Reading Prose** | Long-form texts, commentary, master insights | `text-[15px] sm:text-base font-serif text-[#2A2016] leading-relaxed` (`BookReader` defaults to `text-base sm:text-[17px]`) |
+| **Classical Reading Prose** | Long-form texts, commentary, master insights inside `.song-sheet` | `text-sm sm:text-[15px] font-serif text-[#2A2016]` (`BookReader` defaults to `text-base sm:text-[17px]`; `.song-sheet` enforces CJK `line-height: 1.88`, `letter-spacing: 0.03em` day / `0.042em` night, and `hanging-punctuation: allow-end`) |
 | **Secondary Copy / Subtitles** | Sheet sub-meta, list excerpts, helper text | `text-xs sm:text-sm font-serif text-[#6B5644] leading-relaxed` (or `text-xs`, rendered via crisp `Noto Sans SC` 500) |
 | **Tabular Numbers & Codes** | Weights, dates, case IDs, `HT-XX`, hexagram indices | `font-mono tabular-nums` |
 
@@ -79,10 +79,14 @@ Never improvise ad-hoc page padding (`py-5 sm:py-7`, `mb-7`, `mb-10`, `gap-7`, `
 - **Toolbar / Secondary Button**: `px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs font-serif font-bold text-[#6B5644] hover:text-[#2A2016] transition-colors whitespace-nowrap` (0px radius).
 - **Primary Action CTA Button**: `px-4 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-bold transition-colors whitespace-nowrap` (0px radius).
 - **Text / Select Input**: `px-3 py-2 border border-[#D8C6A8] bg-[#FBF6EB]` (or `bg-[#F4EBD9]/50`) `text-xs sm:text-sm font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]` (0px radius).
-- **`.vermilion-stamp`**: Built-in default in `src/index.css` (`padding: 2px 6px; font-size: 11px; letter-spacing: 0.04em; border-radius: 0;`). Only add `font-mono` for numeric IDs or explicit `w-8 h-8` for square emblem seals.
-- **`.vertical-marginalia`**: Always `hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none`.
-- **`.song-marginalia-note`**: `2.5px` vermilion left border, no rounded fill box; use for Ni Haisha insights, pathogenesis notes, and classical takeaways.
-- **Inline Cross-References**: `.annotated-entity` / `.annotated-entity-acu` or clickable formula/acupoint links calling `onOpenReference` (`ReferenceDrawer` 朱批浮笺).
+- **`.vermilion-stamp`**: Carved stone seal (`padding: 2px 7px; font-size: 11px; letter-spacing: 0.1em; border: 1.5px solid #A6281D; box-shadow: inset 0 0 0 1px rgba(166,40,29,0.22); border-radius: 0;`). Only add `font-mono` for numeric IDs or explicit `w-8 h-8` for square emblem seals.
+- **`.vertical-marginalia`**: Always `hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none`. Inside `.song-sheet`, CSS automatically supplies a `3.5rem` right gutter on `sm+`, a vertical spine hairline (`border-left`), and a miniature Song woodblock fishtail notch (`::before`).
+- **`.song-kicker-mark`**: `6px × 6px` cinnabar woodblock square kicker (`.song-kicker-mark-jade` for celadon) used inside `.song-marginalia-note` headings instead of decorative SaaS icons (`Sparkles`, `Stethoscope`, `Info`).
+- **`.song-fishtail-glyph` / `.song-fishtail-divider`**: Single-black-mouth Song woodblock fishtail ornament (`单黑鱼尾`) for section headers, `PageHeader` sub-kickers, and `Footer` colophon dividers.
+- **`.song-wusilan`**: Ceremonial Song woodblock ruled-line frame (`乌丝栏`) synchronized with `2.15em` classical line-height for `BookReader` original text.
+- **`.song-colophon-frame`**: Double-edged woodblock colophon tablet (`宋刻书末牌记`) used in `Footer`.
+- **`.song-marginalia-note`**: `2.5px` vermilion left border, subtle top/bottom hairlines & warm parchment tint, `padding: 0.875rem 1.125rem 0.9375rem 1.25rem`, `line-height: 1.92`, `letter-spacing: 0.034em` (`0.045em` dark), and automatic `0.5rem` kicker-to-body breathing gap; use for Ni Haisha insights, pathogenesis notes, and classical takeaways.
+- **Inline Cross-References**: `.annotated-entity` / `.annotated-entity-acu` (with `margin-inline: 0.07em` breathing room) or clickable formula/acupoint links calling `onOpenReference` (`ReferenceDrawer` 朱批浮笺).
 - **Song-Edition Data Charts (`recharts`)**:
   - Wrap charts inside `.song-sheet p-6 sm:p-8 sm:pr-12 relative` with a framed hairline canvas (`border border-[#E8DBC5] bg-[#F4EBD9]/45 p-3 sm:p-4`).
   - Always read `const { theme } = useTheme()` (`theme === 'ink'`) to switch SVG stroke, axis, tick, dashed `<CartesianGrid strokeDasharray="3 3" vertical={false} />`, and custom tooltip colors dynamically between Parchment (`#A6281D`, `#2C6A4F`, `#2A2016`, `#B45309`, `#355C7D`, `#7C3A52`) and Dark-Ink (`#E26D5E`, `#6CC29B`, `#EDE4D4`, `#E3A857`, `#7EB2DD`, `#D48BA3`).

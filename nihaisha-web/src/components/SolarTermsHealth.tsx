@@ -4,7 +4,7 @@ import { ReferenceTarget } from './ReferenceDrawer';
 import { TabId } from '../utils/navigation';
 import { getSolarTermDay, SOLAR_TERM_NAMES_BY_JAN } from '../utils/ziweiEngine';
 import { resolveVerifiedFormulas } from '../data/acupointShanghan';
-import { Sun, ArrowUpRight, Compass, Sparkles, Clock } from 'lucide-react';
+import { Sun, ArrowUpRight, Compass, Clock } from 'lucide-react';
 
 interface SolarTermsHealthProps {
   initialItemId?: string;
@@ -814,26 +814,26 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 border border-[#E8DBC5] divide-y md:divide-y-0 md:divide-x divide-[#E8DBC5] bg-[#F4EBD9]/45">
-            <div className="p-4 space-y-1">
-              <div className="text-xs font-serif font-bold text-[#6B5644]">饮食营养调养</div>
-              <p className="text-xs sm:text-sm font-serif text-[#2A2016] leading-relaxed">
+            <div className="p-4 sm:p-5 space-y-2">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.1em]">饮食营养调养</div>
+              <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
                 {selectedTerm.dietAdvice}
               </p>
             </div>
-            <div className="p-4 space-y-1">
-              <div className="text-xs font-serif font-bold text-[#6B5644]">起居动静防病</div>
-              <p className="text-xs sm:text-sm font-serif text-[#2A2016] leading-relaxed">
+            <div className="p-4 sm:p-5 space-y-2">
+              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.1em]">起居动静防病</div>
+              <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
                 {selectedTerm.lifestyleAdvice}
               </p>
             </div>
           </div>
 
-          <div className="song-marginalia-note space-y-1.5">
-            <div className="text-xs font-serif font-bold text-[#A6281D] flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
+          <div className="song-marginalia-note">
+            <div className="text-xs font-serif font-bold text-[#A6281D] flex items-center gap-2 tracking-[0.14em]">
+              <span className="song-kicker-mark" aria-hidden="true" />
               <span>倪海厦节气病机与经方心悟</span>
             </div>
-            <p className="text-xs sm:text-sm font-serif text-[#2A2016] leading-relaxed">
+            <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
               {selectedTerm.niInsight}
             </p>
           </div>

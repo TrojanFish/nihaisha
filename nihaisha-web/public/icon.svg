@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#FBF6EB"/>
+  <rect x="28" y="28" width="456" height="456" fill="none" stroke="#A6281D" stroke-width="20"/>
+  <rect x="52" y="52" width="408" height="408" fill="none" stroke="#A6281D" stroke-width="6" opacity="0.55"/>
+  <text x="256" y="226" text-anchor="middle" font-family="serif" font-weight="700" font-size="168" fill="#A6281D">漢</text>
+  <text x="256" y="408" text-anchor="middle" font-family="serif" font-weight="700" font-size="168" fill="#A6281D">唐</text>
+</svg>

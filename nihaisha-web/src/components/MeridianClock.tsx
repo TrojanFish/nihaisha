@@ -4,7 +4,7 @@ import { ShichenDial } from './ShichenDial';
 import { ReferenceTarget } from './ReferenceDrawer';
 import { acupunctureData } from '../data/acupuncture';
 import { TabId } from '../utils/navigation';
-import { Clock, Sparkles, Compass, Shield, Activity, MapPin, ArrowUpRight, Calendar, RotateCcw } from 'lucide-react';
+import { Clock, Compass, Shield, Activity, MapPin, ArrowUpRight, Calendar, RotateCcw } from 'lucide-react';
 import { calculateTimedAcupoints } from '../utils/meridianOpenEngine';
 
 const resolveLibraryAcupointName = (rawText: string): string | null => {
@@ -659,12 +659,12 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             </dl>
 
             {/* Ni Health Tips Marginalia */}
-            <section className="song-marginalia-note space-y-1.5">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
+            <section className="song-marginalia-note">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪师时辰脏腑病机心悟</span>
               </div>
-              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
                 {activeItem.niHealthTips}
               </p>
             </section>

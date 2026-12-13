@@ -1,5 +1,6 @@
 import React from 'react';
-import { Database } from 'lucide-react';
+import { Database, Printer } from 'lucide-react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface FooterProps {
   onOpenBackup?: () => void;
@@ -7,36 +8,64 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onOpenBackup }) => {
   return (
-    <footer className="border-t border-[#D8C6A8] bg-[#FBF6EB] py-9 mt-14">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3.5">
-        <div className="flex items-center justify-center gap-2 font-serif text-base sm:text-lg font-bold text-[#2A2016]">
-          <span>倪海厦经方与易学数字化知识库</span>
-        </div>
+    <footer className="border-t-2 border-[#2A2016] bg-[#FBF6EB] pt-10 pb-11 mt-16 relative">
+      {/* Subtle Song Double-Rule Top Hairline */}
+      <div
+        aria-hidden="true"
+        className="absolute top-[3px] left-0 right-0 h-px bg-[#D8C6A8]"
+      />
 
-        <p className="text-xs text-[#6B5644] max-w-2xl mx-auto leading-relaxed">
-          本平台旨在传承与整理倪海厦先生之中医学术思想与易经道统，内容仅供中医爱好者及从业人员学术研读与文化交流参考。
-          临证用药请在具有执业资质的专业中医师指导下辨证施治。
-        </p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl mx-auto song-colophon-frame px-6 sm:px-10 py-6 sm:py-7 text-center space-y-4">
+          <div className="flex items-center justify-center gap-3 flex-wrap">
+            <span className="vermilion-stamp text-xs px-2 py-0.5">漢唐牌記</span>
+            <span className="font-serif text-base sm:text-lg font-bold text-[#2A2016] tracking-[0.06em]">
+              倪海厦经方与易学数字化藏书阁
+            </span>
+          </div>
 
-        <div className="pt-3.5 border-t border-[#D8C6A8]/70 text-[11px] text-[#8A7662] flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <span>人纪五经 · 天纪三道 · 汉唐方剂</span>
-          <span aria-hidden="true">·</span>
-          <span>传承正统经方之道</span>
-          {onOpenBackup && (
-            <>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={onOpenBackup}
-                className="inline-flex items-center gap-1 text-[#6B5644] hover:text-[#A6281D] transition-colors"
-              >
-                <Database className="w-3 h-3" />
-                <span>本地研习数据备份与恢复</span>
-              </button>
-            </>
-          )}
+          <div className="song-fishtail-divider max-w-xs mx-auto" aria-hidden="true">
+            <span className="song-fishtail-glyph song-fishtail-glyph-accent" />
+          </div>
+
+          <p className="text-xs text-[#6B5644] max-w-2xl mx-auto leading-[1.9] tracking-[0.03em] font-serif">
+            本馆旨在整理并传承倪海厦先生之中医学术思想与易经道统，所录条文、医案与象数图谱仅供中医研习者学术交流与考证参详。临证用药请务必在执业中医师辨证指导下施治。
+          </p>
+
+          <div className="pt-3.5 border-t border-[#E8DBC5] text-[11px] text-[#8A7662] tracking-[0.08em] flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <span>人纪五经 · 天纪三道 · 汉唐方剂</span>
+            <span aria-hidden="true">·</span>
+            <span>尊经重道 · 守正传薪</span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 text-[#6B5644] hover:text-[#A6281D] transition-colors font-medium"
+            >
+              <Printer className="w-3 h-3" />
+              <span>打印宣纸讲义</span>
+            </button>
+            {onOpenBackup && (
+              <>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={onOpenBackup}
+                  className="inline-flex items-center gap-1.5 text-[#6B5644] hover:text-[#A6281D] transition-colors font-medium"
+                >
+                  <Database className="w-3 h-3" />
+                  <span>档案备份与跨设备口令</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          <div className="flex justify-center pt-1">
+            <PWAInstallButton compact />
+          </div>
         </div>
       </div>
     </footer>
   );
 };
+

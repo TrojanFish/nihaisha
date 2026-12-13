@@ -29,6 +29,7 @@ import {
 import { ShichenDial } from './ShichenDial';
 import { ReferenceTarget } from './ReferenceDrawer';
 import { ClassicRecitationBar } from './ClassicRecitationBar';
+import { StudyArchiveTab } from './StudyBackupModal';
 import {
   Search,
   ArrowRight,
@@ -37,6 +38,7 @@ import {
   Bookmark,
   Compass,
   Database,
+  Tag,
   X,
   BookOpen,
 } from 'lucide-react';
@@ -46,7 +48,7 @@ interface HomeMonographProps {
   onOpenReference: (target: ReferenceTarget) => void;
   recentItems: RecentStudyItem[];
   bookmarks: SavedBookmark[];
-  onOpenBackup?: () => void;
+  onOpenBackup?: (tab?: StudyArchiveTab) => void;
 }
 
 const NEWCOMER_PATHS: Array<{
@@ -363,23 +365,24 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               <span className="vermilion-stamp text-[11px] px-1 py-1.5 vertical-marginalia">
                 漢唐經方
               </span>
-              <span className="w-px h-10 bg-[#D8C6A8]" />
+              <span className="song-fishtail-glyph song-fishtail-glyph-accent opacity-80" />
+              <span className="w-px h-8 bg-[#D8C6A8]" />
               <span className="vertical-marginalia text-[11px] text-[#8A7662] font-serif opacity-75">
                 陽化氣陰成形
               </span>
             </div>
 
             <div className="flex-1 min-w-0 space-y-5">
-              <div className="text-xs font-serif tracking-[0.18em] text-[#6B5644]">
+              <div className="text-xs font-serif tracking-[0.2em] text-[#6B5644]">
                 人纪五经 · 佛州汉唐医案 · 天纪易理
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#2A2016] leading-[1.15] tracking-tight">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#2A2016] leading-[1.2] tracking-[0.03em]">
                 经方书房，
                 <span className="text-[#A6281D] block sm:inline">案头即临证</span>
               </h1>
 
-              <p className="text-sm sm:text-base font-serif text-[#6B5644] max-w-xl leading-relaxed">
+              <p className="text-sm sm:text-base font-serif text-[#6B5644] max-w-xl leading-[1.88] tracking-[0.03em]">
                 以《伤寒杂病论》与《黄帝内经》为骨，融典籍朱批伴读、症状辨证查方、1,257 例汉唐真案与十二时辰象数于一案。
               </p>
 
@@ -613,7 +616,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center flex-wrap gap-2.5">
             {bookmarks.length > 0 && (
               <button
                 type="button"
@@ -625,14 +628,26 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               </button>
             )}
             {onOpenBackup && (
-              <button
-                type="button"
-                onClick={onOpenBackup}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#D8C6A8] bg-[#FBF6EB] text-xs text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
-              >
-                <Database className="w-3.5 h-3.5" />
-                <span>备份 / 恢复</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenBackup(deskTab === 'recent' ? 'recent' : 'bookmarks')
+                  }
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-serif font-bold text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                >
+                  <Tag className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <span>藏书阁检索 / 标类</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenBackup('backup')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#D8C6A8] bg-[#FBF6EB] text-xs text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                >
+                  <Database className="w-3.5 h-3.5" />
+                  <span>备份 / 恢复</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -664,70 +679,122 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             ))}
           </div>
         ) : deskTab === 'recent' ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
-            {recentItems.slice(0, 3).map((item, idx) => (
-              <button
-                key={`${item.tab}-${item.itemId || idx}`}
-                type="button"
-                onClick={() => handleSelectItem(item)}
-                className="text-left p-5 sm:p-6 bg-[#FBF6EB] hover:bg-[#F4EBD9]/75 group flex flex-col justify-between gap-3 transition-colors"
-              >
-                <div>
-                  <div className="text-xs font-serif font-bold text-[#A6281D]">{item.categoryLabel}</div>
-                  <div className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug group-hover:text-[#A6281D] mt-1.5">
-                    {item.title}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+              {recentItems.slice(0, 3).map((item, idx) => (
+                <button
+                  key={`${item.tab}-${item.itemId || idx}`}
+                  type="button"
+                  onClick={() => handleSelectItem(item)}
+                  className="text-left p-5 sm:p-6 bg-[#FBF6EB] hover:bg-[#F4EBD9]/75 group flex flex-col justify-between gap-3 transition-colors"
+                >
+                  <div>
+                    <div className="text-xs font-serif font-bold text-[#A6281D]">{item.categoryLabel}</div>
+                    <div className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug group-hover:text-[#A6281D] mt-1.5">
+                      {item.title}
+                    </div>
+                    <p className="text-xs text-[#6B5644] line-clamp-2 mt-1.5 leading-relaxed">
+                      {item.subtitle}
+                    </p>
                   </div>
-                  <p className="text-xs text-[#6B5644] line-clamp-2 mt-1.5 leading-relaxed">
-                    {item.subtitle}
-                  </p>
-                </div>
-                <div className="text-xs font-serif text-[#6B5644] group-hover:text-[#A6281D] inline-flex items-center gap-1">
-                  <span>继续研读</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                </div>
-              </button>
-            ))}
+                  <div className="text-xs font-serif text-[#6B5644] group-hover:text-[#A6281D] inline-flex items-center gap-1">
+                    <span>继续研读</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+              ))}
+            </div>
+            {onOpenBackup && recentItems.length > 3 && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onOpenBackup('recent')}
+                  className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
+                >
+                  <span>在藏书阁侧边栏查看与检索全部 {recentItems.length} 条足迹</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         ) : bookmarks.length === 0 ? (
           <div className="py-8 px-6 text-center text-xs sm:text-sm font-serif text-[#6B5644] border border-[#D8C6A8] bg-[#FBF6EB]">
             暂无书签收藏。阅读典籍或查看经方、医案、穴位、卦象时点击「收藏」，即可归档到此处并生成复习闪卡。
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
-            {bookmarks.slice(0, 6).map(bm => (
-              <div
-                key={bm.key}
-                className="p-4 sm:p-5 bg-[#FBF6EB] hover:bg-[#F4EBD9]/65 flex items-start justify-between gap-3 group transition-colors"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSelectItem(bm)}
-                  className="text-left min-w-0 flex-1"
-                >
-                  <div className="text-[11px] font-serif font-bold text-[#A6281D]">{bm.categoryLabel}</div>
-                  <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] truncate mt-1">
-                    {bm.title}
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+              {bookmarks.slice(0, 6).map(bm => {
+                const tags = bm.tags || [];
+                return (
+                  <div
+                    key={bm.key}
+                    className="p-4 sm:p-5 bg-[#FBF6EB] hover:bg-[#F4EBD9]/60 flex items-start justify-between gap-3 group transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSelectItem(bm)}
+                      className="text-left min-w-0 flex-1"
+                    >
+                      <div className="text-[11px] font-serif font-bold text-[#A6281D]">{bm.categoryLabel}</div>
+                      <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] truncate mt-1">
+                        {bm.title}
+                      </div>
+                      <p className="text-xs text-[#6B5644] line-clamp-1 mt-1">{bm.subtitle}</p>
+                      {tags.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 mt-2">
+                          {tags.slice(0, 3).map(tag => (
+                            <span
+                              key={tag}
+                              className="px-1.5 py-0.5 text-[10px] border border-[#D8C6A8] bg-[#F4EBD9]/75 text-[#6B5644]"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                          {tags.length > 3 && (
+                            <span className="text-[10px] font-mono text-[#8A7662]">
+                              +{tags.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleBookmark({
+                          tab: bm.tab,
+                          itemId: bm.itemId,
+                          title: bm.title,
+                          subtitle: bm.subtitle,
+                          categoryLabel: bm.categoryLabel,
+                        })
+                      }
+                      title="移除书签"
+                      className="p-1 text-[#8A7662] hover:text-[#A6281D]"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-                  <p className="text-xs text-[#6B5644] line-clamp-1 mt-1">{bm.subtitle}</p>
-                </button>
+                );
+              })}
+            </div>
+            {onOpenBackup && (
+              <div className="flex justify-end">
                 <button
                   type="button"
-                  onClick={() =>
-                    toggleBookmark({
-                      tab: bm.tab,
-                      itemId: bm.itemId,
-                      title: bm.title,
-                      subtitle: bm.subtitle,
-                      categoryLabel: bm.categoryLabel,
-                    })
-                  }
-                  title="移除书签"
-                  className="p-1 text-[#8A7662] hover:text-[#A6281D]"
+                  onClick={() => onOpenBackup('bookmarks')}
+                  className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <span>
+                    {bookmarks.length > 6
+                      ? `在藏书阁侧边栏检索与标类全部 ${bookmarks.length} 条收藏`
+                      : '在藏书阁侧边栏为收藏条目打标分类'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))}
+            )}
           </div>
         )}
       </section>
@@ -737,11 +804,12 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
 
       {/* 3. Three Spaces Editorial Architecture (三境导览 — Hairlined, Zero Box Fatigue) */}
       <section className="space-y-8">
-        <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[#2A2016] pb-3">
-          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
-            三境全览 · 研学与临证架构
+        <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[#2A2016] pb-3.5">
+          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-[0.03em] leading-snug inline-flex items-center gap-2.5">
+            <span className="song-fishtail-glyph song-fishtail-glyph-accent" aria-hidden="true" />
+            <span>三境全览 · 研学与临证架构</span>
           </h2>
-          <span className="text-xs sm:text-sm font-serif text-[#6B5644]">
+          <span className="text-xs sm:text-sm font-serif text-[#6B5644] tracking-[0.02em]">
             从「人纪五经」顺序研读，到「临证案台」实时辨证，再到「天时象数」可视化图谱
           </span>
         </div>

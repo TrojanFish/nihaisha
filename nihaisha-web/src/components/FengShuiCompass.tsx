@@ -742,27 +742,30 @@ export const FengShuiCompass: React.FC<FengShuiCompassProps> = ({
             </div>
           </div>
 
-          <div className="border-l-2 border-[#2C6A4F] pl-4 py-0.5 space-y-1.5">
-            <div className="text-xs font-serif font-bold text-[#2C6A4F]">名位正局 · 主卧气场效应</div>
-            <p className="text-sm font-serif text-[#2A2016] leading-relaxed">
+          <div className="border-l-2 border-[#2C6A4F] pl-4 py-1 space-y-2">
+            <div className="text-xs font-serif font-bold text-[#2C6A4F] tracking-[0.1em]">名位正局 · 主卧气场效应</div>
+            <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
               {selectedPalace.masterBedImpact}
             </p>
           </div>
 
-          <div className="space-y-3 text-sm font-serif">
-            <div className="pb-3 border-b border-[#E8DBC5] space-y-1">
-              <div className="text-xs font-bold text-[#A6281D]">厨房灶火影响</div>
-              <p className="text-[#2A2016] leading-relaxed">{selectedPalace.kitchenImpact}</p>
+          <div className="space-y-4 text-sm sm:text-[15px] font-serif">
+            <div className="pb-3.5 border-b border-[#E8DBC5] space-y-1.5">
+              <div className="text-xs font-bold text-[#A6281D] tracking-[0.1em]">厨房灶火影响</div>
+              <p className="text-[#2A2016]">{selectedPalace.kitchenImpact}</p>
             </div>
-            <div className="space-y-1">
-              <div className="text-xs font-bold text-[#A6281D]">卫生间水气影响</div>
-              <p className="text-[#2A2016] leading-relaxed">{selectedPalace.toiletImpact}</p>
+            <div className="space-y-1.5">
+              <div className="text-xs font-bold text-[#A6281D] tracking-[0.1em]">卫生间水气影响</div>
+              <p className="text-[#2A2016]">{selectedPalace.toiletImpact}</p>
             </div>
           </div>
 
-          <div className="song-marginalia-note space-y-1.5">
-            <div className="text-xs font-serif font-bold text-[#A6281D]">倪师地脉道化解心法</div>
-            <p className="text-sm font-serif text-[#2A2016] leading-relaxed">
+          <div className="song-marginalia-note">
+            <div className="text-xs font-serif font-bold text-[#A6281D] flex items-center gap-2 tracking-[0.14em]">
+              <span className="song-kicker-mark" aria-hidden="true" />
+              <span>倪师地脉道化解心法</span>
+            </div>
+            <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
               {selectedPalace.niAdvice}
             </p>
           </div>

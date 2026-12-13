@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formulasData } from '../data/formulas';
 import { hantangData } from '../data/hantangFormulas';
 import { acupunctureData } from '../data/acupuncture';
@@ -9,6 +9,11 @@ import { SOLAR_TERM_NAMES_BY_JAN } from '../utils/ziweiEngine';
 import { getAllChapterNotes } from '../utils/studyProgress';
 import { matchPinyinQuery } from '../utils/pinyin';
 import { RecentStudyItem, TabId } from '../utils/navigation';
+import {
+  searchAllFullCorpus,
+  CorpusSearchHit,
+  FULL_CORPUS_BOOK_IDS,
+} from '../utils/corpusSearch';
 import {
   Search,
   X,
@@ -22,6 +27,7 @@ import {
   Sun,
   PenTool,
   Layers,
+  ScrollText,
 } from 'lucide-react';
 
 interface GlobalSearchModalProps {
@@ -30,18 +36,23 @@ interface GlobalSearchModalProps {
   onNavigate: (tab: TabId, itemId?: string, meta?: Omit<RecentStudyItem, 'timestamp'>) => void;
 }
 
+type SearchSection =
+  | 'tools'
+  | 'notes'
+  | 'corpus'
+  | 'solar'
+  | 'formulas'
+  | 'hantang'
+  | 'acupoints'
+  | 'hexagrams'
+  | 'cases'
+  | 'books';
+
+type FilterScope = 'all' | 'corpus' | 'formulas' | 'cases' | 'acupoints' | 'tianji' | 'personal';
+
 interface SearchHit {
   uid: string;
-  section:
-    | 'tools'
-    | 'notes'
-    | 'solar'
-    | 'formulas'
-    | 'hantang'
-    | 'acupoints'
-    | 'hexagrams'
-    | 'cases'
-    | 'books';
+  section: SearchSection;
   tab: TabId;
   itemId?: string;
   badge?: string;
@@ -102,18 +113,19 @@ const WORKSPACE_SHORTCUTS: Array<{
   {
     id: 'ws-flashcards',
     tab: 'flashcards',
-    title: '经方与分卷朱批记忆复习卡',
-    subtitle: '核心闪卡 · 书签转卡 · 我的朱批自建卡组',
-    keywords: '闪卡 复习 记忆 背诵 卡片 朱批',
+    title: '经方与分卷朱批 SM-2 记忆复习卡',
+    subtitle: '间隔重复排程 · 近84日研习功课图 · 书签与划词转卡',
+    keywords: '闪卡 复习 记忆 背诵 卡片 朱批 间隔重复',
   },
 ];
 
 const SECTION_META: Record<
-  SearchHit['section'],
+  SearchSection,
   { label: string; icon: React.ComponentType<{ className?: string }>; iconColor: string }
 > = {
   tools: { label: '功能案台直达', icon: Layers, iconColor: 'text-[#A6281D]' },
   notes: { label: '我的分卷朱批笔记', icon: PenTool, iconColor: 'text-[#A6281D]' },
+  corpus: { label: '十部全本原著正文（穿透检索）', icon: ScrollText, iconColor: 'text-[#A6281D]' },
   solar: { label: '二十四节气', icon: Sun, iconColor: 'text-[#B45309]' },
   formulas: { label: '伤寒金匮经方', icon: FlaskConical, iconColor: 'text-[#A6281D]' },
   hantang: { label: '汉唐方剂（HT 系列）', icon: Pill, iconColor: 'text-[#A6281D]' },
@@ -123,17 +135,55 @@ const SECTION_META: Record<
   books: { label: '典籍与专论讲义', icon: BookOpen, iconColor: 'text-[#6B5644]' },
 };
 
-const SECTION_ORDER: SearchHit['section'][] = [
+const SECTION_ORDER: SearchSection[] = [
   'tools',
   'notes',
-  'solar',
   'formulas',
   'hantang',
   'acupoints',
-  'hexagrams',
   'cases',
+  'corpus',
+  'hexagrams',
+  'solar',
   'books',
 ];
+
+const SCOPE_TABS: Array<{ id: FilterScope; label: string }> = [
+  { id: 'all', label: '全库十维' },
+  { id: 'corpus', label: '全本经文' },
+  { id: 'formulas', label: '经方/汉唐' },
+  { id: 'cases', label: '1257医案' },
+  { id: 'acupoints', label: '针灸穴位' },
+  { id: 'tianji', label: '卦象/节气' },
+  { id: 'personal', label: '朱批/案台' },
+];
+
+function matchScope(section: SearchSection, scope: FilterScope): boolean {
+  if (scope === 'all') return true;
+  if (scope === 'corpus') return section === 'corpus' || section === 'books';
+  if (scope === 'formulas') return section === 'formulas' || section === 'hantang';
+  if (scope === 'cases') return section === 'cases';
+  if (scope === 'acupoints') return section === 'acupoints';
+  if (scope === 'tianji') return section === 'hexagrams' || section === 'solar';
+  if (scope === 'personal') return section === 'notes' || section === 'tools';
+  return true;
+}
+
+function renderHighlightedText(text: string, query: string): React.ReactNode {
+  const q = query.trim();
+  if (!q || !text) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx === -1) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="bg-[#A6281D]/15 text-[#A6281D] font-bold px-0.5">
+        {text.slice(idx, idx + q.length)}
+      </mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   isOpen,
@@ -141,9 +191,20 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   onNavigate,
 }) => {
   const [query, setQuery] = useState('');
+  const [scope, setScope] = useState<FilterScope>('all');
   const [activeIndex, setActiveIndex] = useState(0);
   const [mergedCases, setMergedCases] = useState<MergedCase[]>([]);
   const [casesLoading, setCasesLoading] = useState(false);
+
+  // Full-text 10-book corpus search state
+  const [corpusEnabled, setCorpusEnabled] = useState(false);
+  const [corpusHits, setCorpusHits] = useState<CorpusSearchHit[]>([]);
+  const [corpusProgress, setCorpusProgress] = useState<{
+    scanning: boolean;
+    done: number;
+    total: number;
+  }>({ scanning: false, done: 0, total: FULL_CORPUS_BOOK_IDS.length });
+  const searchRunRef = useRef(0);
 
   useEffect(() => {
     if (!isOpen || mergedCases.length > 0) return;
@@ -163,258 +224,337 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
 
   const q = query.trim();
 
+  // Trigger full-text corpus scan when enabled or when user explicitly selects 'corpus' scope
+  useEffect(() => {
+    if (!isOpen) return;
+    const shouldScan = (corpusEnabled || scope === 'corpus') && q.length >= 2;
+    if (!shouldScan) {
+      setCorpusHits([]);
+      setCorpusProgress(prev => ({ ...prev, scanning: false, done: 0 }));
+      return;
+    }
+
+    const runId = ++searchRunRef.current;
+    let cancelled = false;
+    setCorpusProgress({ scanning: true, done: 0, total: FULL_CORPUS_BOOK_IDS.length });
+
+    const timer = setTimeout(() => {
+      searchAllFullCorpus(q, {
+        maxTotalHits: scope === 'corpus' ? 36 : 12,
+        maxHitsPerBook: scope === 'corpus' ? 6 : 2,
+        isCancelled: () => cancelled || searchRunRef.current !== runId,
+        onProgress: (done, total, hitsSoFar) => {
+          if (cancelled || searchRunRef.current !== runId) return;
+          setCorpusProgress({ scanning: done < total, done, total });
+          setCorpusHits(hitsSoFar);
+        },
+      }).then(finalHits => {
+        if (cancelled || searchRunRef.current !== runId) return;
+        setCorpusHits(finalHits);
+        setCorpusProgress(prev => ({ ...prev, scanning: false }));
+      });
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [isOpen, q, corpusEnabled, scope]);
+
   const flatResults = useMemo<SearchHit[]>(() => {
     if (!q) return [];
     const hits: SearchHit[] = [];
 
     // 1. Workspace shortcuts
-    WORKSPACE_SHORTCUTS.filter(
-      w =>
-        matchPinyinQuery(w.title, q) ||
-        matchPinyinQuery(w.subtitle, q) ||
-        matchPinyinQuery(w.keywords, q)
-    )
-      .slice(0, 2)
-      .forEach(w => {
-        hits.push({
-          uid: w.id,
-          section: 'tools',
-          tab: w.tab,
-          badge: '案台',
-          title: w.title,
-          subtitle: w.subtitle,
-          meta: {
+    if (matchScope('tools', scope)) {
+      WORKSPACE_SHORTCUTS.filter(
+        w =>
+          matchPinyinQuery(w.title, q) ||
+          matchPinyinQuery(w.subtitle, q) ||
+          matchPinyinQuery(w.keywords, q)
+      )
+        .slice(0, scope === 'personal' ? 6 : 2)
+        .forEach(w => {
+          hits.push({
+            uid: w.id,
+            section: 'tools',
             tab: w.tab,
+            badge: '案台',
             title: w.title,
             subtitle: w.subtitle,
-            categoryLabel: '功能案台',
-          },
+            meta: {
+              tab: w.tab,
+              title: w.title,
+              subtitle: w.subtitle,
+              categoryLabel: '功能案台',
+            },
+          });
         });
-      });
+    }
 
-    // 2. Personal Chapter Marginalia Notes (我的分卷朱批)
-    const allNotes = Object.values(getAllChapterNotes());
-    allNotes
-      .filter(
-        n =>
-          n.content.trim().length > 0 &&
-          (matchPinyinQuery(n.content, q) ||
-            matchPinyinQuery(n.chapterTitle, q) ||
-            matchPinyinQuery(n.bookTitle, q))
-      )
-      .slice(0, 3)
-      .forEach(n => {
-        hits.push({
-          uid: `note-${n.key}`,
-          section: 'notes',
-          tab: 'reader',
-          itemId: n.chapterId || n.bookId,
-          badge: n.bookTitle,
-          title: `朱批 · ${n.chapterTitle}`,
-          subtitle: n.content,
-          meta: {
+    // 2. Personal Chapter Marginalia Notes
+    if (matchScope('notes', scope)) {
+      const allNotes = Object.values(getAllChapterNotes());
+      allNotes
+        .filter(
+          n =>
+            n.content.trim().length > 0 &&
+            (matchPinyinQuery(n.content, q) ||
+              matchPinyinQuery(n.chapterTitle, q) ||
+              matchPinyinQuery(n.bookTitle, q))
+        )
+        .slice(0, scope === 'personal' ? 12 : 3)
+        .forEach(n => {
+          hits.push({
+            uid: `note-${n.key}`,
+            section: 'notes',
             tab: 'reader',
             itemId: n.chapterId || n.bookId,
-            title: `${n.bookTitle} · ${n.chapterTitle}`,
+            badge: n.bookTitle,
+            title: `朱批 · ${n.chapterTitle}`,
             subtitle: n.content,
-            categoryLabel: '分卷朱批',
-          },
+            meta: {
+              tab: 'reader',
+              itemId: n.chapterId || n.bookId,
+              title: `${n.bookTitle} · ${n.chapterTitle}`,
+              subtitle: n.content,
+              categoryLabel: '分卷朱批',
+            },
+          });
         });
-      });
+    }
 
-    // 3. 24 Solar Terms
-    SOLAR_TERM_NAMES_BY_JAN.filter(term => matchPinyinQuery(term, q))
-      .slice(0, 3)
-      .forEach(term => {
-        hits.push({
-          uid: `solar-${term}`,
-          section: 'solar',
-          tab: 'solar_terms',
-          itemId: term,
-          badge: '节气',
-          title: `${term} · 二十四节气天时养生`,
-          subtitle: '查看七十二候、十二辟卦、当令经方与调理穴位',
-          meta: {
-            tab: 'solar_terms',
-            itemId: term,
-            title: `${term} · 节气养生`,
-            subtitle: '二十四节气天时经方指南',
-            categoryLabel: '二十四节气',
-          },
-        });
-      });
-
-    // 4. Formulas
-    formulasData
-      .filter(
-        f =>
-          matchPinyinQuery(f.name, q) ||
-          matchPinyinQuery(f.indications, q) ||
-          f.symptoms.some(s => matchPinyinQuery(s, q))
-      )
-      .slice(0, 3)
-      .forEach(f => {
-        hits.push({
-          uid: `formula-${f.id}`,
-          section: 'formulas',
-          tab: 'matcher',
-          itemId: f.id,
-          badge: f.meridian,
-          title: f.name,
-          subtitle: f.indications,
-          meta: {
+    // 3. Formulas
+    if (matchScope('formulas', scope)) {
+      formulasData
+        .filter(
+          f =>
+            matchPinyinQuery(f.name, q) ||
+            matchPinyinQuery(f.indications, q) ||
+            f.symptoms.some(s => matchPinyinQuery(s, q)) ||
+            f.ingredients.some(ing => matchPinyinQuery(ing.herb, q))
+        )
+        .slice(0, scope === 'formulas' ? 12 : 4)
+        .forEach(f => {
+          hits.push({
+            uid: `formula-${f.id}`,
+            section: 'formulas',
             tab: 'matcher',
             itemId: f.id,
+            badge: f.meridian,
             title: f.name,
             subtitle: f.indications,
-            categoryLabel: '经方辨证',
-          },
+            meta: {
+              tab: 'matcher',
+              itemId: f.id,
+              title: f.name,
+              subtitle: f.indications,
+              categoryLabel: '经方辨证',
+            },
+          });
         });
-      });
+    }
 
-    // 5. HanTang 100
-    hantangData
-      .filter(
-        h =>
-          matchPinyinQuery(h.code, q) ||
-          matchPinyinQuery(h.name, q) ||
-          matchPinyinQuery(h.indications, q)
-      )
-      .slice(0, 3)
-      .forEach(h => {
-        hits.push({
-          uid: `ht-${h.code}`,
-          section: 'hantang',
-          tab: 'hantang',
-          itemId: h.code,
-          badge: h.code,
-          title: h.name,
-          subtitle: h.indications,
-          meta: {
+    // 4. HanTang 100
+    if (matchScope('hantang', scope)) {
+      hantangData
+        .filter(
+          h =>
+            matchPinyinQuery(h.code, q) ||
+            matchPinyinQuery(h.name, q) ||
+            matchPinyinQuery(h.indications, q)
+        )
+        .slice(0, scope === 'formulas' ? 10 : 3)
+        .forEach(h => {
+          hits.push({
+            uid: `ht-${h.code}`,
+            section: 'hantang',
             tab: 'hantang',
             itemId: h.code,
-            title: `${h.code} · ${h.name}`,
+            badge: h.code,
+            title: h.name,
             subtitle: h.indications,
-            categoryLabel: '汉唐方剂',
-          },
+            meta: {
+              tab: 'hantang',
+              itemId: h.code,
+              title: `${h.code} · ${h.name}`,
+              subtitle: h.indications,
+              categoryLabel: '汉唐方剂',
+            },
+          });
         });
-      });
+    }
 
-    // 6. Acupoints
-    acupunctureData
-      .filter(a => matchPinyinQuery(a.name, q) || matchPinyinQuery(a.indications, q))
-      .slice(0, 3)
-      .forEach(a => {
-        hits.push({
-          uid: `acu-${a.name}`,
-          section: 'acupoints',
-          tab: 'acupuncture',
-          itemId: a.name,
-          badge: a.meridian,
-          title: a.name,
-          subtitle: a.indications,
-          meta: {
+    // 5. Acupoints
+    if (matchScope('acupoints', scope)) {
+      acupunctureData
+        .filter(a => matchPinyinQuery(a.name, q) || matchPinyinQuery(a.indications, q))
+        .slice(0, scope === 'acupoints' ? 14 : 3)
+        .forEach(a => {
+          hits.push({
+            uid: `acu-${a.name}`,
+            section: 'acupoints',
             tab: 'acupuncture',
             itemId: a.name,
-            title: `${a.name} · ${a.meridian}`,
+            badge: a.meridian,
+            title: a.name,
             subtitle: a.indications,
-            categoryLabel: '针灸图鉴',
-          },
+            meta: {
+              tab: 'acupuncture',
+              itemId: a.name,
+              title: `${a.name} · ${a.meridian}`,
+              subtitle: a.indications,
+              categoryLabel: '针灸图鉴',
+            },
+          });
         });
-      });
+    }
 
-    // 7. 64 Hexagrams
-    hexagramsData
-      .filter(
-        hx =>
-          matchPinyinQuery(hx.name, q) ||
-          matchPinyinQuery(hx.image, q) ||
-          matchPinyinQuery(hx.niTianjiInsights, q) ||
-          matchPinyinQuery(hx.divinationKey, q)
-      )
-      .slice(0, 3)
-      .forEach(hx => {
-        hits.push({
-          uid: `hex-${hx.num}`,
-          section: 'hexagrams',
-          tab: 'hexagrams',
-          itemId: String(hx.num),
-          badge: `第${hx.num}卦`,
-          title: `${hx.symbol} ${hx.name}`,
-          subtitle: hx.niTianjiInsights,
-          meta: {
-            tab: 'hexagrams',
-            itemId: String(hx.num),
-            title: `${hx.symbol} ${hx.name}`,
-            subtitle: hx.niTianjiInsights,
-            categoryLabel: '天纪易经',
-          },
-        });
-      });
-
-    // 8. 1,257 Cases
-    mergedCases
-      .filter(
-        c =>
-          matchPinyinQuery(c.diagnosis, q) ||
-          matchPinyinQuery(c.formula, q) ||
-          matchPinyinQuery(c.pathology, q) ||
-          matchPinyinQuery(c.patient, q) ||
-          String(c.id) === q
-      )
-      .slice(0, 3)
-      .forEach(c => {
-        hits.push({
-          uid: `case-${c.id}`,
-          section: 'cases',
-          tab: 'cases',
-          itemId: String(c.id),
-          badge: `#${c.id}`,
-          title: c.diagnosis || '临床辨证施治',
-          subtitle: c.formula || c.pathology,
-          meta: {
+    // 6. 1,257 Cases
+    if (matchScope('cases', scope)) {
+      mergedCases
+        .filter(
+          c =>
+            matchPinyinQuery(c.diagnosis, q) ||
+            matchPinyinQuery(c.formula, q) ||
+            matchPinyinQuery(c.pathology, q) ||
+            matchPinyinQuery(c.patient, q) ||
+            String(c.id) === q
+        )
+        .slice(0, scope === 'cases' ? 16 : 4)
+        .forEach(c => {
+          hits.push({
+            uid: `case-${c.id}`,
+            section: 'cases',
             tab: 'cases',
             itemId: String(c.id),
-            title: `医案 #${c.id} · ${c.diagnosis || '临床辨证施治'}`,
+            badge: `#${c.id}`,
+            title: c.diagnosis || '临床辨证施治',
             subtitle: c.formula || c.pathology,
-            categoryLabel: '1257医案',
+            meta: {
+              tab: 'cases',
+              itemId: String(c.id),
+              title: `医案 #${c.id} · ${c.diagnosis || '临床辨证施治'}`,
+              subtitle: c.formula || c.pathology,
+              categoryLabel: '1257医案',
+            },
+          });
+        });
+    }
+
+    // 7. Full-Text 10-Book Corpus Hits (直达原著全本章节)
+    if (matchScope('corpus', scope) && corpusHits.length > 0) {
+      corpusHits.forEach(ch => {
+        const deepId = `corpus::${ch.bookId}::${ch.sectionIdx}`;
+        hits.push({
+          uid: ch.uid,
+          section: 'corpus',
+          tab: 'reader',
+          itemId: deepId,
+          badge: `${ch.bookTitle} · ${ch.pageLabel}`,
+          title: ch.sectionTitle,
+          subtitle: ch.snippet,
+          meta: {
+            tab: 'reader',
+            itemId: deepId,
+            title: `${ch.bookTitle} · ${ch.sectionTitle}`,
+            subtitle: ch.snippet,
+            categoryLabel: '全本原文',
           },
         });
       });
+    }
 
-    // 9. Books
-    booksData
-      .filter(
-        b =>
-          matchPinyinQuery(b.title, q) ||
-          matchPinyinQuery(b.desc, q) ||
-          matchPinyinQuery(b.subtitle, q)
-      )
-      .slice(0, 2)
-      .forEach(b => {
-        hits.push({
-          uid: `book-${b.id}`,
-          section: 'books',
-          tab: 'reader',
-          itemId: b.id,
-          title: b.title,
-          subtitle: b.subtitle,
-          meta: {
+    // 8. 64 Hexagrams
+    if (matchScope('hexagrams', scope)) {
+      hexagramsData
+        .filter(
+          hx =>
+            matchPinyinQuery(hx.name, q) ||
+            matchPinyinQuery(hx.image, q) ||
+            matchPinyinQuery(hx.niTianjiInsights, q) ||
+            matchPinyinQuery(hx.divinationKey, q)
+        )
+        .slice(0, scope === 'tianji' ? 12 : 3)
+        .forEach(hx => {
+          hits.push({
+            uid: `hex-${hx.num}`,
+            section: 'hexagrams',
+            tab: 'hexagrams',
+            itemId: String(hx.num),
+            badge: `第${hx.num}卦`,
+            title: `${hx.symbol} ${hx.name}`,
+            subtitle: hx.niTianjiInsights,
+            meta: {
+              tab: 'hexagrams',
+              itemId: String(hx.num),
+              title: `${hx.symbol} ${hx.name}`,
+              subtitle: hx.niTianjiInsights,
+              categoryLabel: '天纪易经',
+            },
+          });
+        });
+    }
+
+    // 9. 24 Solar Terms
+    if (matchScope('solar', scope)) {
+      SOLAR_TERM_NAMES_BY_JAN.filter(term => matchPinyinQuery(term, q))
+        .slice(0, scope === 'tianji' ? 10 : 3)
+        .forEach(term => {
+          hits.push({
+            uid: `solar-${term}`,
+            section: 'solar',
+            tab: 'solar_terms',
+            itemId: term,
+            badge: '节气',
+            title: `${term} · 二十四节气天时养生`,
+            subtitle: '查看七十二候、十二辟卦、当令经方与调理穴位',
+            meta: {
+              tab: 'solar_terms',
+              itemId: term,
+              title: `${term} · 节气养生`,
+              subtitle: '二十四节气天时经方指南',
+              categoryLabel: '二十四节气',
+            },
+          });
+        });
+    }
+
+    // 10. Books
+    if (matchScope('books', scope)) {
+      booksData
+        .filter(
+          b =>
+            matchPinyinQuery(b.title, q) ||
+            matchPinyinQuery(b.desc, q) ||
+            matchPinyinQuery(b.subtitle, q)
+        )
+        .slice(0, scope === 'corpus' ? 6 : 2)
+        .forEach(b => {
+          hits.push({
+            uid: `book-${b.id}`,
+            section: 'books',
             tab: 'reader',
             itemId: b.id,
             title: b.title,
             subtitle: b.subtitle,
-            categoryLabel: '典籍经阁',
-          },
+            meta: {
+              tab: 'reader',
+              itemId: b.id,
+              title: b.title,
+              subtitle: b.subtitle,
+              categoryLabel: '典籍经阁',
+            },
+          });
         });
-      });
+    }
 
     return hits;
-  }, [q, mergedCases]);
+  }, [q, scope, mergedCases, corpusHits]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [q, flatResults.length]);
+  }, [q, scope, flatResults.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -462,7 +602,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
     >
-      <div className="w-full max-w-2xl song-sheet shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div className="w-full max-w-2xl song-sheet shadow-2xl overflow-hidden flex flex-col max-h-[86vh]">
         {/* Search Input Bar */}
         <form
           onSubmit={handleEnterSubmit}
@@ -472,11 +612,20 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           <input
             type="text"
             autoFocus
-            placeholder="全库索引（经方/汉唐/穴位/医案/64卦/节气/朱批/紫微/阳宅/灵龟八法）..."
+            placeholder="全库十维索引（经方/药味/汉唐/穴位/医案/十部全本原文/64卦/朱批）..."
             value={query}
             onChange={e => setQuery(e.target.value)}
             className="w-full bg-transparent text-sm sm:text-base font-serif text-[#2A2016] placeholder-[#8A7662] focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="text-[11px] font-serif text-[#8A7662] hover:text-[#A6281D] px-1.5"
+            >
+              清空
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -487,29 +636,78 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           </button>
         </form>
 
+        {/* Scope Filter Bar + Full-Text Corpus Toggle */}
+        <div className="px-5 py-2 border-b border-[#E8DBC5] bg-[#FBF6EB] flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
+            {SCOPE_TABS.map(tab => {
+              const active = scope === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setScope(tab.id)}
+                  className={`py-1 text-xs font-serif whitespace-nowrap transition-colors border-b-2 ${
+                    active
+                      ? 'border-[#A6281D] text-[#A6281D] font-bold'
+                      : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCorpusEnabled(v => !v)}
+            className={`px-2 py-0.5 border text-[11px] font-serif inline-flex items-center gap-1 transition-colors shrink-0 ${
+              corpusEnabled || scope === 'corpus'
+                ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
+                : 'border-[#D8C6A8] bg-[#F4EBD9]/60 text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D]'
+            }`}
+            title="开启后将实时扫描十部全本典籍原著与倪师讲稿正文"
+          >
+            <ScrollText className="w-3 h-3" />
+            <span>
+              {corpusProgress.scanning
+                ? `扫描全本 ${corpusProgress.done}/${corpusProgress.total}`
+                : corpusEnabled || scope === 'corpus'
+                ? '全本正文检索：开'
+                : '穿透搜十部全本'}
+            </span>
+          </button>
+        </div>
+
         {/* Results List */}
         <div className="p-5 overflow-y-auto flex-1 space-y-5">
           {!query ? (
             <div className="py-8 text-center text-xs text-[#6B5644] space-y-3.5">
-              <span className="vermilion-stamp px-2 py-0.5 text-[11px]">全库九维索引</span>
+              <span className="vermilion-stamp px-2 py-0.5 text-[11px]">全库十维索引</span>
               <p className="font-serif">
-                支持拼音与首字母速搜：经方、汉唐丸散、穴位、医案、64 卦、二十四节气、个人朱批与功能案台
+                支持拼音与首字母速搜：经方药味、汉唐丸散、穴位、医案、十部全本原著正文、64 卦、二十四节气与个人朱批
               </p>
               <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
                 {[
                   '桂枝汤 (GZT)',
+                  '生附子',
                   'HT-48 脑瘤丸',
                   '足三里 (ZSL)',
+                  '太阳之为病',
                   '灵龟八法',
                   '阳宅风水',
                   '冬至',
-                  '乾为天',
-                  '十八反',
                 ].map(k => (
                   <button
                     key={k}
                     type="button"
-                    onClick={() => setQuery(k.split(' ')[0])}
+                    onClick={() => {
+                      const val = k.split(' ')[0];
+                      setQuery(val);
+                      if (val === '太阳之为病') {
+                        setCorpusEnabled(true);
+                      }
+                    }}
                     className="px-2.5 py-1 bg-[#F4EBD9]/70 border border-[#D8C6A8] text-[11px] text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
                   >
                     {k}
@@ -518,63 +716,102 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               </div>
             </div>
           ) : flatResults.length === 0 ? (
-            <div className="py-12 text-center text-xs font-serif text-[#6B5644]">
-              {casesLoading
-                ? '正在加载 1,257 例医案索引并检索...'
-                : `未检索到与「${query}」相关的条目、朱批或功能案台`}
+            <div className="py-10 text-center text-xs font-serif text-[#6B5644] space-y-3">
+              <div>
+                {casesLoading || corpusProgress.scanning
+                  ? corpusProgress.scanning
+                    ? `正在穿透检索十部全本典籍原著（${corpusProgress.done}/${corpusProgress.total} 卷）...`
+                    : '正在加载 1,257 例医案索引并检索...'
+                  : `未在当前范围检索到与「${query}」相关的条目`}
+              </div>
+              {!corpusEnabled && scope !== 'corpus' && q.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCorpusEnabled(true);
+                    setScope('corpus');
+                  }}
+                  className="px-3.5 py-1.5 border border-[#A6281D] text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors inline-flex items-center gap-1.5"
+                >
+                  <ScrollText className="w-3.5 h-3.5" />
+                  <span>穿透检索十部全本原著与讲稿正文</span>
+                </button>
+              )}
             </div>
           ) : (
-            groupedSections.map(group => {
-              const secMeta = SECTION_META[group.section];
-              const SecIcon = secMeta.icon;
-              return (
-                <div key={group.section} className="space-y-1.5">
-                  <div className="text-xs font-serif font-bold text-[#6B5644] pb-1.5 border-b border-[#D8C6A8] flex items-center gap-1.5">
-                    <SecIcon className={`w-3.5 h-3.5 ${secMeta.iconColor}`} />
-                    <span>{secMeta.label}</span>
-                  </div>
-                  <div className="divide-y divide-[#E8DBC5]">
-                    {group.items.map(({ hit, flatIdx }) => {
-                      const isActive = flatIdx === activeIndex;
-                      return (
-                        <button
-                          key={hit.uid}
-                          type="button"
-                          onMouseEnter={() => setActiveIndex(flatIdx)}
-                          onClick={() => triggerHit(hit)}
-                          className={`w-full text-left py-2.5 px-2.5 flex items-center justify-between gap-3 transition-colors border-l-2 ${
-                            isActive
-                              ? 'bg-[#F4EBD9] border-l-[#A6281D]'
-                              : 'border-l-transparent hover:bg-[#F4EBD9]/60'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              {hit.badge && (
-                                <span className="vermilion-stamp px-1 py-0.5 text-[10px] font-mono">
-                                  {hit.badge}
-                                </span>
-                              )}
-                              <span className="font-serif font-bold text-sm text-[#2A2016]">
-                                {hit.title}
-                              </span>
-                            </div>
-                            <div className="text-xs text-[#6B5644] line-clamp-1 mt-0.5">
-                              {hit.subtitle}
-                            </div>
-                          </div>
-                          <ChevronRight
-                            className={`w-4 h-4 shrink-0 ${
-                              isActive ? 'text-[#A6281D]' : 'text-[#8A7662]'
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
+            <>
+              {!corpusEnabled && scope === 'all' && q.length >= 2 && (
+                <div className="px-3 py-2 border border-[#D8C6A8] bg-[#F4EBD9]/50 flex items-center justify-between gap-2 text-xs font-serif">
+                  <span className="text-[#6B5644]">
+                    需要查找《伤寒》《金匮》《人纪》《天纪》十部原著正文段落？
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCorpusEnabled(true)}
+                    className="text-[#A6281D] font-bold hover:underline underline-offset-4 shrink-0"
+                  >
+                    立即穿透搜全本 →
+                  </button>
                 </div>
-              );
-            })
+              )}
+
+              {groupedSections.map(group => {
+                const secMeta = SECTION_META[group.section];
+                const SecIcon = secMeta.icon;
+                return (
+                  <div key={group.section} className="space-y-1.5">
+                    <div className="text-xs font-serif font-bold text-[#6B5644] pb-1.5 border-b border-[#D8C6A8] flex items-center justify-between gap-1.5">
+                      <span className="inline-flex items-center gap-1.5">
+                        <SecIcon className={`w-3.5 h-3.5 ${secMeta.iconColor}`} />
+                        <span>{secMeta.label}</span>
+                      </span>
+                      <span className="font-mono text-[10px] text-[#8A7662]">
+                        {group.items.length} 条
+                      </span>
+                    </div>
+                    <div className="divide-y divide-[#E8DBC5]">
+                      {group.items.map(({ hit, flatIdx }) => {
+                        const isActive = flatIdx === activeIndex;
+                        return (
+                          <button
+                            key={hit.uid}
+                            type="button"
+                            onMouseEnter={() => setActiveIndex(flatIdx)}
+                            onClick={() => triggerHit(hit)}
+                            className={`w-full text-left py-2.5 px-2.5 flex items-center justify-between gap-3 transition-colors border-l-2 ${
+                              isActive
+                                ? 'bg-[#F4EBD9] border-l-[#A6281D]'
+                                : 'border-l-transparent hover:bg-[#F4EBD9]/60'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {hit.badge && (
+                                  <span className="vermilion-stamp px-1 py-0.5 text-[10px] font-mono">
+                                    {hit.badge}
+                                  </span>
+                                )}
+                                <span className="font-serif font-bold text-sm text-[#2A2016]">
+                                  {renderHighlightedText(hit.title, q)}
+                                </span>
+                              </div>
+                              <div className="text-xs text-[#6B5644] line-clamp-2 mt-0.5 leading-relaxed">
+                                {renderHighlightedText(hit.subtitle, q)}
+                              </div>
+                            </div>
+                            <ChevronRight
+                              className={`w-4 h-4 shrink-0 ${
+                                isActive ? 'text-[#A6281D]' : 'text-[#8A7662]'
+                              }`}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
 
@@ -584,6 +821,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           {flatResults.length > 0 && (
             <span className="font-mono tabular-nums text-[#8A7662]">
               共命中 {flatResults.length} 条
+              {corpusProgress.scanning && `（全本扫描 ${corpusProgress.done}/${corpusProgress.total}）`}
             </span>
           )}
         </div>

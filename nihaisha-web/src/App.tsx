@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
-import { LanguageProvider, useLang } from './context/LanguageContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { Navbar } from './components/Navbar';
 import { HomeMonograph } from './components/HomeMonograph';
 import { HerbSafetyModal } from './components/HerbSafetyModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
-import { StudyBackupModal } from './components/StudyBackupModal';
+import { StudyBackupModal, StudyArchiveTab } from './components/StudyBackupModal';
 import { ReferenceDrawer, ReferenceTarget } from './components/ReferenceDrawer';
 import { Footer } from './components/Footer';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import {
   TabId,
   RouteState,
@@ -179,7 +180,6 @@ const RouteLoadingFallback: React.FC = () => (
 );
 
 const AppContent: React.FC = () => {
-  const { lang, applyDomTranslation } = useLang();
   const [route, setRoute] = useState<RouteState>(() =>
     typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : { tab: 'home' }
   );
@@ -188,7 +188,13 @@ const AppContent: React.FC = () => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [safetyModalOpen, setSafetyModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
+  const [archiveInitialTab, setArchiveInitialTab] = useState<StudyArchiveTab>('bookmarks');
   const [referenceTarget, setReferenceTarget] = useState<ReferenceTarget | null>(null);
+
+  const openArchiveDrawer = useCallback((tab: StudyArchiveTab = 'bookmarks') => {
+    setArchiveInitialTab(tab);
+    setBackupModalOpen(true);
+  }, []);
 
   const navigate = useCallback(
     (tab: TabId, itemId?: string, meta?: Omit<RecentStudyItem, 'timestamp'>) => {
@@ -235,15 +241,6 @@ const AppContent: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (lang === 'zh-TW') {
-      const timer = setTimeout(() => {
-        applyDomTranslation('zh-TW');
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [route.tab, route.itemId, lang]);
-
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
       {/* Top Minimalist 3-Space Navbar with Full-Width Hover Secondary Menu */}
@@ -251,6 +248,8 @@ const AppContent: React.FC = () => {
         activeTab={route.tab}
         onNavigate={(tab, itemId) => navigate(tab, itemId)}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenArchive={() => openArchiveDrawer('bookmarks')}
+        archiveCount={bookmarks.length}
         onOpenSafetyModal={() => setSafetyModalOpen(true)}
       />
 
@@ -262,7 +261,7 @@ const AppContent: React.FC = () => {
             onOpenReference={setReferenceTarget}
             recentItems={recentItems}
             bookmarks={bookmarks}
-            onOpenBackup={() => setBackupModalOpen(true)}
+            onOpenBackup={tab => openArchiveDrawer(tab ?? 'backup')}
           />
         )}
 
@@ -378,10 +377,17 @@ const AppContent: React.FC = () => {
       <StudyBackupModal
         isOpen={backupModalOpen}
         onClose={() => setBackupModalOpen(false)}
+        initialTab={archiveInitialTab}
+        bookmarks={bookmarks}
+        recentItems={recentItems}
+        onNavigate={navigate}
       />
 
       {/* Footer */}
-      <Footer onOpenBackup={() => setBackupModalOpen(true)} />
+      <Footer onOpenBackup={() => openArchiveDrawer('backup')} />
+
+      {/* Offline PWA Status Indicator */}
+      <OfflineIndicator />
     </div>
   );
 };

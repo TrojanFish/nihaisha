@@ -16,7 +16,6 @@ import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigati
 import { 
   Activity, 
   Search, 
-  Sparkles, 
   MapPin,
   Award,
   Copy,
@@ -425,28 +424,28 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
               </div>
             </header>
 
-            <section className="space-y-4 text-xs sm:text-sm">
+            <section className="space-y-4 text-sm sm:text-[15px]">
               <div>
-                <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] mb-1">
+                <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] mb-2">
                   【精准解剖取穴定位】
                 </div>
-                <p className="text-[#2A2016] leading-relaxed">{selectedPoint.location}</p>
+                <p className="text-[#2A2016] font-serif">{selectedPoint.location}</p>
               </div>
 
               <div className="pt-4 border-t border-[#E8DBC5]">
-                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-1">
+                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-2">
                   【主治病症与功效】
                 </div>
-                <p className="text-[#2A2016] leading-relaxed">{selectedPoint.indications}</p>
+                <p className="text-[#2A2016] font-serif">{selectedPoint.indications}</p>
               </div>
             </section>
 
-            <section className="song-marginalia-note space-y-1.5">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
+            <section className="song-marginalia-note">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪海厦针灸临证心法与下针手法</span>
               </div>
-              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
                 {selectedPoint.niNeedleMethod}
               </p>
             </section>

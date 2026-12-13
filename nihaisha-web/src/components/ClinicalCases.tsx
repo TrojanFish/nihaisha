@@ -20,7 +20,6 @@ import {
   Search, 
   Sparkles, 
   CheckCircle,
-  Stethoscope,
   ChevronRight,
   BookOpen,
   Layers,
@@ -665,12 +664,12 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
 
                   {/* Ni Pathogenesis as Vermilion Marginalia */}
                   {selectedMergedCase.pathology && (
-                    <section className="song-marginalia-note space-y-1.5">
-                      <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
-                        <Stethoscope className="w-3.5 h-3.5" />
+                    <section className="song-marginalia-note">
+                      <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                        <span className="song-kicker-mark" aria-hidden="true" />
                         <span>中医关键病机与四诊分析</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+                      <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
                         {selectedMergedCase.pathology}
                       </p>
                     </section>
@@ -1158,18 +1157,18 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                       )}
 
                       {/* Ni Haisha Pathogenesis Analysis */}
-                      <section className="song-marginalia-note space-y-1.5">
-                        <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
-                          <Stethoscope className="w-3.5 h-3.5" />
+                      <section className="song-marginalia-note">
+                        <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                          <span className="song-kicker-mark" aria-hidden="true" />
                           <span>倪师病机透视与辨证立方思路</span>
                         </div>
-                        <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+                        <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
                           {selectedDeepCase.niPathogenesis}
                         </p>
                       </section>
 
                       {/* Tabular Prescription & Dosage */}
-                      <section className="space-y-2">
+                      <section className="space-y-2.5">
                         <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em]">
                           【经方处方与实战剂量】
                         </div>
@@ -1181,24 +1180,24 @@ export const ClinicalCases: React.FC<ClinicalCasesProps> = ({
                             </div>
                           ))}
                         </div>
-                        <div className="text-xs text-[#6B5644] pt-1">
-                          <strong className="font-serif text-[#2A2016]">用法调服：</strong>{selectedDeepCase.usage}
+                        <div className="text-xs sm:text-sm text-[#6B5644] pt-1 leading-[1.82] tracking-[0.025em]">
+                          <strong className="font-serif text-[#2A2016] tracking-[0.05em]">用法调服：</strong>{selectedDeepCase.usage}
                         </div>
                       </section>
 
                       {/* Treatment Results & Turning Point */}
-                      <section className="border-l-2 border-[#2C6A4F] pl-4 py-1 text-xs sm:text-sm text-[#2A2016] space-y-1">
-                        <div className="font-bold flex items-center gap-1.5 text-[#2C6A4F] font-serif text-xs">
+                      <section className="border-l-2 border-[#2C6A4F] pl-4 py-1.5 text-sm sm:text-[15px] text-[#2A2016] space-y-1.5">
+                        <div className="font-bold flex items-center gap-1.5 text-[#2C6A4F] font-serif text-xs tracking-[0.1em]">
                           <CheckCircle className="w-3.5 h-3.5" />
                           <span>临证转归与疗效记录</span>
                         </div>
-                        <p className="leading-relaxed">{selectedDeepCase.results}</p>
+                        <p className="font-serif">{selectedDeepCase.results}</p>
                       </section>
 
                       {/* Key Clinical Insights */}
-                      <section className="pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm text-[#2A2016]">
-                        <strong className="text-[#A6281D] font-serif">【倪师心法要诀】</strong>
-                        <span className="ml-1 font-serif leading-relaxed">{selectedDeepCase.keyInsights}</span>
+                      <section className="pt-4 border-t border-[#E8DBC5] text-sm sm:text-[15px] text-[#2A2016] leading-[1.88] tracking-[0.03em]">
+                        <strong className="text-[#A6281D] font-serif tracking-[0.08em]">【倪师心法要诀】</strong>
+                        <span className="ml-1.5 font-serif">{selectedDeepCase.keyInsights}</span>
                       </section>
 
                       {drillMode && (

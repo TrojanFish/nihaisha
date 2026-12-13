@@ -19,7 +19,6 @@ import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigati
 import {
   Compass,
   Search,
-  Sparkles,
   Copy,
   Check,
   BookOpen,
@@ -961,27 +960,27 @@ export const HexagramMatrix: React.FC<HexagramMatrixProps> = ({ initialItemId, o
               />
             </div>
 
-            <section className="space-y-4 text-xs sm:text-sm">
+            <section className="space-y-4 text-sm sm:text-[15px]">
               <div>
-                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-wider mb-1">
+                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-2">
                   【卦辞 · 彖传】
                 </div>
-                <p className="text-[#2A2016] leading-relaxed font-serif">{selectedHex.judgment}</p>
+                <p className="text-[#2A2016] font-serif">{selectedHex.judgment}</p>
               </div>
               <div className="pt-4 border-t border-[#E8DBC5]">
-                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-wider mb-1">
+                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-2">
                   【大象传 · 君子以】
                 </div>
-                <p className="text-[#2A2016] leading-relaxed">{selectedHex.image}</p>
+                <p className="text-[#2A2016] font-serif">{selectedHex.image}</p>
               </div>
             </section>
 
-            <section className="song-marginalia-note space-y-1.5">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
+            <section className="song-marginalia-note">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪海厦《人间道》处世进退心法</span>
               </div>
-              <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
                 {selectedHex.niTianjiInsights}
               </p>
             </section>

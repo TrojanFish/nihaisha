@@ -9,6 +9,7 @@ import {
 } from '../utils/navigation';
 import {
   Search,
+  Bookmark,
   ShieldAlert,
   Menu,
   X,
@@ -22,19 +23,23 @@ interface NavbarProps {
   activeTab: TabId;
   onNavigate: (tab: TabId, itemId?: string) => void;
   onOpenSearch: () => void;
+  onOpenArchive?: () => void;
+  archiveCount?: number;
   onOpenSafetyModal: () => void;
 }
 
 type DesktopSpaceId = SpaceDefinition['id'];
 
-const HOVER_OPEN_DELAY_MS = 100;
-const HOVER_CLOSE_DELAY_MS = 190;
+const HOVER_OPEN_DELAY_MS = 85;
+const HOVER_CLOSE_DELAY_MS = 220;
 const CLASSICAL_ORDINALS = ['〇一', '〇二', '〇三', '〇四', '〇五', '〇六', '〇七', '〇八'];
 
 export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   onNavigate,
   onOpenSearch,
+  onOpenArchive,
+  archiveCount = 0,
   onOpenSafetyModal,
 }) => {
   const { lang, toggleLang } = useLang();
@@ -121,21 +126,26 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const getSubGridClass = (count: number) => {
     if (count <= 2) return 'grid-cols-2';
-    if (count === 5) return 'grid-cols-2 md:grid-cols-3 xl:grid-cols-5';
-    return 'grid-cols-2 md:grid-cols-3 xl:grid-cols-6';
+    // 5 items: symmetric 3+2 (6-col span) on md/lg so zero orphan blank cell appears; 5-in-1 row on xl+
+    if (count === 5) return 'grid-cols-6 xl:grid-cols-5';
+    // 6 items: spacious 3x2 on md-xl, full 6-in-1 single row on 2xl+
+    return 'grid-cols-3 2xl:grid-cols-6';
+  };
+
+  const getSubCellSpanClass = (count: number, idx: number) => {
+    if (count !== 5) return '';
+    return idx < 3 ? 'col-span-2 xl:col-span-1' : 'col-span-3 xl:col-span-1';
   };
 
   return (
     <>
-      {/* Subtle Ambient Veil Behind Full-Width Hover Shelf */}
+      {/* Immersive Atmospheric Veil Behind Full-Width Hover Shelf */}
       <div
         aria-hidden="true"
         onMouseEnter={handleSpaceLeave}
         onClick={closeDropdownNow}
         className={`song-nav-veil hidden md:block fixed inset-x-0 top-[60px] bottom-0 z-30 ${
-          isShelfOpen
-            ? 'opacity-100 visible pointer-events-auto'
-            : 'opacity-0 invisible pointer-events-none'
+          isShelfOpen ? 'is-open' : ''
         }`}
       />
 
@@ -200,13 +210,15 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <span className="text-[11px] opacity-75">{space.numeral}</span>
                     <span>{space.label}</span>
                     <ChevronDown
-                      className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      className={`w-3.5 h-3.5 transition-transform duration-200 ease-out ${
                         isOpen ? 'rotate-180 text-[#A6281D]' : 'opacity-55'
                       }`}
                     />
-                    {(isActive || isOpen) && (
-                      <span className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#A6281D]" />
-                    )}
+                    <span
+                      className={`absolute bottom-0 left-0 right-0 h-[2px] bg-[#A6281D] transition-transform duration-[250ms] ease-out origin-center ${
+                        isActive || isOpen ? 'scale-x-100' : 'scale-x-0'
+                      }`}
+                    />
                   </button>
                 );
               })}
@@ -226,6 +238,26 @@ export const Navbar: React.FC<NavbarProps> = ({
                   ⌘K
                 </kbd>
               </button>
+
+              {onOpenArchive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeDropdownNow();
+                    onOpenArchive();
+                  }}
+                  title="打开个人藏书阁（收藏标签分类、最近浏览与本地备份）"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs text-[#6B5644] hover:text-[#2A2016] transition-colors whitespace-nowrap"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <span className="hidden sm:inline">藏书阁</span>
+                  {archiveCount > 0 && (
+                    <span className="px-1 py-0.5 text-[10px] font-mono tabular-nums bg-[#F4EBD9] border border-[#D8C6A8] text-[#A6281D] font-bold leading-none">
+                      {archiveCount}
+                    </span>
+                  )}
+                </button>
+              )}
 
               <button
                 type="button"
@@ -283,23 +315,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           onMouseEnter={keepDropdownOpen}
           onMouseLeave={handleSpaceLeave}
           className={`song-nav-shelf-panel song-nav-shelf hidden md:block absolute left-0 right-0 top-full z-50 -mt-[1px] w-full ${
-            isShelfOpen
-              ? 'opacity-100 translate-y-0 visible pointer-events-auto'
-              : 'opacity-0 -translate-y-2 invisible pointer-events-none'
+            isShelfOpen ? 'is-open' : ''
           }`}
         >
-          {/* Full-Bleed Inner Canvas (No max-w-7xl cap — spans entire viewport width) */}
-          <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-16 py-5 lg:py-6">
-            <div className="flex flex-col lg:flex-row lg:items-stretch gap-5 lg:gap-7">
-              {/* Left Song Edition Colophon Block (版心卷首牌记) */}
-              <div className="lg:w-[270px] xl:w-[310px] shrink-0 pb-4 lg:pb-0 border-b lg:border-b-0 lg:border-r border-[#D8C6A8] lg:pr-7 flex flex-col justify-between gap-3">
-                <div className="space-y-2">
+          {/* Full-Bleed Fluid Song Woodblock Folio Canvas (Edge-to-Edge through 1920px, poised on ultrawide) */}
+          <div className="w-full max-w-[1920px] mx-auto px-6 sm:px-8 lg:px-10 xl:px-14 2xl:px-20 py-5 lg:py-6 xl:py-7">
+            {/* Unified Continuous Song Woodblock Bookplate (一纸连版 · 牌记 | 卷目方格 | 鱼尾题签) */}
+            <div className="flex flex-col lg:flex-row lg:items-stretch border border-[#D8C6A8] bg-[#FBF6EB]">
+              {/* Left Song Edition Colophon Cell (版心卷首牌记) */}
+              <div
+                key={`colophon-${renderedSpace.id}`}
+                className={`lg:w-[252px] xl:w-[288px] 2xl:w-[320px] shrink-0 bg-[#F4EBD9]/55 px-5 py-4 xl:px-6 xl:py-5 border-b lg:border-b-0 lg:border-r border-[#D8C6A8] flex flex-col justify-between gap-4 ${
+                  isShelfOpen ? 'song-colophon-in' : ''
+                }`}
+              >
+                <div className="space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
                       <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">
                         {renderedSpace.numeral}
                       </span>
-                      <span className="font-serif font-bold text-lg text-[#2A2016] tracking-wide leading-snug">
+                      <span className="font-serif font-bold text-lg text-[#2A2016] tracking-wide leading-snug truncate">
                         {renderedSpace.label}
                       </span>
                     </div>
@@ -312,8 +348,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-[#E8DBC5] flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-[#8A7662] tracking-wider">
+                <div className="pt-3 border-t border-[#E8DBC5] flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#8A7662] tracking-[0.14em]">
                     宋刻版心目录
                   </span>
                   <button
@@ -323,45 +359,58 @@ export const Navbar: React.FC<NavbarProps> = ({
                       onNavigate(renderedSpace.defaultTab);
                       closeDropdownNow();
                     }}
-                    className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
+                    className="group/lead inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
                   >
                     <span>直入{defaultSubTab.label}</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-3.5 h-3.5 transition-transform duration-200 ease-out group-hover/lead:translate-x-0.5" />
                   </button>
                 </div>
               </div>
 
-              {/* Right Edge-to-Edge Song Hairline Folio Ledger */}
+              {/* Center Edge-to-Edge Song Hairline Folio Grid (Zero-Orphan Symmetric Matrix) */}
               <div
                 key={renderedSpace.id}
-                className={`flex-1 min-w-0 grid gap-px bg-[#D8C6A8] border border-[#D8C6A8] ${getSubGridClass(
+                className={`flex-1 min-w-0 grid gap-px bg-[#D8C6A8] ${getSubGridClass(
                   renderedSpace.subTabs.length
                 )}`}
               >
                 {renderedSpace.subTabs.map((sub, idx) => {
                   const subActive = activeTab === sub.id;
                   const ordinal = CLASSICAL_ORDINALS[idx] || `0${idx + 1}`;
+                  const spanClass = getSubCellSpanClass(renderedSpace.subTabs.length, idx);
                   return (
                     <button
                       key={`${renderedSpace.id}-${sub.id}`}
                       type="button"
                       role="menuitem"
                       tabIndex={isShelfOpen ? 0 : -1}
-                      style={{ animationDelay: `${idx * 28}ms` }}
+                      style={isShelfOpen ? { animationDelay: `${idx * 32}ms` } : undefined}
                       onClick={() => {
                         onNavigate(sub.id);
                         closeDropdownNow();
                       }}
-                      className={`song-leaf-in group relative text-left px-4 lg:px-5 py-4 transition-colors flex flex-col justify-between gap-3 min-h-[106px] ${
+                      className={`group relative text-left px-5 py-4 xl:px-6 xl:py-5 transition-colors duration-200 flex flex-col justify-between gap-3.5 min-h-[116px] xl:min-h-[126px] ${spanClass} ${
+                        isShelfOpen ? 'song-leaf-in' : ''
+                      } ${
                         subActive
-                          ? 'bg-[#F4EBD9]/75 border-t-2 border-t-[#A6281D]'
-                          : 'bg-[#FBF6EB] hover:bg-[#F4EBD9]/70'
+                          ? 'bg-[#F4EBD9]/75'
+                          : 'bg-[#FBF6EB] hover:bg-[#F4EBD9]/75'
                       }`}
                     >
+                      {/* Top Vermilion Ink Sweep Rule */}
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-0 left-0 right-0 h-[2px] bg-[#A6281D] origin-left transition-transform duration-[250ms] ease-out ${
+                          subActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
+                        }`}
+                      />
+
                       <div className="flex items-center justify-between gap-2 w-full">
                         <span
-                          className={`text-[11px] font-serif tracking-[0.16em] ${
-                            subActive ? 'text-[#A6281D] font-bold' : 'text-[#8A7662]'
+                          className={`text-[11px] font-serif tracking-[0.18em] transition-colors duration-200 ${
+                            subActive
+                              ? 'text-[#A6281D] font-bold'
+                              : 'text-[#8A7662] group-hover:text-[#A6281D]'
                           }`}
                         >
                           卷{ordinal}
@@ -371,13 +420,13 @@ export const Navbar: React.FC<NavbarProps> = ({
                             当前
                           </span>
                         ) : (
-                          <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] opacity-55 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[#A6281D] group-hover:opacity-100" />
+                          <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] opacity-55 transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:text-[#A6281D] group-hover:opacity-100" />
                         )}
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1.5">
                         <div
-                          className={`text-[15px] font-serif leading-snug transition-colors ${
+                          className={`text-[15px] xl:text-base font-serif leading-snug tracking-tight transition-colors duration-200 ${
                             subActive
                               ? 'text-[#A6281D] font-bold'
                               : 'text-[#2A2016] font-bold group-hover:text-[#A6281D]'
@@ -394,14 +443,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                 })}
               </div>
 
-              {/* Far-Right Silent Song Vertical Marginalia */}
+              {/* Rightmost Song Woodblock Fish-Tail Vertical Marginalia Column (版心鱼尾竖签) */}
               <div
                 aria-hidden="true"
-                className="hidden 2xl:flex items-center justify-center pl-5 border-l border-[#E8DBC5] shrink-0"
+                className="hidden xl:flex flex-col items-center justify-between w-11 shrink-0 bg-[#F4EBD9]/45 border-l border-[#D8C6A8] py-4 select-none"
               >
-                <span className="vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-75 select-none">
-                  {renderedSpace.numeral} · {renderedSpace.label}
+                <span className="w-3 h-[1px] bg-[#D8C6A8]" />
+                <span className="vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-80">
+                  {renderedSpace.numeral}·{renderedSpace.label}
                 </span>
+                <span className="w-3 h-[1px] bg-[#D8C6A8]" />
               </div>
             </div>
           </div>
@@ -440,7 +491,22 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             ))}
 
-            <div className="pt-2 border-t border-[#E8DBC5]">
+            <div className="pt-2 border-t border-[#E8DBC5] space-y-2">
+              {onOpenArchive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenArchive();
+                  }}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 border border-[#D8C6A8] bg-[#F4EBD9]/60 text-xs font-serif font-bold text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                >
+                  <Bookmark className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <span>
+                    打开个人藏书阁（收藏 / 足迹 / 备份{archiveCount > 0 ? ` · ${archiveCount}` : ''}）
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

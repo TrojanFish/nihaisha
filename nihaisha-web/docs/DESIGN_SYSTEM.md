@@ -93,11 +93,15 @@
 | 类名 | 视觉效果 | 适用场景 |
 | :--- | :--- | :--- |
 | `.song-frame` | 上粗下细双横线宋刻版心框 | 首页头图框架、`PageHeader` 栏头 |
-| `.song-sheet` | 上 2px 墨线 + 左右下极细线 + `--card-bg` 纸面（直角） | 所有内页正文区、处方笺、医案卷、温习笺 |
-| `.song-marginalia-note` | 左侧 `2.5px` 朱砂竖线 + 左内边距 | 倪海厦临床心法、条文按语、病机要点（**全面取代圆角黄框**） |
-| `.vermilion-stamp` | 默认内建 `padding: 2px 6px; font-size: 11px; border-radius: 0` 的朱砂方印 | 页头印、案号、`HT-XX`、经络/卦序标 |
-| `.vertical-marginalia` | 统一 `hidden sm:block absolute top-8 right-4 text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none` | `.song-sheet` 右上角静默竖排题签 |
-| `.annotated-entity` / `.annotated-entity-acu` | 朱砂/青黛点状下划线交互词 | 原文/医案中可点击呼出 `ReferenceDrawer` 的经方/丸散/穴位 |
+| `.song-sheet` | 宋版双边乌丝栏（上 `2px` 墨线 + 内缩 `1px` 双栏细线）+ 柔和宣纸质感；内置中文行高 `1.88`、字距 `0.03em`（夜间 `0.042em`）、标题平衡字距 `0.028em` 与标点悬挂 | 所有内页正文区、处方笺、医案卷、温习笺 |
+| `.song-marginalia-note` | 左侧 `2.5px` 朱砂竖线 + 上下极细框线与淡宣底色 + 规范内距（左 `20px` / 上下 `14–15px`）+ `1.92` 行高与 `0.5rem` 题注间距 | 倪海厦临床心法、条文按语、病机要点（**全面取代圆角黄框**） |
+| `.vermilion-stamp` | 汉唐朱砂金石方印（`1.5px` 边框 + 内缩微刻双边阴影 + `0.1em` 印文字距 + `0px` 直角） | 页头印、案号、`HT-XX`、经络/卦序标 |
+| `.vertical-marginalia` | `.song-sheet` 内自动配右侧 `3.5rem` 书耳留白、竖向版心分割线与顶部朱砂小鱼尾（`::before`） | `.song-sheet` 右上角静默竖排题签 |
+| `.song-kicker-mark` | `6px × 6px` 朱砂/青黛木刻方点题记 | 取代 `.song-marginalia-note` 内的现代装饰图标（星芒/听诊器等） |
+| `.song-fishtail-glyph` / `.song-fishtail-divider` | 宋刻版心单黑/朱砂鱼尾纹与分割线 | 页头副标、首页大节标题、页脚牌记分隔 |
+| `.song-wusilan` | 宋刻乌丝栏双边行格（与 `2.15em` 经文行高严格对齐） | `BookReader` 经典原著经文可切换沉浸精读模式 |
+| `.song-colophon-frame` | 宋刻书末牌记双边墨框 | `Footer` 藏书阁牌记落款 |
+| `.annotated-entity` / `.annotated-entity-acu` | 朱砂/青黛点状下划线交互词（含 `0.07em` 左右留白，避免下划线粘连汉字笔画） | 原文/医案中可点击呼出 `ReferenceDrawer` 的经方/丸散/穴位 |
 | `.archival-tag` | 0px 直角细线典籍标引 | 少量元数据标签（优先用 `·` 分隔纯文字，非必要不套框） |
 
 ### 2. 控件格式规范（全部 0px 直角）

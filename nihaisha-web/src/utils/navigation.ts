@@ -174,13 +174,15 @@ export function buildHashRoute(tab: TabId, itemId?: string): string {
   return `#/${tab}`;
 }
 
+const MAX_RECENT_ITEMS = 20;
+
 export function getRecentStudyItems(): RecentStudyItem[] {
   try {
     const raw = localStorage.getItem(RECENT_STUDY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.slice(0, 6);
+    return parsed.slice(0, MAX_RECENT_ITEMS);
   } catch {
     return [];
   }
@@ -188,12 +190,8 @@ export function getRecentStudyItems(): RecentStudyItem[] {
 
 const RECENT_STUDY_EVENT = 'nihaixia-recent-study-updated';
 
-export function recordRecentStudyItem(item: Omit<RecentStudyItem, 'timestamp'>): RecentStudyItem[] {
-  const existing = getRecentStudyItems();
-  const deduped = existing.filter(
-    e => !(e.tab === item.tab && (e.itemId || '') === (item.itemId || ''))
-  );
-  const next: RecentStudyItem[] = [{ ...item, timestamp: Date.now() }, ...deduped].slice(0, 6);
+function persistRecentStudyItems(items: RecentStudyItem[]): RecentStudyItem[] {
+  const next = items.slice(0, MAX_RECENT_ITEMS);
   try {
     localStorage.setItem(RECENT_STUDY_KEY, JSON.stringify(next));
   } catch {
@@ -203,6 +201,40 @@ export function recordRecentStudyItem(item: Omit<RecentStudyItem, 'timestamp'>):
     window.dispatchEvent(new CustomEvent(RECENT_STUDY_EVENT, { detail: next }));
   }
   return next;
+}
+
+export function recordRecentStudyItem(item: Omit<RecentStudyItem, 'timestamp'>): RecentStudyItem[] {
+  const existing = getRecentStudyItems();
+  const deduped = existing.filter(
+    e => !(e.tab === item.tab && (e.itemId || '') === (item.itemId || ''))
+  );
+  return persistRecentStudyItems([{ ...item, timestamp: Date.now() }, ...deduped]);
+}
+
+export function removeRecentStudyItem(tab: TabId, itemId?: string): RecentStudyItem[] {
+  const existing = getRecentStudyItems();
+  const next = existing.filter(
+    e => !(e.tab === tab && (e.itemId || '') === (itemId || ''))
+  );
+  return persistRecentStudyItems(next);
+}
+
+export function clearRecentStudyItems(): RecentStudyItem[] {
+  return persistRecentStudyItems([]);
+}
+
+export function replaceRecentStudyItems(items: RecentStudyItem[]): RecentStudyItem[] {
+  const sanitized = items
+    .filter(item => item && typeof item.tab === 'string' && typeof item.title === 'string')
+    .map(item => ({
+      tab: item.tab,
+      itemId: item.itemId,
+      title: item.title,
+      subtitle: item.subtitle || '',
+      categoryLabel: item.categoryLabel || '研习记录',
+      timestamp: typeof item.timestamp === 'number' ? item.timestamp : Date.now(),
+    }));
+  return persistRecentStudyItems(sanitized);
 }
 
 export function subscribeRecentStudyItems(listener: (items: RecentStudyItem[]) => void): () => void {

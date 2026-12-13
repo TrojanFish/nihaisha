@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { toTraditional, toSimplified, convertDomText } from '../utils/chineseConverter';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import { toTraditional, convertDomText } from '../utils/chineseConverter';
 
 export type LanguageMode = 'zh-CN' | 'zh-TW';
 
@@ -16,7 +16,7 @@ const LanguageContext = createContext<LanguageContextType>({
   toggleLang: () => {},
   setLang: () => {},
   t: (text: string) => text,
-  applyDomTranslation: () => {}
+  applyDomTranslation: () => {},
 });
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -24,49 +24,111 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       const saved = localStorage.getItem('nihaixia_lang');
       return (saved as LanguageMode) || 'zh-CN';
-    } catch (e) {
+    } catch {
       return 'zh-CN';
     }
   });
 
-  const applyDomTranslation = (targetLang: LanguageMode = lang) => {
-    requestAnimationFrame(() => {
-      if (typeof document !== 'undefined' && document.body) {
-        convertDomText(document.body, targetLang);
+  const isMutatingRef = useRef(false);
+
+  const applyDomTranslation = useCallback(
+    (targetLang: LanguageMode = lang) => {
+      requestAnimationFrame(() => {
+        if (typeof document === 'undefined' || !document.body) return;
+        isMutatingRef.current = true;
+        try {
+          convertDomText(document.body, targetLang);
+        } finally {
+          isMutatingRef.current = false;
+        }
+      });
+    },
+    [lang]
+  );
+
+  const setLang = useCallback(
+    (newLang: LanguageMode) => {
+      setLangState(newLang);
+      try {
+        localStorage.setItem('nihaixia_lang', newLang);
+      } catch {}
+      applyDomTranslation(newLang);
+    },
+    [applyDomTranslation]
+  );
+
+  const toggleLang = useCallback(() => {
+    setLang(lang === 'zh-CN' ? 'zh-TW' : 'zh-CN');
+  }, [lang, setLang]);
+
+  const t = useCallback(
+    (text: string) => {
+      if (!text) return text;
+      if (lang === 'zh-TW') {
+        return toTraditional(text);
+      }
+      return text;
+    },
+    [lang]
+  );
+
+  // Use a loop-guarded MutationObserver in Traditional Chinese mode so lazy-loaded modules,
+  // modals, drawers, and paginated lists always convert seamlessly without flicker or missed nodes.
+  useEffect(() => {
+    if (typeof document === 'undefined' || !document.body) return;
+    document.documentElement.lang = lang;
+
+    if (lang !== 'zh-TW') {
+      return;
+    }
+
+    // Immediate full pass when entering zh-TW
+    applyDomTranslation('zh-TW');
+
+    let rafId: number | null = null;
+    const pendingRoots = new Set<Node>();
+
+    const flush = () => {
+      rafId = null;
+      if (pendingRoots.size === 0) return;
+      isMutatingRef.current = true;
+      try {
+        pendingRoots.forEach(node => {
+          if (node.isConnected) {
+            convertDomText(node, 'zh-TW');
+          }
+        });
+      } finally {
+        pendingRoots.clear();
+        isMutatingRef.current = false;
+      }
+    };
+
+    const observer = new MutationObserver(mutations => {
+      if (isMutatingRef.current) return;
+      for (const m of mutations) {
+        if (m.type === 'childList') {
+          m.addedNodes.forEach(n => pendingRoots.add(n));
+        } else if (m.type === 'characterData' && m.target) {
+          pendingRoots.add(m.target);
+        }
+      }
+      if (pendingRoots.size > 0 && rafId === null) {
+        rafId = requestAnimationFrame(flush);
       }
     });
-  };
 
-  const setLang = (newLang: LanguageMode) => {
-    setLangState(newLang);
-    try {
-      localStorage.setItem('nihaixia_lang', newLang);
-    } catch (e) {}
-    applyDomTranslation(newLang);
-  };
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
 
-  const toggleLang = () => {
-    const next = lang === 'zh-CN' ? 'zh-TW' : 'zh-CN';
-    setLang(next);
-  };
-
-  const t = (text: string) => {
-    if (!text) return text;
-    if (lang === 'zh-TW') {
-      return toTraditional(text);
-    }
-    return text;
-  };
-
-  // Initial load
-  useEffect(() => {
-    if (lang === 'zh-TW') {
-      const timer = setTimeout(() => {
-        applyDomTranslation('zh-TW');
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, []);
+    return () => {
+      observer.disconnect();
+      if (rafId !== null) cancelAnimationFrame(rafId);
+    };
+  }, [lang, applyDomTranslation]);
 
   return (
     <LanguageContext.Provider value={{ lang, toggleLang, setLang, t, applyDomTranslation }}>

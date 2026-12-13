@@ -2,24 +2,67 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>☯️</text></svg>" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>倪海厦数字化知识库 - 经方与天纪学术典藏</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
-      <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#b9382c">
+    <title>倪海厦经方书房 – 人纪五经、临证案台与天纪数术典藏</title>
+    <meta
+      name="description"
+      content="以宋刻美学精校打造的倪海厦中医经方与天纪研习平台：涵盖《人纪》五经与《天纪》十部全本检索、1,257 例临床医案、以药反查与三方矩阵、SM-2 间隔重复复习及离线 PWA 研读。"
+    />
+
+    <!-- OpenGraph Social Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="倪海厦经方书房" />
+    <meta property="og:title" content="倪海厦经方书房 – 人纪五经、临证案台与天纪数术典藏" />
+    <meta
+      property="og:description"
+      content="涵盖《人纪》五经与《天纪》十部全本检索、1,257 例临床医案、以药反查与三方对比、汉制剂量配伍与 SM-2 记忆复习。"
+    />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="倪海厦经方书房 – 人纪五经、临证案台与天纪数术典藏" />
+    <meta
+      name="twitter:description"
+      content="涵盖《人纪》五经与《天纪》十部全本检索、1,257 例临床医案、以药反查与三方对比、汉制剂量配伍与 SM-2 记忆复习。"
+    />
+
+    <!-- Brand Seal Favicon & Mobile PWA Meta -->
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#A6281D" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="倪海厦书房" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "倪海厦经方书房",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "inLanguage": "zh-CN",
+        "description": "倪海厦中医经方与天纪数术全量数字化研习平台，支持十部全本典籍检索、1257例医案研读、以药反查与多方矩阵对比、SM-2间隔重复闪卡及PWA离线使用。",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "CNY"
+        }
+      }
+    </script>
   </head>
   <body class="bg-paper-50 text-ink-800 selection:bg-cinnabar-100 selection:text-cinnabar-700">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-      <script>
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("/sw.js").catch(() => {});
-        });
-      }
-    </script>
   </body>
 </html>

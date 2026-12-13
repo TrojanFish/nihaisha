@@ -23,14 +23,15 @@ import {
   GitBranch,
   ArrowRight,
   HelpCircle,
-  Stethoscope,
   Activity,
   CheckCircle2,
   X,
   Scale,
   Columns2,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Leaf
 } from 'lucide-react';
+import { HerbMatrixExplorer } from './HerbMatrixExplorer';
 
 // 口语化现代症状映射字典
 const colloquialMapping: { [key: string]: string[] } = {
@@ -157,7 +158,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
   onNavigate,
   onOpenReference,
 }) => {
-  const [activeTab, setActiveTab] = useState<'match' | 'tree' | 'differential' | 'compare'>('match');
+  const [activeTab, setActiveTab] = useState<'match' | 'herb' | 'tree' | 'differential' | 'compare'>('match');
+  const [allMergedCases, setAllMergedCases] = useState<MergedCase[]>([]);
   const [liangStandard, setLiangStandard] = useState<3 | 15>(3);
   const [dosageScale, setDosageScale] = useState<number>(1);
   const [compareIdA, setCompareIdA] = useState<string>('f-guizhi');
@@ -241,6 +243,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
     loadAllMergedCases()
       .then(allCases => {
         if (cancelled) return;
+        setAllMergedCases(allCases);
         const name = selectedFormula.name;
         const found = allCases
           .filter(c => (c.formula || '').includes(name) || (c.insights || '').includes(name))
@@ -543,6 +546,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
       <div className="flex items-center gap-6 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar">
         {[
           { id: 'match', label: '症状与口语反查', icon: Search },
+          { id: 'herb', label: '以药反查与三方矩阵', icon: Leaf },
           { id: 'compare', label: '双方案头并排对比', icon: Columns2 },
           { id: 'tree', label: '六经辨证决策树', icon: GitBranch },
           { id: 'differential', label: '类证鉴别速查', icon: Sparkles },
@@ -552,7 +556,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as 'match' | 'tree' | 'differential' | 'compare')}
+              onClick={() => setActiveTab(tab.id as 'match' | 'herb' | 'tree' | 'differential' | 'compare')}
               className={`py-2.5 text-xs sm:text-sm font-serif transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] ${
                 active
                   ? 'border-[#A6281D] text-[#A6281D] font-bold'
@@ -921,36 +925,36 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   </section>
 
                   {/* Indications & Pulse (Clean Editorial Sections) */}
-                  <section className="space-y-3 text-xs sm:text-sm">
+                  <section className="space-y-4 text-sm sm:text-[15px]">
                     <div>
-                      <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider mb-1">
+                      <div className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.14em] mb-2">
                         【主要主治条文】
                       </div>
-                      <p className="text-[#2A2016] leading-relaxed">{selectedFormula.indications}</p>
+                      <p className="text-[#2A2016] font-serif">{selectedFormula.indications}</p>
                     </div>
-                    <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-baseline gap-2">
-                      <span className="text-xs font-serif font-bold text-[#6B5644] shrink-0">【脉象指针】</span>
-                      <span className="text-[#2A2016] font-serif">{selectedFormula.pulse}</span>
+                    <div className="pt-3.5 border-t border-[#E8DBC5] flex flex-wrap items-baseline gap-2">
+                      <span className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.12em] shrink-0">【脉象指针】</span>
+                      <span className="text-[#2A2016] font-serif leading-[1.85] tracking-[0.03em]">{selectedFormula.pulse}</span>
                     </div>
                   </section>
 
                   {/* Ni Haisha Insights as Vermilion Marginalia */}
-                  <section className="song-marginalia-note space-y-1.5">
-                    <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
-                      <Stethoscope className="w-3.5 h-3.5" />
+                  <section className="song-marginalia-note">
+                    <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                      <span className="song-kicker-mark" aria-hidden="true" />
                       <span>倪海厦经方临证辨析与深意</span>
                     </div>
-                    <p className="text-xs sm:text-sm text-[#2A2016] leading-relaxed font-serif">
+                    <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
                       {selectedFormula.niInsights}
                     </p>
                   </section>
 
                   {/* Contraindications */}
                   {selectedFormula.contraindications && (
-                    <section className="border-l-2 border-[#A6281D] pl-3.5 py-1 text-xs text-[#6B5644] flex items-start gap-2">
-                      <AlertTriangle className="w-3.5 h-3.5 text-[#A6281D] shrink-0 mt-0.5" />
+                    <section className="border-l-2 border-[#A6281D] pl-4 py-1.5 text-xs sm:text-sm text-[#6B5644] flex items-start gap-2 leading-[1.82] tracking-[0.025em]">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[#A6281D] shrink-0 mt-1" />
                       <div>
-                        <strong className="text-[#A6281D] font-serif">禁忌注意：</strong>
+                        <strong className="text-[#A6281D] font-serif tracking-[0.06em]">禁忌注意：</strong>
                         {selectedFormula.contraindications}
                       </div>
                     </section>
@@ -1673,6 +1677,16 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
             </div>
           </section>
         </div>
+      )}
+
+      {/* Tab 5: Single-Herb Reverse Index & 3-Formula Matrix */}
+      {activeTab === 'herb' && (
+        <HerbMatrixExplorer
+          allCases={allMergedCases}
+          onSelectFormula={selectFormulaAndTrack}
+          onNavigate={onNavigate}
+          onOpenReference={onOpenReference}
+        />
       )}
 
     </div>

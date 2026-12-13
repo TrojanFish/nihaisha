@@ -16,7 +16,6 @@ import {
   Check,
   ChevronRight,
   ArrowRight,
-  Info,
   Printer,
   FileText,
 } from 'lucide-react';
@@ -339,34 +338,36 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
               </div>
             </dl>
 
-            <section className="space-y-1.5">
+            <section className="space-y-2">
               <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em]">
                 【方剂主治证候与临床运用】
               </div>
-              <p className="text-sm text-[#2A2016] leading-relaxed font-serif">{selectedFormula.indications}</p>
+              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">{selectedFormula.indications}</p>
             </section>
 
-            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E8DBC5] text-xs">
-              <div className="space-y-1">
-                <span className="text-[#6B5644] font-serif font-bold block">【经方渊源】</span>
-                <p className="text-[#2A2016] leading-relaxed">
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm">
+              <div className="space-y-1.5">
+                <span className="text-xs text-[#6B5644] font-serif font-bold tracking-[0.1em] block">【经方渊源】</span>
+                <p className="text-[#2A2016] font-serif">
                   化裁自东汉张仲景《伤寒杂病论》或《金匮要略》之经典名方《{selectedFormula.prototype}》。
                 </p>
               </div>
-              <div className="sm:border-l sm:border-[#E8DBC5] sm:pl-5 space-y-1">
-                <span className="text-[#6B5644] font-serif font-bold block">【煎服与剂型】</span>
-                <p className="text-[#2A2016] leading-relaxed">
+              <div className="sm:border-l sm:border-[#E8DBC5] sm:pl-5 space-y-1.5">
+                <span className="text-xs text-[#6B5644] font-serif font-bold tracking-[0.1em] block">【煎服与剂型】</span>
+                <p className="text-[#2A2016] font-serif">
                   汉唐原装多为生药真空炼蜜为丸或粉剂胶囊，温开水送服，重症患者常配合汤剂急煎连服。
                 </p>
               </div>
             </section>
 
-            <section className="song-marginalia-note text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-1.5 mb-1">
-                <Info className="w-3.5 h-3.5" />
+            <section className="song-marginalia-note text-sm sm:text-[15px] text-[#2A2016] font-serif">
+              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 tracking-[0.14em]">
+                <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪师配方心法</span>
               </div>
-              汉唐系列方剂为倪海厦先生在美国佛州汉唐中医学院临证二十余年针对现代重症体质研制。其君臣佐使比例恪守仲景之道，以温阳化气、攻坚去阴实为最高准则。
+              <p>
+                汉唐系列方剂为倪海厦先生在美国佛州汉唐中医学院临证二十余年针对现代重症体质研制。其君臣佐使比例恪守仲景之道，以温阳化气、攻坚去阴实为最高准则。
+              </p>
             </section>
 
             {/* Live Reverse Lookup in 1,257 Clinical Cases */}
