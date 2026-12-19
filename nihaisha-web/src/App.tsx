@@ -8,6 +8,7 @@ import type { ReferenceTarget } from './components/ReferenceDrawer';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ClinicalCaseDockButton } from './components/ClinicalCaseDrawer';
+import { MobileQuickBar } from './components/MobileQuickBar';
 import {
   TabId,
   RouteState,
@@ -67,6 +68,11 @@ const BookReader = lazyWithRetry(() =>
 );
 const FormulaMatcher = lazyWithRetry(() =>
   import('./components/FormulaMatcher').then(m => ({ default: m.FormulaMatcher }))
+);
+const FormulaDifferentialStudio = lazyWithRetry(() =>
+  import('./components/FormulaDifferentialStudio').then(m => ({
+    default: m.FormulaDifferentialStudio,
+  }))
 );
 const HexagramMatrix = lazyWithRetry(() =>
   import('./components/HexagramMatrix').then(m => ({ default: m.HexagramMatrix }))
@@ -269,6 +275,7 @@ const AppContent: React.FC = () => {
       r: 'reader',
       b: 'bencao',
       m: 'matcher',
+      l: 'differentials',
       t: 'transmission',
       p: 'diagnostics',
       x: 'xiangfa',
@@ -351,7 +358,7 @@ const AppContent: React.FC = () => {
   }, [navigate, searchOpen, safetyModalOpen, backupModalOpen, shortcutsOpen, caseDrawerOpen, referenceTarget]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200 pb-14 md:pb-0">
       {/* Top Minimalist 3-Space Navbar with Full-Width Hover Secondary Menu */}
       <Navbar
         activeTab={route.tab}
@@ -379,6 +386,13 @@ const AppContent: React.FC = () => {
           <Suspense fallback={<RouteLoadingFallback />}>
             {route.tab === 'matcher' && (
               <FormulaMatcher
+                initialItemId={route.itemId}
+                onNavigate={navigate}
+                onOpenReference={setReferenceTarget}
+              />
+            )}
+            {route.tab === 'differentials' && (
+              <FormulaDifferentialStudio
                 initialItemId={route.itemId}
                 onNavigate={navigate}
                 onOpenReference={setReferenceTarget}
@@ -554,6 +568,12 @@ const AppContent: React.FC = () => {
       </Suspense>
 
       <ClinicalCaseDockButton onOpen={() => setCaseDrawerOpen(true)} />
+      <MobileQuickBar
+        activeTab={route.tab}
+        onNavigate={(tab, itemId) => navigate(tab, itemId)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenCaseDrawer={() => setCaseDrawerOpen(true)}
+      />
 
       {/* Footer */}
       <Footer

@@ -808,7 +808,7 @@ export const ClinicalCaseDockButton: React.FC<ClinicalCaseDockButtonProps> = ({ 
       type="button"
       onClick={onOpen}
       aria-label="打开当前临证案笺"
-      className="fixed bottom-4 right-4 z-40 px-3.5 py-2.5 border border-[var(--accent)] bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-main)] shadow-lg inline-flex items-center gap-2.5 transition-colors"
+      className="fixed bottom-4 right-4 z-40 px-3.5 py-2.5 border border-[var(--accent)] bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-main)] shadow-lg hidden md:inline-flex items-center gap-2.5 transition-colors"
     >
       <ClipboardList className="w-4 h-4 text-[var(--accent)] shrink-0" />
       <span className="font-serif font-bold text-xs whitespace-nowrap">

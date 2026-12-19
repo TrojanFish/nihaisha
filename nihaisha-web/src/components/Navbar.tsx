@@ -17,6 +17,7 @@ import {
   Sun,
   ChevronDown,
   ChevronRight,
+  Scale,
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -131,6 +132,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     if (count === 5) return 'grid-cols-6 xl:grid-cols-5';
     // 7 items: symmetric 4+3 (12-col span: first 4 x col-span-3, last 3 x col-span-4) for zero orphan cells
     if (count === 7) return 'grid-cols-12';
+    // 8 items: symmetric 4x2 on lg+ (2x4 on md) with zero orphan cells
+    if (count === 8) return 'grid-cols-2 lg:grid-cols-4';
     // 6 items: spacious 3x2 on md-xl, full 6-in-1 single row on 2xl+
     return 'grid-cols-3 2xl:grid-cols-6';
   };
@@ -190,10 +193,10 @@ export const Navbar: React.FC<NavbarProps> = ({
               </div>
             </button>
 
-            {/* Zone 2: Minimalist 3-Space Navigation Triggers */}
-            <nav className="hidden md:flex items-center gap-7 lg:gap-9 h-full" aria-label="三大研习空间">
+            {/* Zone 2: Minimalist 3-Space Navigation Triggers + Direct Differential Studio Entry */}
+            <nav className="hidden md:flex items-center gap-6 lg:gap-8 h-full" aria-label="三大研习空间">
               {SPACE_DEFINITIONS.map(space => {
-                const isActive = activeSpaceId === space.id;
+                const isActive = activeSpaceId === space.id && activeTab !== 'differentials';
                 const isOpen = hoveredSpaceId === space.id;
 
                 return (
@@ -230,6 +233,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                   </button>
                 );
               })}
+
+              <span aria-hidden="true" className="h-4 w-px bg-[var(--card-border)]" />
+
+              <button
+                type="button"
+                onMouseEnter={closeDropdownNow}
+                onFocus={closeDropdownNow}
+                onClick={() => {
+                  onNavigate('differentials');
+                  closeDropdownNow();
+                }}
+                title="12 大经方类方并列对照与限时对决 (快捷键 G + L)"
+                className={`relative h-full inline-flex items-center gap-1.5 text-sm font-serif transition-colors whitespace-nowrap ${
+                  activeTab === 'differentials'
+                    ? 'text-[var(--accent)] font-bold'
+                    : 'text-[var(--text-main)] hover:text-[var(--accent)] font-medium'
+                }`}
+              >
+                <Scale className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span>类方鉴别</span>
+                <span
+                  className={`absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--accent-solid)] transition-transform duration-[250ms] ease-out origin-center ${
+                    activeTab === 'differentials' ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
+              </button>
             </nav>
 
             {/* Zone 3: Quiet Archival Utilities */}

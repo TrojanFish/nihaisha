@@ -3,6 +3,7 @@ export type SpaceId = 'home' | 'study' | 'clinic' | 'cosmos';
 export type TabId =
   | 'home'
   | 'matcher'
+  | 'differentials'
   | 'bencao'
   | 'transmission'
   | 'diagnostics'
@@ -37,6 +38,7 @@ export interface RecentStudyItem {
 const VALID_TABS = new Set<TabId>([
   'home',
   'matcher',
+  'differentials',
   'bencao',
   'transmission',
   'diagnostics',
@@ -67,6 +69,7 @@ export const TAB_TO_SPACE: Record<TabId, SpaceId> = {
   bencao: 'study',
   flashcards: 'study',
   matcher: 'clinic',
+  differentials: 'clinic',
   transmission: 'clinic',
   diagnostics: 'clinic',
   hantang: 'clinic',
@@ -112,6 +115,7 @@ export const SPACE_DEFINITIONS: SpaceDefinition[] = [
     defaultTab: 'matcher',
     subTabs: [
       { id: 'matcher', label: '辨证查方', shortDesc: '135+ 经方反查与现代药理文献矩阵' },
+      { id: 'differentials', label: '类方鉴别', shortDesc: '12大经方类方并列对照与限时对决' },
       { id: 'transmission', label: '六经传变图', shortDesc: '六经传变、五行治未病与危重决策树' },
       { id: 'diagnostics', label: '脉诊与腹诊', shortDesc: '仲景脉波图、腹诊九区与胸椎压痛点' },
       { id: 'cases', label: '1257 医案', shortDesc: '佛州汉唐实证医案检索' },

@@ -46,6 +46,8 @@ import {
   subscribeFengshuiPlans,
 } from '../utils/studyProgress';
 import { EARTHLY_BRANCHES } from '../utils/ziweiEngine';
+import { subscribeSimulatorStats } from '../utils/caseSimulatorEngine';
+import { subscribeDifferentialStats } from '../utils/differentialEngine';
 import { loadBookCorpus } from '../data/corpusLoader';
 import {
   TabId,
@@ -135,10 +137,15 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
     const u1 = subscribeDivinationRecords(setDivinationRecords);
     const u2 = subscribeZiweiProfiles(setZiweiProfiles);
     const u3 = subscribeFengshuiPlans(setFengshuiPlans);
+    const refreshStats = () => setStats(getStudyBackupStats());
+    const u4 = subscribeSimulatorStats(refreshStats);
+    const u5 = subscribeDifferentialStats(refreshStats);
     return () => {
       u1();
       u2();
       u3();
+      u4();
+      u5();
     };
   }, []);
 
@@ -1307,7 +1314,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
             /* Backup & Restore Tab */
             <div className="space-y-6">
               <div className="song-marginalia-note text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
-                所有收藏书签与自定义标签、易经占测档案、紫微命例、阳宅方案、典籍阅读进度、分卷朱批与自建复习卡、医案考校、闪卡掌握记录与健康自测历史均保存在当前浏览器本地。更换设备或清理缓存前，建议导出 JSON 备份或复制研习口令妥善留存。
+                所有收藏书签与自定义标签、易经占测档案、紫微命例、阳宅方案、典籍阅读进度、分卷朱批与自建复习卡、盲测真案与类方对决战绩、归档案笺、闪卡掌握记录与健康自测历史均保存在当前浏览器本地。更换设备或清理缓存前，建议导出 JSON 备份或复制研习口令妥善留存。
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-px bg-[var(--card-border)] border border-[var(--card-border)] text-center">
@@ -1365,6 +1372,24 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5">自测 / 随笔</div>
                 </div>
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--jade)]">
+                    {stats.simulatorMasteredCount} / {stats.simulatorBestStreak}连
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">盲测通关 / 连对</div>
+                </div>
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--accent)]">
+                    {stats.differentialMasteredCount} / {stats.differentialBestScore}分
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">类方通关 / 最高分</div>
+                </div>
+                <div className="p-3.5 bg-[var(--card-bg)]">
+                  <div className="font-mono tabular-nums text-lg font-bold text-[var(--gold)]">
+                    {stats.savedClinicalRecordsCount} / {stats.savedPrescriptionsCount}
+                  </div>
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">归档案笺 / 合方</div>
+                </div>
               </div>
 
               {status && (
@@ -1419,7 +1444,7 @@ export const StudyBackupModal: React.FC<StudyBackupModalProps> = ({
                     <span>跨设备研习口令（零账号秒传）</span>
                   </div>
                   <span className="text-[11px] font-serif text-[var(--text-subtle)]">
-                    含收藏、占例、命例、阳宅、朱批与排程
+                    含收藏、三科档案、盲测与类方战绩、案笺及排程
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

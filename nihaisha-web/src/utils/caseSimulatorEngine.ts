@@ -340,38 +340,78 @@ export function buildSimulatorPool(fullCases: MergedCase[]): BlindedCaseQuestion
   return pool;
 }
 
+const SIMULATOR_STATS_EVENT = 'nihaisha-simulator-stats-updated';
+
+export function createEmptySimulatorStats(): SimulatorStats {
+  return {
+    totalAttempted: 0,
+    totalCorrect: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    masteredUids: [],
+    wrongUids: [],
+  };
+}
+
+export function normalizeSimulatorStats(raw: unknown): SimulatorStats {
+  if (!raw || typeof raw !== 'object') return createEmptySimulatorStats();
+  const parsed = raw as Partial<SimulatorStats>;
+  const masteredUids = Array.isArray(parsed.masteredUids)
+    ? Array.from(new Set(parsed.masteredUids.filter((id): id is string => typeof id === 'string')))
+    : [];
+  const wrongUids = Array.isArray(parsed.wrongUids)
+    ? Array.from(new Set(parsed.wrongUids.filter((id): id is string => typeof id === 'string')))
+    : [];
+  const totalAttempted =
+    typeof parsed.totalAttempted === 'number' && parsed.totalAttempted >= 0
+      ? Math.floor(parsed.totalAttempted)
+      : 0;
+  const totalCorrect =
+    typeof parsed.totalCorrect === 'number' && parsed.totalCorrect >= 0
+      ? Math.min(Math.floor(parsed.totalCorrect), Math.max(totalAttempted, Math.floor(parsed.totalCorrect)))
+      : 0;
+  const currentStreak =
+    typeof parsed.currentStreak === 'number' && parsed.currentStreak >= 0
+      ? Math.floor(parsed.currentStreak)
+      : 0;
+  const bestStreak =
+    typeof parsed.bestStreak === 'number' && parsed.bestStreak >= 0
+      ? Math.max(Math.floor(parsed.bestStreak), currentStreak)
+      : currentStreak;
+  return {
+    totalAttempted,
+    totalCorrect,
+    currentStreak,
+    bestStreak,
+    masteredUids,
+    wrongUids,
+  };
+}
+
+function persistSimulatorStats(stats: SimulatorStats): SimulatorStats {
+  try {
+    localStorage.setItem(SIMULATOR_STATS_KEY, JSON.stringify(stats));
+  } catch {
+    // ignore storage quota errors
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(SIMULATOR_STATS_EVENT, { detail: stats }));
+  }
+  return stats;
+}
+
 export function getSimulatorStats(): SimulatorStats {
   try {
     const raw = localStorage.getItem(SIMULATOR_STATS_KEY);
-    if (!raw) {
-      return {
-        totalAttempted: 0,
-        totalCorrect: 0,
-        currentStreak: 0,
-        bestStreak: 0,
-        masteredUids: [],
-        wrongUids: [],
-      };
-    }
-    const parsed = JSON.parse(raw) as Partial<SimulatorStats>;
-    return {
-      totalAttempted: typeof parsed.totalAttempted === 'number' ? parsed.totalAttempted : 0,
-      totalCorrect: typeof parsed.totalCorrect === 'number' ? parsed.totalCorrect : 0,
-      currentStreak: typeof parsed.currentStreak === 'number' ? parsed.currentStreak : 0,
-      bestStreak: typeof parsed.bestStreak === 'number' ? parsed.bestStreak : 0,
-      masteredUids: Array.isArray(parsed.masteredUids) ? parsed.masteredUids : [],
-      wrongUids: Array.isArray(parsed.wrongUids) ? parsed.wrongUids : [],
-    };
+    if (!raw) return createEmptySimulatorStats();
+    return normalizeSimulatorStats(JSON.parse(raw));
   } catch {
-    return {
-      totalAttempted: 0,
-      totalCorrect: 0,
-      currentStreak: 0,
-      bestStreak: 0,
-      masteredUids: [],
-      wrongUids: [],
-    };
+    return createEmptySimulatorStats();
   }
+}
+
+export function replaceSimulatorStats(raw: unknown): SimulatorStats {
+  return persistSimulatorStats(normalizeSimulatorStats(raw));
 }
 
 export function recordSimulatorAttempt(uid: string, isCorrect: boolean): SimulatorStats {
@@ -393,10 +433,15 @@ export function recordSimulatorAttempt(uid: string, isCorrect: boolean): Simulat
     masteredUids: Array.from(masteredSet),
     wrongUids: Array.from(wrongSet),
   };
-  try {
-    localStorage.setItem(SIMULATOR_STATS_KEY, JSON.stringify(next));
-  } catch {
-    // ignore storage quota errors
-  }
-  return next;
+  return persistSimulatorStats(next);
+}
+
+export function subscribeSimulatorStats(listener: (stats: SimulatorStats) => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const handler = (e: Event) => {
+    const custom = e as CustomEvent<SimulatorStats>;
+    listener(custom.detail ? normalizeSimulatorStats(custom.detail) : getSimulatorStats());
+  };
+  window.addEventListener(SIMULATOR_STATS_EVENT, handler);
+  return () => window.removeEventListener(SIMULATOR_STATS_EVENT, handler);
 }

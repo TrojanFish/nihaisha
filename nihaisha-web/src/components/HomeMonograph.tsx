@@ -35,6 +35,12 @@ import {
   subscribeClinicalCaseDraft,
   subscribeSavedClinicalRecords,
 } from '../utils/clinicalCaseSession';
+import {
+  getDifferentialStats,
+  subscribeDifferentialStats,
+  TOTAL_DIFFERENTIAL_SCENARIOS,
+} from '../utils/differentialEngine';
+import { FORMULA_DIFFERENTIAL_GROUPS } from '../data/formulaDifferentials';
 import { flashcardsData } from '../data/flashcards';
 import {
   calculateFourPillars,
@@ -57,6 +63,8 @@ import {
   X,
   BookOpen,
   ClipboardList,
+  Scale,
+  Timer,
 } from 'lucide-react';
 
 interface HomeMonographProps {
@@ -209,6 +217,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
     const u3 = subscribeSavedPrescriptions(bump);
     const u4 = subscribeClinicalCaseDraft(bump);
     const u5 = subscribeSavedClinicalRecords(bump);
+    const u6 = subscribeDifferentialStats(bump);
     return () => {
       clearInterval(timer);
       u1();
@@ -216,6 +225,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
       u3();
       u4();
       u5();
+      u6();
     };
   }, []);
 
@@ -271,6 +281,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
     const caseDraft = getClinicalCaseDraft();
     const caseDraftCount = getClinicalCaseDraftCount(caseDraft);
     const savedCasesCount = getSavedClinicalRecords().length;
+    const diffStats = getDifferentialStats();
 
     const shortLunar = lunar.label.replace(/^农历\s*\d+年/, '');
 
@@ -290,6 +301,9 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
       caseDraft,
       caseDraftCount,
       savedCasesCount,
+      diffMasteredCount: diffStats.masteredScenarioIds.length,
+      diffBestScore: diffStats.bestTimedScore,
+      diffTotalCount: TOTAL_DIFFERENTIAL_SCENARIOS,
     };
   }, [now, bookmarks, studyVersion]);
 
@@ -830,8 +844,28 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             >
               归档医案 <strong className="font-mono text-[var(--jade)]">{todayCelestial.savedCasesCount}</strong> 份
             </button>
+            <span aria-hidden="true" className="text-[var(--card-border)]">|</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('differentials')}
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              类方通关{' '}
+              <strong className="font-mono text-[var(--accent)]">
+                {todayCelestial.diffMasteredCount}/{todayCelestial.diffTotalCount}
+              </strong>
+            </button>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onNavigate('differentials', 'duel')}
+              className="text-xs font-serif font-bold text-[var(--accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>类方限时对决</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
             <button
               type="button"
               onClick={() => onNavigate('cases', 'simulator')}
@@ -843,9 +877,68 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('flashcards')}
-              className="text-xs font-serif font-bold text-[var(--accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
+              className="text-xs font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
             >
               <span>今日日课温习</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Homepage Desk Featured Studio Bar: Classical Formula Differential & Duel Drills */}
+        <div className="song-sheet border border-[var(--card-border)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">经方类方鉴别台</span>
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug">
+                {FORMULA_DIFFERENTIAL_GROUPS.length} 大核心经方家族并列对照 · 辨证分水岭与限时对决
+              </h3>
+            </div>
+            <p className="text-xs font-serif text-[var(--text-muted)] leading-relaxed">
+              桂枝/麻黄/葛根、三承气、三柴胡、四逆/真武、三泻心、小青龙/射干麻黄等{' '}
+              <span className="font-mono tabular-nums text-[var(--text-main)] font-semibold">
+                {FORMULA_DIFFERENTIAL_GROUPS.length}
+              </span>{' '}
+              组易混类方：自动标出同异药味与抓独主症，支持 60 秒连击限时对决与错题转闪卡。
+              {todayCelestial.diffBestScore > 0 && (
+                <span className="ml-2 text-[var(--accent)] font-mono tabular-nums font-bold">
+                  历史最高 {todayCelestial.diffBestScore} 分
+                </span>
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectItem({
+                  tab: 'differentials',
+                  itemId: 'compare',
+                  title: '经方类方并列鉴别台',
+                  subtitle: '12大经方家族辨证分水岭与药味自动差异对照',
+                  categoryLabel: '临证案台',
+                })
+              }
+              className="px-3.5 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Scale className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>并列方证对照</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                handleSelectItem({
+                  tab: 'differentials',
+                  itemId: 'duel',
+                  title: '经方类方限时对决',
+                  subtitle: '60秒限时连击演练 · 误方警示与错题重练',
+                  categoryLabel: '临证案台',
+                })
+              }
+              className="px-4 py-2 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Timer className="w-3.5 h-3.5" />
+              <span>60秒限时对决</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

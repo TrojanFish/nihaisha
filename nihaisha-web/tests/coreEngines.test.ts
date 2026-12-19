@@ -79,6 +79,14 @@ import {
   recordSimulatorAttempt,
   normalizeTraditionalText,
 } from '../src/utils/caseSimulatorEngine';
+import { FORMULA_DIFFERENTIAL_GROUPS } from '../src/data/formulaDifferentials';
+import {
+  buildPairwiseHerbDiff,
+  buildDifferentialDuelDeck,
+  getDifferentialStats,
+  recordDifferentialAttempt,
+  TOTAL_DIFFERENTIAL_SCENARIOS,
+} from '../src/utils/differentialEngine';
 import type { MergedCase } from '../src/data/cases';
 
 // Minimal in-memory localStorage polyfill for Bun CLI test runner
@@ -656,6 +664,130 @@ describe('10. 100% Bencao Pharmacology, BookReader Entity Links & Blinded Case S
     expect(stats.wrongUids).not.toContain(first.uid);
   });
 });
+
+describe('11. Formula Differential Studio, Timed Duel Engine & NI-SYNC-V1 Mastery Sync', () => {
+  beforeEach(() => {
+    mockLocalStorage.clear();
+  });
+
+  test('validates all 12 sibling formula groups, 36 duel scenarios, and formula ID references against formulasData', () => {
+    const formulaMap = new Map(formulasData.map(f => [f.id, f]));
+    expect(FORMULA_DIFFERENTIAL_GROUPS).toHaveLength(12);
+    expect(TOTAL_DIFFERENTIAL_SCENARIOS).toBe(36);
+
+    const seenScenarioIds = new Set<string>();
+    for (const group of FORMULA_DIFFERENTIAL_GROUPS) {
+      expect(group.formulaIds.length).toBeGreaterThanOrEqual(2);
+      expect(group.pivotPoints.length).toBeGreaterThanOrEqual(2);
+      expect(group.duelScenarios.length).toBeGreaterThanOrEqual(2);
+
+      for (const fid of group.formulaIds) {
+        expect(formulaMap.has(fid)).toBe(true);
+      }
+      for (const s of group.duelScenarios) {
+        expect(seenScenarioIds.has(s.id)).toBe(false);
+        seenScenarioIds.add(s.id);
+        expect(formulaMap.has(s.correctFormulaId)).toBe(true);
+        expect(formulaMap.has(s.trapFormulaId)).toBe(true);
+        expect(s.correctFormulaId).not.toBe(s.trapFormulaId);
+        expect(group.formulaIds).toContain(s.correctFormulaId);
+        expect(group.formulaIds).toContain(s.trapFormulaId);
+      }
+    }
+  });
+
+  test('computes accurate herb-by-herb pairwise diff between 桂枝汤 and 麻黄汤', () => {
+    const diff = buildPairwiseHerbDiff(['f-guizhi', 'f-mahuang']);
+    expect(diff.formulas).toHaveLength(2);
+    const sharedNames = diff.rows.filter(r => r.presence === 'all').map(r => r.baseHerb);
+    const mahuangUnique = diff.rows
+      .filter(r => r.presence === 'unique' && Boolean(r.dosageByFormulaId['f-mahuang']))
+      .map(r => r.baseHerb);
+    const guizhiUnique = diff.rows
+      .filter(r => r.presence === 'unique' && Boolean(r.dosageByFormulaId['f-guizhi']))
+      .map(r => r.baseHerb);
+
+    expect(sharedNames).toContain('桂枝');
+    expect(sharedNames).toContain('甘草');
+    expect(mahuangUnique).toContain('麻黄');
+    expect(mahuangUnique).toContain('杏仁');
+    expect(guizhiUnique).toContain('芍药');
+    expect(guizhiUnique).toContain('生姜');
+    expect(guizhiUnique).toContain('大枣');
+    expect(diff.sharedAllCount).toBe(sharedNames.length);
+    // Shared core herbs sort before unique distinguishing herbs
+    expect(diff.rows[0].presence).toBe('all');
+  });
+
+  test('builds filtered duel decks, tracks streaks/scores/mastery, and round-trips Simulator + Differential stats via NI-SYNC-V1', () => {
+    const allDeck = buildDifferentialDuelDeck();
+    expect(allDeck).toHaveLength(36);
+    for (const q of allDeck) {
+      expect(q.options.length).toBeGreaterThanOrEqual(2);
+      expect(q.options.some(o => o.id === q.scenario.correctFormulaId)).toBe(true);
+      expect(q.options.some(o => o.id === q.scenario.trapFormulaId)).toBe(true);
+    }
+
+    const chengqiDeck = buildDifferentialDuelDeck({ groupId: 'diff-chengqi-trio' });
+    expect(chengqiDeck).toHaveLength(3);
+
+    // Simulate wrong attempt then two correct timed attempts
+    recordDifferentialAttempt(chengqiDeck[0].scenario.id, chengqiDeck[0].group.id, false, 0);
+    const wrongOnlyDeck = buildDifferentialDuelDeck({ onlyWrong: true });
+    expect(wrongOnlyDeck.map(q => q.scenario.id)).toEqual([chengqiDeck[0].scenario.id]);
+
+    recordDifferentialAttempt(chengqiDeck[0].scenario.id, chengqiDeck[0].group.id, true, 100);
+    recordDifferentialAttempt(chengqiDeck[1].scenario.id, chengqiDeck[1].group.id, true, 220);
+
+    const diffStats = getDifferentialStats();
+    expect(diffStats.totalAttempted).toBe(3);
+    expect(diffStats.totalCorrect).toBe(2);
+    expect(diffStats.currentStreak).toBe(2);
+    expect(diffStats.bestStreak).toBe(2);
+    expect(diffStats.bestTimedScore).toBe(220);
+    expect(diffStats.masteredScenarioIds).toContain(chengqiDeck[0].scenario.id);
+    expect(diffStats.masteredScenarioIds).toContain(chengqiDeck[1].scenario.id);
+    expect(diffStats.wrongScenarioIds).not.toContain(chengqiDeck[0].scenario.id);
+
+    // Record Blinded Case Simulator attempts too
+    recordSimulatorAttempt('case-sim-001', true);
+    recordSimulatorAttempt('case-sim-002', true);
+    recordSimulatorAttempt('case-sim-003', false);
+
+    // Check backup stats summary
+    const beforeStats = getStudyBackupStats();
+    expect(beforeStats.simulatorMasteredCount).toBe(2);
+    expect(beforeStats.simulatorBestStreak).toBe(2);
+    expect(beforeStats.differentialMasteredCount).toBe(2);
+    expect(beforeStats.differentialBestScore).toBe(220);
+
+    // Round-trip through NI-SYNC-V1 sync code
+    const syncCode = encodeSyncCode();
+    expect(syncCode.startsWith('NI-SYNC-V1::')).toBe(true);
+    mockLocalStorage.clear();
+
+    expect(getSimulatorStats().totalAttempted).toBe(0);
+    expect(getDifferentialStats().totalAttempted).toBe(0);
+
+    const imported = importSyncCode(syncCode);
+    expect(imported.ok).toBe(true);
+
+    const restoredSim = getSimulatorStats();
+    expect(restoredSim.totalAttempted).toBe(3);
+    expect(restoredSim.totalCorrect).toBe(2);
+    expect(restoredSim.bestStreak).toBe(2);
+    expect(restoredSim.masteredUids).toEqual(['case-sim-001', 'case-sim-002']);
+    expect(restoredSim.wrongUids).toEqual(['case-sim-003']);
+
+    const restoredDiff = getDifferentialStats();
+    expect(restoredDiff.totalAttempted).toBe(3);
+    expect(restoredDiff.totalCorrect).toBe(2);
+    expect(restoredDiff.bestTimedScore).toBe(220);
+    expect(restoredDiff.masteredScenarioIds).toContain(chengqiDeck[0].scenario.id);
+    expect(restoredDiff.masteredScenarioIds).toContain(chengqiDeck[1].scenario.id);
+  });
+});
+
 
 
 

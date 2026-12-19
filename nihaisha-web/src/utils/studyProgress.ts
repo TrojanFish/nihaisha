@@ -4,6 +4,16 @@ import {
   getSavedClinicalRecords,
   persistSavedClinicalRecords,
 } from './clinicalCaseSession';
+import {
+  SimulatorStats,
+  getSimulatorStats,
+  replaceSimulatorStats,
+} from './caseSimulatorEngine';
+import {
+  DifferentialStats,
+  getDifferentialStats,
+  replaceDifferentialStats,
+} from './differentialEngine';
 
 export const PRESET_ARCHIVE_TAGS = [
   '经方重点',
@@ -178,6 +188,8 @@ export interface StudyBackupPayload {
   fengshuiPlans?: FengshuiPlanRecord[];
   savedClinicalRecords?: SavedClinicalRecord[];
   caseDrillMap?: Record<string, CaseDrillStatus>;
+  simulatorStats?: SimulatorStats;
+  differentialStats?: DifferentialStats;
   masteredCards: unknown[];
   flashcardSrs?: Record<string, FlashcardSrsState>;
   studyActivity?: StudyActivityLog;
@@ -1287,6 +1299,8 @@ export function getStudyBackupStats() {
   const fengshuiPlans = getFengshuiPlans();
   const savedClinicalRecords = getSavedClinicalRecords();
   const caseDrillMap = getCaseDrillMap();
+  const simulatorStats = getSimulatorStats();
+  const differentialStats = getDifferentialStats();
   const flashcardSrs = getFlashcardSrsMap();
   const streak = getStudyStreak();
 
@@ -1317,6 +1331,12 @@ export function getStudyBackupStats() {
     ziweiProfilesCount: ziweiProfiles.length,
     fengshuiPlansCount: fengshuiPlans.length,
     caseDrilledCount: Object.keys(caseDrillMap).length,
+    simulatorMasteredCount: simulatorStats.masteredUids.length,
+    simulatorAttemptedCount: simulatorStats.totalAttempted,
+    simulatorBestStreak: simulatorStats.bestStreak,
+    differentialMasteredCount: differentialStats.masteredScenarioIds.length,
+    differentialAttemptedCount: differentialStats.totalAttempted,
+    differentialBestScore: differentialStats.bestTimedScore,
   };
 }
 
@@ -1343,6 +1363,8 @@ export function buildStudyBackup(): StudyBackupPayload {
     ziweiProfiles: getZiweiProfiles(),
     fengshuiPlans: getFengshuiPlans(),
     caseDrillMap: getCaseDrillMap(),
+    simulatorStats: getSimulatorStats(),
+    differentialStats: getDifferentialStats(),
     masteredCards: safeParseArray(MASTERED_CARDS_KEY),
     flashcardSrs: getFlashcardSrsMap(),
     studyActivity: getStudyActivityLog(),
@@ -1372,6 +1394,8 @@ export function importStudyBackup(rawJson: string): {
       Array.isArray(parsed.ziweiProfiles) ||
       Array.isArray(parsed.fengshuiPlans) ||
       (parsed.caseDrillMap && typeof parsed.caseDrillMap === 'object') ||
+      (parsed.simulatorStats && typeof parsed.simulatorStats === 'object') ||
+      (parsed.differentialStats && typeof parsed.differentialStats === 'object') ||
       Array.isArray(parsed.masteredCards) ||
       Array.isArray(parsed.healthHistory) ||
       Array.isArray(parsed.recentStudy);
@@ -1457,6 +1481,14 @@ export function importStudyBackup(rawJson: string): {
       localStorage.setItem(CASE_DRILL_KEY, JSON.stringify(parsed.caseDrillMap));
     }
 
+    if (parsed.simulatorStats && typeof parsed.simulatorStats === 'object' && !Array.isArray(parsed.simulatorStats)) {
+      replaceSimulatorStats(parsed.simulatorStats);
+    }
+
+    if (parsed.differentialStats && typeof parsed.differentialStats === 'object' && !Array.isArray(parsed.differentialStats)) {
+      replaceDifferentialStats(parsed.differentialStats);
+    }
+
     if (Array.isArray(parsed.masteredCards)) {
       localStorage.setItem(MASTERED_CARDS_KEY, JSON.stringify(parsed.masteredCards));
     }
@@ -1490,7 +1522,7 @@ export function importStudyBackup(rawJson: string): {
         : 0;
     return {
       ok: true,
-      message: `恢复成功：已导入 ${bmCount} 条收藏、${bookCount} 部典籍进度、${noteCount} 篇分卷朱批，以及闪卡、医案考校与健康记录。`,
+      message: `恢复成功：已导入 ${bmCount} 条收藏、${bookCount} 部典籍进度、${noteCount} 篇分卷朱批，以及盲测/类方战绩、闪卡、医案考校与健康记录。`,
     };
   } catch {
     return { ok: false, message: 'JSON 解析失败，请确认文件完整未损坏。' };

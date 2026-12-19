@@ -35,6 +35,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: ['G', 'H'], label: '返回首页 · 案头总览' },
       { keys: ['G', 'R'], label: '典籍原典精读馆' },
       { keys: ['G', 'M'], label: '经方六经辨证台' },
+      { keys: ['G', 'L'], label: '类方鉴别与限时对决台' },
       { keys: ['G', 'C'], label: '跟诊医案全书库' },
       { keys: ['G', 'F'], label: 'SM-2 经方心法闪卡' },
       { keys: ['G', 'D'], label: '汉制剂量与合方配伍台' },

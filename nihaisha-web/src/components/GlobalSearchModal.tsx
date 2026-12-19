@@ -12,6 +12,7 @@ import { acupunctureData } from '../data/acupuncture';
 import { hexagramsData } from '../data/hexagrams';
 import { loadAllMergedCases, MergedCase } from '../data/cases';
 import { booksData } from '../data/books';
+import { FORMULA_DIFFERENTIAL_GROUPS } from '../data/formulaDifferentials';
 import { SOLAR_TERM_NAMES_BY_JAN } from '../utils/ziweiEngine';
 import { getAllChapterNotes } from '../utils/studyProgress';
 import { matchPinyinQuery } from '../utils/pinyin';
@@ -156,6 +157,13 @@ const WORKSPACE_SHORTCUTS: Array<{
     title: '天纪相法与望诊气色同参台',
     subtitle: '面相十二宫望诊 · 五色入五脏辨生死 · 额凉足温阴阳手诊 · 天纪测字拆字',
     keywords: '相法 面相 望诊 气色 五色 真脏色 手诊 掌纹 半月痕 测字 拆字 印堂 山根',
+  },
+  {
+    id: 'ws-differentials',
+    tab: 'differentials',
+    title: '经方类方鉴别与限时对决台（12大家族）',
+    subtitle: '桂枝/麻黄、三承气、三柴胡、四逆/真武等并列方证对照、药味自动差异与60秒限时对决',
+    keywords: '类方 鉴别 对决 比较 对比 区别 承气 柴胡 泻心 四逆 青龙 陷胸 限时',
   },
   {
     id: 'ws-flashcards',
@@ -361,6 +369,33 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               title: w.title,
               subtitle: w.subtitle,
               categoryLabel: '功能案台',
+            },
+          });
+        });
+
+      FORMULA_DIFFERENTIAL_GROUPS.filter(
+        g =>
+          matchPinyinQuery(g.title, q) ||
+          matchPinyinQuery(g.subtitle, q) ||
+          matchPinyinQuery(g.niDifferentiationMantra, q) ||
+          matchPinyinQuery(g.meridian, q)
+      )
+        .slice(0, 3)
+        .forEach(g => {
+          hits.push({
+            uid: `diff-${g.id}`,
+            section: 'tools',
+            tab: 'differentials',
+            itemId: g.id,
+            badge: '类方鉴别',
+            title: `${g.title} · ${g.subtitle}`,
+            subtitle: g.niDifferentiationMantra,
+            meta: {
+              tab: 'differentials',
+              itemId: g.id,
+              title: g.title,
+              subtitle: g.subtitle,
+              categoryLabel: '类方鉴别',
             },
           });
         });
