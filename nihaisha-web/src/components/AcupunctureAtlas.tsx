@@ -251,7 +251,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
       {/* Collapsible Classic Acupoints Pairs Sheet */}
       {showClassicPairs && (
         <div className="song-sheet p-5 sm:p-6 mb-6 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#A6281D] font-serif tracking-wider border-b border-[#E8DBC5] pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[var(--accent)] font-serif tracking-wider border-b border-[var(--card-border-subtle)] pb-2">
             <span className="flex items-center gap-1.5">
               <Award className="w-3.5 h-3.5" />
               <span>倪师临床常用 · 七大经典对穴处方（点击「铜人连线」即时演示双穴气机联动）</span>
@@ -260,7 +260,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
               <button
                 type="button"
                 onClick={() => setActivePairName(null)}
-                className="text-[11px] text-[#6B5644] hover:text-[#A6281D] font-normal underline"
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)] font-normal underline"
               >
                 清除对穴连线
               </button>
@@ -274,12 +274,12 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                   key={idx}
                   className={`border-t pt-2.5 space-y-1.5 transition-colors ${
                     isPairActive
-                      ? 'border-t-2 border-[#A6281D] bg-[#F4EBD9]/70 px-2.5 pb-2.5 -mx-2.5'
-                      : 'border-[#E8DBC5]'
+                      ? 'border-t-2 border-[var(--accent)] bg-[var(--bg-surface-soft)] px-2.5 pb-2.5 -mx-2.5'
+                      : 'border-[var(--card-border-subtle)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong className={`text-xs font-serif ${isPairActive ? 'text-[#A6281D]' : 'text-[#2A2016]'}`}>
+                    <strong className={`text-xs font-serif ${isPairActive ? 'text-[var(--accent)]' : 'text-[var(--text-main)]'}`}>
                       {p.name}
                     </strong>
                     <div className="flex items-center gap-1">
@@ -296,17 +296,17 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                               setActivePairName(p.name);
                               selectPointAndTrack(found);
                             }}
-                            className="px-1.5 py-0.5 border border-[#A6281D]/40 text-[10px] font-serif font-bold text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors"
+                            className="px-1.5 py-0.5 border border-[var(--accent-border)] text-[10px] font-serif font-bold text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] transition-colors"
                           >
                             {ptName}
                           </button>
                         ) : (
-                          <span key={ptName} className="text-[10px] text-[#6B5644]">{ptName}</span>
+                          <span key={ptName} className="text-[10px] text-[var(--text-muted)]">{ptName}</span>
                         );
                       })}
                     </div>
                   </div>
-                  <p className="text-[11px] text-[#6B5644] leading-relaxed">{p.desc}</p>
+                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{p.desc}</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -315,8 +315,8 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                     }}
                     className={`text-[11px] font-serif font-bold transition-colors ${
                       isPairActive
-                        ? 'text-[#2C6A4F]'
-                        : 'text-[#A6281D] hover:underline'
+                        ? 'text-[var(--jade)]'
+                        : 'text-[var(--accent)] hover:underline'
                     }`}
                   >
                     {isPairActive ? '✓ 铜人连线演示中' : '铜人连线演示 →'}
@@ -343,15 +343,15 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
       )}
 
       {/* Hairlined Meridian Category Bar */}
-      <div className={`${mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'} items-center gap-5 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar`}>
+      <div className={`${mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'} items-center gap-5 mb-6 border-b border-[var(--card-border)] overflow-x-auto no-scrollbar`}>
         {meridians.map(m => (
           <button
             key={m.id}
             onClick={() => setActiveMeridian(m.id)}
             className={`py-2.5 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors border-b-2 -mb-[1px] ${
               activeMeridian === m.id
-                ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             {m.name}
@@ -372,24 +372,24 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Hairlined Acupoints Ledger (5 cols) */}
-        <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-3`}>
+        <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[var(--card-border)] lg:pr-6 space-y-3`}>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[var(--text-subtle)]" />
             <input
               type="text"
               placeholder="搜索穴名/拼音/主治 (如: ZSL、足三里、合谷、腰痛)..."
               value={query}
               onChange={e => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              className="w-full pl-9 pr-4 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-serif text-[#8A7662] tracking-widest">
+          <div className="flex items-center justify-between text-[11px] font-serif text-[var(--text-subtle)] tracking-widest">
             <span>经络穴目</span>
             <span className="font-mono tabular-nums">共 {filteredPoints.length} 穴</span>
           </div>
 
-          <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] lg:max-h-[580px] lg:overflow-y-auto custom-scrollbar">
+          <div className="border-y border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)] lg:max-h-[580px] lg:overflow-y-auto custom-scrollbar">
             {filteredPoints.map(p => {
               const isSelected = selectedPoint.name === p.name;
               return (
@@ -399,20 +399,20 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                   onClick={() => selectPointAndTrack(p)}
                   className={`w-full text-left py-3 pr-2 transition-colors block ${
                     isSelected
-                      ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB]'
-                      : 'border-l-2 border-transparent pl-2.5 hover:bg-[#FBF6EB]/70'
+                      ? 'border-l-2 border-[var(--accent)] pl-3 bg-[var(--card-bg)]'
+                      : 'border-l-2 border-transparent pl-2.5 hover:bg-[var(--bg-surface-hover)]'
                   }`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className={`font-serif text-base ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+                    <span className={`font-serif text-base ${isSelected ? 'font-bold text-[var(--accent)]' : 'font-bold text-[var(--text-main)]'}`}>
                       {p.name}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-[11px] font-serif text-[#2C6A4F]">{p.meridian}</span>
-                      <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] lg:hidden" />
+                      <span className="text-[11px] font-serif text-[var(--jade)]">{p.meridian}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[var(--text-subtle)] lg:hidden" />
                     </div>
                   </div>
-                  <p className="text-xs text-[#6B5644] mt-1 line-clamp-1">{p.location}</p>
+                  <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-1">{p.location}</p>
                 </button>
               );
             })}
@@ -424,20 +424,20 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
           <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               针灸大成要穴考 · {selectedPoint.meridian}
             </div>
 
-            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
+            <header className="border-b border-[var(--card-border)] pb-4 flex items-start justify-between flex-wrap gap-3">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="vermilion-stamp">{selectedPoint.meridian}</span>
-                  <span className="text-xs text-[#6B5644] font-serif">
+                  <span className="text-xs text-[var(--text-muted)] font-serif">
                     属性：{selectedPoint.category || '经穴'}
                   </span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] mt-2 tracking-tight leading-snug">
                   {selectedPoint.name}
                 </h3>
               </div>
@@ -447,7 +447,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenReference({ type: 'acupoint', id: selectedPoint.name })}
-                    className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] text-xs font-serif font-medium text-[#A6281D] transition-colors whitespace-nowrap"
+                    className="px-2.5 py-1.5 border border-[var(--card-border)] hover:border-[var(--accent)] text-xs font-serif font-medium text-[var(--accent)] transition-colors whitespace-nowrap"
                   >
                     朱批浮笺
                   </button>
@@ -461,12 +461,12 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                 />
                 <button
                   onClick={handleCopyPoint}
-                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1.5 border border-[var(--card-border)] text-xs font-serif font-medium text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
-                      <span className="text-[#2C6A4F]">已复制</span>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)]">已复制</span>
                     </>
                   ) : (
                     <>
@@ -480,26 +480,26 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
 
             <section className="space-y-4 text-sm sm:text-[15px]">
               <div>
-                <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] mb-2">
+                <div className="text-xs font-bold text-[var(--accent)] font-serif tracking-[0.14em] mb-2">
                   【精准解剖取穴定位】
                 </div>
-                <p className="text-[#2A2016] font-serif">{selectedPoint.location}</p>
+                <p className="text-[var(--text-main)] font-serif">{selectedPoint.location}</p>
               </div>
 
-              <div className="pt-4 border-t border-[#E8DBC5]">
-                <div className="text-xs font-bold text-[#6B5644] font-serif tracking-[0.14em] mb-2">
+              <div className="pt-4 border-t border-[var(--card-border-subtle)]">
+                <div className="text-xs font-bold text-[var(--text-muted)] font-serif tracking-[0.14em] mb-2">
                   【主治病症与功效】
                 </div>
-                <p className="text-[#2A2016] font-serif">{selectedPoint.indications}</p>
+                <p className="text-[var(--text-main)] font-serif">{selectedPoint.indications}</p>
               </div>
             </section>
 
             <section className="song-marginalia-note">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+              <div className="text-xs font-bold text-[var(--accent)] flex items-center gap-2 font-serif tracking-[0.14em]">
                 <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪海厦针灸临证心法与下针手法</span>
               </div>
-              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
+              <p className="text-sm sm:text-[15px] text-[var(--text-main)] font-serif">
                 {selectedPoint.niNeedleMethod}
               </p>
             </section>
@@ -509,9 +509,9 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
               const sixStyle = SIX_MERIDIAN_STYLE[shanghan.sixMeridian];
               const linkedFormulas = resolveVerifiedFormulas(shanghan.formulas);
               return (
-                <section className="border-t border-[#E8DBC5] pt-4 space-y-2.5 text-xs">
+                <section className="border-t border-[var(--card-border-subtle)] pt-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                    <span className="font-bold text-[var(--accent)] flex items-center gap-1.5 font-serif tracking-wider">
                       <BookOpen className="w-3.5 h-3.5" />
                       <span>《伤寒论》六经辨证与经方针药合参</span>
                     </span>
@@ -520,18 +520,18 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                         {shanghan.sixMeridian}
                       </span>
                       {shanghan.secondaryTag && (
-                        <span className="px-1.5 py-0.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[10px] font-serif text-[#6B5644]">
+                        <span className="px-1.5 py-0.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-[10px] font-serif text-[var(--text-muted)]">
                           {shanghan.secondaryTag}
                         </span>
                       )}
                     </div>
                   </div>
-                  <p className="text-[#2A2016] font-serif font-semibold">
+                  <p className="text-[var(--text-main)] font-serif font-semibold">
                     {shanghan.syndromeTitle}
                   </p>
                   {linkedFormulas.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-serif text-[#6B5644]">关联经方：</span>
+                      <span className="text-[11px] font-serif text-[var(--text-muted)]">关联经方：</span>
                       {linkedFormulas.map(f => (
                         <button
                           key={f.id}
@@ -543,7 +543,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                               onNavigate('matcher', f.id);
                             }
                           }}
-                          className="px-2 py-0.5 border border-[#A6281D]/45 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-[11px] font-serif font-bold text-[#A6281D] transition-colors inline-flex items-center gap-0.5"
+                          className="px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-[11px] font-serif font-bold text-[var(--accent)] transition-colors inline-flex items-center gap-0.5"
                         >
                           <span>{f.name.replace(/\s*\(.*?\)/g, '')}</span>
                           <ArrowUpRight className="w-3 h-3 opacity-80" />
@@ -551,12 +551,12 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                       ))}
                     </div>
                   )}
-                  <p className="text-[#2A2016] leading-relaxed font-serif">
-                    <strong className="text-[#2C6A4F]">辨证眼目：</strong>
+                  <p className="text-[var(--text-main)] leading-relaxed font-serif">
+                    <strong className="text-[var(--jade)]">辨证眼目：</strong>
                     {shanghan.jingfangTip}
                   </p>
-                  <p className="text-[#6B5644] leading-relaxed font-serif">
-                    <strong className="text-[#2A2016]">针药并用批注：</strong>
+                  <p className="text-[var(--text-muted)] leading-relaxed font-serif">
+                    <strong className="text-[var(--text-main)]">针药并用批注：</strong>
                     {shanghan.synergyNote}
                   </p>
                 </section>
@@ -566,21 +566,21 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
             {(() => {
               const safety = getAcupointSafetyGuide(selectedPoint);
               return (
-                <section className="border-t border-[#E8DBC5] pt-4 space-y-1.5 text-xs">
+                <section className="border-t border-[var(--card-border-subtle)] pt-4 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[#A6281D] flex items-center gap-1.5 font-serif tracking-wider">
+                    <span className="font-bold text-[var(--accent)] flex items-center gap-1.5 font-serif tracking-wider">
                       <ShieldAlert className="w-3.5 h-3.5" />
                       <span>针灸操作禁忌 · {safety.cautionTitle}</span>
                     </span>
-                    <span className="font-serif text-[11px] text-[#6B5644]">
+                    <span className="font-serif text-[11px] text-[var(--text-muted)]">
                       安全等级：{safety.riskLevel}
                     </span>
                   </div>
-                  <p className="text-[#2A2016] leading-relaxed font-serif">
+                  <p className="text-[var(--text-main)] leading-relaxed font-serif">
                     {safety.contraindications}
                   </p>
-                  <p className="text-[#6B5644] leading-relaxed font-serif">
-                    <strong className="text-[#2A2016]">进针规范：</strong>
+                  <p className="text-[var(--text-muted)] leading-relaxed font-serif">
+                    <strong className="text-[var(--text-main)]">进针规范：</strong>
                     {safety.needleDepthRule}
                   </p>
                 </section>
@@ -588,7 +588,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
             })()}
 
             {onNavigate && (
-              <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
+              <footer className="pt-4 border-t border-[var(--card-border-subtle)] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
                 <button
                   type="button"
                   onClick={() =>
@@ -600,7 +600,7 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                       categoryLabel: '临证医案',
                     })
                   }
-                  className="inline-flex items-center gap-1 text-[#A6281D] font-bold hover:underline"
+                  className="inline-flex items-center gap-1 text-[var(--accent)] font-bold hover:underline"
                 >
                   <span>查阅含本穴针灸医案</span>
                   <ArrowRight className="w-3 h-3" />
@@ -616,17 +616,17 @@ export const AcupunctureAtlas: React.FC<AcupunctureAtlasProps> = ({
                       categoryLabel: '典籍经阁',
                     })
                   }
-                  className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                  className="inline-flex items-center gap-1 text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
                 >
-                  <BookOpen className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <BookOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span>精读《针灸大成》</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('meridian_clock')}
-                  className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                  className="inline-flex items-center gap-1 text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
                 >
-                  <Clock className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <Clock className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span>对照子午流注开穴</span>
                 </button>
               </footer>

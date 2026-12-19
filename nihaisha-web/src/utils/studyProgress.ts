@@ -1,4 +1,9 @@
 import { TabId, RecentStudyItem, replaceRecentStudyItems } from './navigation';
+import {
+  SavedClinicalRecord,
+  getSavedClinicalRecords,
+  persistSavedClinicalRecords,
+} from './clinicalCaseSession';
 
 export const PRESET_ARCHIVE_TAGS = [
   '经方重点',
@@ -171,6 +176,7 @@ export interface StudyBackupPayload {
   divinationRecords?: DivinationRecord[];
   ziweiProfiles?: ZiweiProfileRecord[];
   fengshuiPlans?: FengshuiPlanRecord[];
+  savedClinicalRecords?: SavedClinicalRecord[];
   caseDrillMap?: Record<string, CaseDrillStatus>;
   masteredCards: unknown[];
   flashcardSrs?: Record<string, FlashcardSrsState>;
@@ -1279,6 +1285,7 @@ export function getStudyBackupStats() {
   const divinationRecords = getDivinationRecords();
   const ziweiProfiles = getZiweiProfiles();
   const fengshuiPlans = getFengshuiPlans();
+  const savedClinicalRecords = getSavedClinicalRecords();
   const caseDrillMap = getCaseDrillMap();
   const flashcardSrs = getFlashcardSrsMap();
   const streak = getStudyStreak();
@@ -1305,6 +1312,7 @@ export function getStudyBackupStats() {
     chapterNotesCount: Object.keys(chapterNotes).length,
     customFlashcardsCount: customFlashcards.length,
     savedPrescriptionsCount: savedPrescriptions.length,
+    savedClinicalRecordsCount: savedClinicalRecords.length,
     divinationRecordsCount: divinationRecords.length,
     ziweiProfilesCount: ziweiProfiles.length,
     fengshuiPlansCount: fengshuiPlans.length,
@@ -1330,6 +1338,7 @@ export function buildStudyBackup(): StudyBackupPayload {
     chapterNotes: getAllChapterNotes(),
     customFlashcards: getCustomFlashcards(),
     savedPrescriptions: getSavedPrescriptions(),
+    savedClinicalRecords: getSavedClinicalRecords(),
     divinationRecords: getDivinationRecords(),
     ziweiProfiles: getZiweiProfiles(),
     fengshuiPlans: getFengshuiPlans(),
@@ -1358,6 +1367,7 @@ export function importStudyBackup(rawJson: string): {
       (parsed.chapterNotes && typeof parsed.chapterNotes === 'object') ||
       Array.isArray(parsed.customFlashcards) ||
       Array.isArray(parsed.savedPrescriptions) ||
+      Array.isArray(parsed.savedClinicalRecords) ||
       Array.isArray(parsed.divinationRecords) ||
       Array.isArray(parsed.ziweiProfiles) ||
       Array.isArray(parsed.fengshuiPlans) ||
@@ -1413,6 +1423,13 @@ export function importStudyBackup(rawJson: string): {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent(SAVED_PRESCRIPTIONS_EVENT, { detail: slicedRx }));
       }
+    }
+
+    if (Array.isArray(parsed.savedClinicalRecords)) {
+      const validCases = (parsed.savedClinicalRecords as SavedClinicalRecord[]).filter(r =>
+        Boolean(r && typeof r.id === 'string' && typeof r.title === 'string')
+      );
+      persistSavedClinicalRecords(validCases);
     }
 
     if (Array.isArray(parsed.divinationRecords)) {

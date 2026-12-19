@@ -9,6 +9,7 @@ import {
 import { PageHeader } from './PageHeader';
 import { TabId } from '../utils/navigation';
 import type { ReferenceTarget } from './ReferenceDrawer';
+import { pinFindingToCase } from '../utils/clinicalCaseSession';
 import {
   Eye,
   Palette,
@@ -18,6 +19,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Compass,
+  ClipboardPlus,
+  Check,
 } from 'lucide-react';
 
 interface XiangfaAtlasProps {
@@ -45,6 +48,20 @@ export const XiangfaAtlas: React.FC<XiangfaAtlasProps> = ({
   const [selectedFaceId, setSelectedFaceId] = useState<string>(FACE_ZONES[0].id);
   const [palmCategory, setPalmCategory] = useState<PalmCategoryFilter>('全部');
   const [selectedCeziId, setSelectedCeziId] = useState<string>(CEZI_CASES[0].id);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+
+  const handlePinXiangfa = (id: string, title: string, summary: string) => {
+    pinFindingToCase({
+      id,
+      category: 'xiangfa',
+      title,
+      summary,
+    });
+    setPinnedId(id);
+    setTimeout(() => {
+      setPinnedId(prev => (prev === id ? null : prev));
+    }, 1800);
+  };
 
   useEffect(() => {
     if (!initialItemId) return;
@@ -134,7 +151,7 @@ export const XiangfaAtlas: React.FC<XiangfaAtlasProps> = ({
               </span>
               <span
                 className={`text-[11px] font-serif ${
-                  active ? 'text-[var(--accent-on-solid)]/80' : 'text-[var(--text-subtle)]'
+                  active ? 'text-[var(--accent-on-solid)] opacity-85' : 'text-[var(--text-subtle)]'
                 }`}
               >
                 {tab.sub}
@@ -327,7 +344,32 @@ export const XiangfaAtlas: React.FC<XiangfaAtlasProps> = ({
                   脏腑统属：{activeFace.organLink}
                 </div>
               </div>
-              <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">医相同参</span>
+              <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handlePinXiangfa(
+                      `xiangfa-face-${activeFace.id}`,
+                      `面相望诊 · ${activeFace.palaceName}`,
+                      `${activeFace.organLink}。${activeFace.medicalInspection}`
+                    )
+                  }
+                  className="px-2.5 py-1 border border-[var(--accent-border)] bg-[var(--accent-light)] hover:bg-[var(--accent-solid)] text-xs font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1 transition-colors"
+                >
+                  {pinnedId === `xiangfa-face-${activeFace.id}` ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>已入案笺</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPlus className="w-3.5 h-3.5" />
+                      <span>加入案笺</span>
+                    </>
+                  )}
+                </button>
+                <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">医相同参</span>
+              </div>
             </div>
 
             <div className="space-y-4 font-serif text-sm">
@@ -435,7 +477,32 @@ export const XiangfaAtlas: React.FC<XiangfaAtlasProps> = ({
                         五行属{item.element} · 主{item.organ}
                       </div>
                     </div>
-                    <span className="vermilion-stamp px-2 py-0.5 text-xs">{item.element}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handlePinXiangfa(
+                            `xiangfa-color-${item.color}`,
+                            `五色望诊 · ${item.color}（${item.organ}）`,
+                            `${item.diseaseSign}；${item.niClinicalRule}`
+                          )
+                        }
+                        className="px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--bg-surface-soft)] hover:bg-[var(--accent-solid)] text-[11px] font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1 transition-colors"
+                      >
+                        {pinnedId === `xiangfa-color-${item.color}` ? (
+                          <>
+                            <Check className="w-3 h-3" />
+                            <span>已入案</span>
+                          </>
+                        ) : (
+                          <>
+                            <ClipboardPlus className="w-3 h-3" />
+                            <span>入案</span>
+                          </>
+                        )}
+                      </button>
+                      <span className="vermilion-stamp px-2 py-0.5 text-xs">{item.element}</span>
+                    </div>
                   </div>
 
                   <div className="space-y-2 text-xs leading-relaxed">
@@ -519,6 +586,29 @@ export const XiangfaAtlas: React.FC<XiangfaAtlasProps> = ({
                         {rule.title}
                       </h3>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handlePinXiangfa(
+                          `xiangfa-palm-${rule.id}`,
+                          `手诊阴阳 · ${rule.title}`,
+                          `${rule.abnormalState}；${rule.niExplanation}`
+                        )
+                      }
+                      className="px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--bg-surface-soft)] hover:bg-[var(--accent-solid)] text-[11px] font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1 transition-colors shrink-0"
+                    >
+                      {pinnedId === `xiangfa-palm-${rule.id}` ? (
+                        <>
+                          <Check className="w-3 h-3" />
+                          <span>已入案</span>
+                        </>
+                      ) : (
+                        <>
+                          <ClipboardPlus className="w-3 h-3" />
+                          <span>加入案笺</span>
+                        </>
+                      )}
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-1 gap-2.5 text-xs leading-relaxed">
@@ -585,7 +675,7 @@ export const XiangfaAtlas: React.FC<XiangfaAtlasProps> = ({
                   className={`p-5 border text-center transition-colors flex flex-col items-center gap-2.5 ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--bg-surface-hover)]'
-                      : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)]/60'
+                      : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent-border)]'
                   }`}
                 >
                   <div

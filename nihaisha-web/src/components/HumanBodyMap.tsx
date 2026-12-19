@@ -1427,21 +1427,21 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
   return (
     <div className="song-sheet p-5 sm:p-6 space-y-4">
       {/* Top Plate Masthead + Mode Switcher + Perspective Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8C6A8]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--card-border)]">
         <div className="flex flex-wrap items-center gap-2.5 pb-3">
           <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">天圣铜人</span>
-          <span className="text-xs sm:text-sm font-serif font-bold text-[#2A2016]">
+          <span className="text-xs sm:text-sm font-serif font-bold text-[var(--text-main)]">
             《铜人腧穴针灸图经》明堂流注图鉴
           </span>
           {/* Atlas vs Exam Mode Segmented Hairline Control */}
-          <div className="inline-flex items-center border border-[#D8C6A8] bg-[#F4EBD9]/70 text-[11px] font-serif ml-1">
+          <div className="inline-flex items-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[11px] font-serif ml-1">
             <button
               type="button"
               onClick={() => setStudyMode('atlas')}
               className={`px-2.5 py-1 transition-colors whitespace-nowrap ${
                 studyMode === 'atlas'
-                  ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
-                  : 'text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               明堂考证
@@ -1457,8 +1457,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
               }}
               className={`px-2.5 py-1 transition-colors whitespace-nowrap ${
                 studyMode === 'exam'
-                  ? 'bg-[#2C6A4F] text-[#FBF6EB] font-bold'
-                  : 'text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'bg-[var(--jade-solid)] text-[var(--accent-on-solid)] font-bold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               铜人试针自测
@@ -1492,10 +1492,10 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                 }}
                 className={`pb-3 pt-1 font-serif whitespace-nowrap shrink-0 transition-colors ${
                   active
-                    ? 'text-[#A6281D] font-bold border-b-2 border-[#A6281D] -mb-[1px]'
+                    ? 'text-[var(--accent)] font-bold border-b-2 border-[var(--accent)] -mb-[1px]'
                     : tab.isSpecial
-                    ? 'text-[#A6281D]/80 hover:text-[#A6281D] font-semibold'
-                    : 'text-[#6B5644] hover:text-[#2A2016]'
+                    ? 'text-[var(--accent)] opacity-80 hover:text-[var(--accent)] font-semibold'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 {tab.label}
@@ -1507,12 +1507,12 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
 
       {/* 12-Meridian + Ren/Du Dynamic Qi-Flow Ribbon (十二经脉子午流注动效栏) */}
       {studyMode === 'atlas' && (
-        <div className="border-b border-[#E8DBC5] pb-3 space-y-2">
+        <div className="border-b border-[var(--card-border-subtle)] pb-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[11px] font-serif text-[#6B5644]">
-              <span className="font-bold text-[#2A2016]">十二经脉流注动效：</span>
+            <div className="flex items-center gap-2 text-[11px] font-serif text-[var(--text-muted)]">
+              <span className="font-bold text-[var(--text-main)]">十二经脉流注动效：</span>
               {activeMeridianSpec && (
-                <span className="text-[#2C6A4F] font-semibold">
+                <span className="text-[var(--jade)] font-semibold">
                   {activeMeridianSpec.name}（{activeMeridianSpec.shichen} · {activeMeridianSpec.hours}）
                 </span>
               )}
@@ -1523,8 +1523,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
               onClick={handleToggleTour}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 border text-[11px] font-serif font-bold transition-colors whitespace-nowrap shrink-0 ${
                 isTourPlaying
-                  ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
-                  : 'bg-[#FBF6EB] text-[#A6281D] border-[#D8C6A8] hover:border-[#A6281D]'
+                  ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent)]'
+                  : 'bg-[var(--card-bg)] text-[var(--accent)] border-[var(--card-border)] hover:border-[var(--accent)]'
               }`}
             >
               {isTourPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -1542,8 +1542,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                   onClick={() => handleSelectMeridian(m)}
                   className={`px-2 py-1 text-[11px] font-serif border whitespace-nowrap shrink-0 transition-colors ${
                     isSelected
-                      ? 'bg-[#A6281D] text-[#FBF6EB] border-[#8F2016] font-bold'
-                      : 'bg-[#F4EBD9]/65 text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D] hover:text-[#2A2016]'
+                      ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent-hover)] font-bold'
+                      : 'bg-[var(--bg-surface-soft)] text-[var(--text-muted)] border-[var(--card-border)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   {m.order <= 12 && (
@@ -1560,7 +1560,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
       {/* Main Museum Plate + Acupoint Monograph / Exam Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Interactive Museum Bronze Plate (7 cols) */}
-        <div className="lg:col-span-7 bronze-plate border border-[#D8C6A8] bg-[#F4EBD9] flex flex-col">
+        <div className="lg:col-span-7 bronze-plate border border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex flex-col">
           {/* Plate Display Viewport */}
           <div className="relative flex justify-center items-center p-2 sm:p-3">
             <svg
@@ -1914,25 +1914,25 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
           </div>
 
           {/* Active Meridian Flow & Bone-Measurement Footer Bar */}
-          <div className="border-t border-[#D8C6A8] bg-[#FBF6EB] px-4 py-2.5 space-y-2 text-[11px] font-serif">
+          <div className="border-t border-[var(--card-border)] bg-[var(--card-bg)] px-4 py-2.5 space-y-2 text-[11px] font-serif">
             {/* Row 1: Meridian Flow Direction OR Caliper Benchmark */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Ruler className="w-3.5 h-3.5 text-[#A6281D] shrink-0" />
-                <span className="text-[#6B5644] truncate">
+                <Ruler className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
+                <span className="text-[var(--text-muted)] truncate">
                   {studyMode === 'exam' ? (
                     <>
-                      <strong className="text-[#2A2016]">涂蜡试针：</strong>
+                      <strong className="text-[var(--text-main)]">涂蜡试针：</strong>
                       直接点击铜人躯干上的穴孔完成考校
                     </>
                   ) : activeRuler ? (
                     <>
-                      <strong className="text-[#2A2016]">骨度尺：</strong>
+                      <strong className="text-[var(--text-main)]">骨度尺：</strong>
                       {activeRuler.label}
                     </>
                   ) : activeView === 'emergency9' ? (
                     <>
-                      <strong className="text-[#2A2016]">九针全览：</strong>
+                      <strong className="text-[var(--text-main)]">九针全览：</strong>
                       实心为正面穴，空心虚圈为背侧/足底透视定位
                     </>
                   ) : (
@@ -1947,7 +1947,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     type="button"
                     onClick={() => setShowMeridians((v) => !v)}
                     className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
-                      showMeridians ? 'text-[#2C6A4F] font-bold' : 'text-[#6B5644] hover:text-[#2A2016]'
+                      showMeridians ? 'text-[var(--jade)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     <Compass className="w-3 h-3" />
@@ -1958,7 +1958,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                       type="button"
                       onClick={() => setShowRulerGuide((v) => !v)}
                       className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
-                        showRulerGuide ? 'text-[#A6281D] font-bold' : 'text-[#6B5644] hover:text-[#2A2016]'
+                        showRulerGuide ? 'text-[var(--accent)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       <Eye className="w-3 h-3" />
@@ -1970,7 +1970,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                       type="button"
                       onClick={() => setAutoOpenDrawer((v) => !v)}
                       className={`inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
-                        autoOpenDrawer ? 'text-[#A6281D] font-bold' : 'text-[#6B5644] hover:text-[#2A2016]'
+                        autoOpenDrawer ? 'text-[var(--accent)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       <BookOpen className="w-3 h-3" />
@@ -1983,12 +1983,12 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
 
             {/* Row 2: Active Meridian Classical Flow Strip */}
             {studyMode === 'atlas' && showMeridians && activeMeridianSpec && (
-              <div className="pt-2 border-t border-[#E8DBC5] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B5644]">
+              <div className="pt-2 border-t border-[var(--card-border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                 <span className="truncate">
-                  <strong className="text-[#2C6A4F]">{activeMeridianSpec.name}循行：</strong>
+                  <strong className="text-[var(--jade)]">{activeMeridianSpec.name}循行：</strong>
                   {activeMeridianSpec.flowDirection}
                 </span>
-                <span className="text-[#8A7662] whitespace-nowrap shrink-0">
+                <span className="text-[var(--text-subtle)] whitespace-nowrap shrink-0">
                   {activeMeridianSpec.nextMeridian}
                 </span>
               </div>
@@ -2000,17 +2000,17 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
         <div className="lg:col-span-5 space-y-5">
           {studyMode === 'exam' && examTargetPoint ? (
             /* ================= 宋太医局 · 铜人试针考校面板 ================= */
-            <div className="border border-[#D8C6A8] bg-[#F4EBD9]/55 p-5 space-y-4">
+            <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-5 space-y-4">
               {/* Exam Difficulty & Weak-Point Mode Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8DBC5] pb-3">
-                <div className="inline-flex items-center border border-[#D8C6A8] bg-[#FBF6EB] text-[11px] font-serif">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border-subtle)] pb-3">
+                <div className="inline-flex items-center border border-[var(--card-border)] bg-[var(--card-bg)] text-[11px] font-serif">
                   <button
                     type="button"
                     onClick={() => setExamDifficulty('standard')}
                     className={`px-2 py-1 transition-colors whitespace-nowrap ${
                       examDifficulty === 'standard'
-                        ? 'bg-[#2C6A4F] text-[#FBF6EB] font-bold'
-                        : 'text-[#6B5644] hover:text-[#2A2016]'
+                        ? 'bg-[var(--jade-solid)] text-[var(--accent-on-solid)] font-bold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     常规骨度题
@@ -2020,8 +2020,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     onClick={() => setExamDifficulty('clinical')}
                     className={`px-2 py-1 transition-colors whitespace-nowrap ${
                       examDifficulty === 'clinical'
-                        ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
-                        : 'text-[#6B5644] hover:text-[#2A2016]'
+                        ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     高阶辨证题(隐穴名)
@@ -2034,8 +2034,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     onClick={() => setOnlyWeakMode((v) => !v)}
                     className={`px-2 py-1 border text-[11px] font-serif font-bold transition-colors whitespace-nowrap ${
                       onlyWeakMode
-                        ? 'bg-[#A6281D] text-[#FBF6EB] border-[#A6281D]'
-                        : 'bg-[#FBF6EB] text-[#A6281D] border-[#D8C6A8] hover:border-[#A6281D]'
+                        ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent)]'
+                        : 'bg-[var(--card-bg)] text-[var(--accent)] border-[var(--card-border)] hover:border-[var(--accent)]'
                     }`}
                   >
                     专攻错穴 ({weakPointsInView.length})
@@ -2043,20 +2043,20 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                 )}
               </div>
 
-              <div className="flex items-start justify-between gap-2 border-b border-[#E8DBC5] pb-3.5">
+              <div className="flex items-start justify-between gap-2 border-b border-[var(--card-border-subtle)] pb-3.5">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-serif">
                     <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">
                       {examDifficulty === 'clinical' ? '临证辨穴' : '太医局试针'}
                     </span>
-                    <span className="text-[#6B5644]">{VIEW_LABELS[plateKind]}图版考校</span>
+                    <span className="text-[var(--text-muted)]">{VIEW_LABELS[plateKind]}图版考校</span>
                   </div>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-1.5 tracking-tight leading-snug">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] mt-1.5 tracking-tight leading-snug">
                     {examDifficulty === 'clinical' && examStatus !== 'correct'
                       ? '请依下述证候辨穴并点刺'
                       : `请点刺：${examTargetPoint.name}`}
                   </h3>
-                  <p className="text-xs font-serif text-[#2C6A4F] mt-0.5">
+                  <p className="text-xs font-serif text-[var(--jade)] mt-0.5">
                     {examDifficulty === 'clinical' && examStatus !== 'correct'
                       ? '已隐去穴名与骨度，请凭临证主治直击铜人穴孔'
                       : `归经：${examTargetPoint.meridian}`}
@@ -2064,10 +2064,10 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                 </div>
 
                 <div className="text-right font-mono tabular-nums text-xs shrink-0 space-y-0.5">
-                  <div className="text-[#2C6A4F] font-bold">
+                  <div className="text-[var(--jade)] font-bold">
                     中穴 {examStats.hits} / {examStats.attempts}
                   </div>
-                  <div className="text-[11px] text-[#6B5644]">
+                  <div className="text-[11px] text-[var(--text-muted)]">
                     连中 {examStats.streak} · 最佳 {examStats.bestStreak}
                   </div>
                   <button
@@ -2076,7 +2076,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                       setOnlyWeakMode(false);
                       setExamStats({ hits: 0, attempts: 0, streak: 0, bestStreak: 0, missedCounts: {} });
                     }}
-                    className="text-[11px] font-serif text-[#8A7662] hover:text-[#A6281D] inline-flex items-center gap-1 mt-0.5"
+                    className="text-[11px] font-serif text-[var(--text-subtle)] hover:text-[var(--accent)] inline-flex items-center gap-1 mt-0.5"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>重置战绩</span>
@@ -2087,23 +2087,23 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
               {/* Exam Clues */}
               <div className="space-y-3 text-xs">
                 {(examDifficulty === 'standard' || examStatus === 'correct' || examShowHint) && (
-                  <div className="pb-3 border-b border-[#E8DBC5] space-y-1">
-                    <div className="font-serif font-bold text-[#A6281D] flex items-center gap-1.5">
+                  <div className="pb-3 border-b border-[var(--card-border-subtle)] space-y-1">
+                    <div className="font-serif font-bold text-[var(--accent)] flex items-center gap-1.5">
                       <Target className="w-3.5 h-3.5" />
                       <span>《灵枢·骨度》定位考题线索</span>
                     </div>
-                    <p className="text-[#2A2016] leading-relaxed font-serif">
+                    <p className="text-[var(--text-main)] leading-relaxed font-serif">
                       {examTargetPoint.boneBenchmark}
                     </p>
                   </div>
                 )}
 
                 {examTargetRecord && (
-                  <div className="pb-3 border-b border-[#E8DBC5] space-y-1">
-                    <div className="font-serif font-bold text-[#6B5644]">
+                  <div className="pb-3 border-b border-[var(--card-border-subtle)] space-y-1">
+                    <div className="font-serif font-bold text-[var(--text-muted)]">
                       {examDifficulty === 'clinical' ? '【辨证考题】患者主诉与临床主治证候' : '临床主治证候'}
                     </div>
-                    <p className="text-[#2A2016] leading-relaxed font-serif">
+                    <p className="text-[var(--text-main)] leading-relaxed font-serif">
                       {examTargetRecord.indications}
                     </p>
                   </div>
@@ -2111,8 +2111,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
 
                 {examShowHint || examStatus === 'correct' ? (
                   <div className="song-marginalia-note space-y-1">
-                    <div className="font-serif font-bold text-[#A6281D]">倪师讲课口诀提示</div>
-                    <p className="text-[#2A2016] leading-relaxed font-serif">
+                    <div className="font-serif font-bold text-[var(--accent)]">倪师讲课口诀提示</div>
+                    <p className="text-[var(--text-main)] leading-relaxed font-serif">
                       {examTargetRecord?.niNeedleMethod || examTargetPoint.cunFormula}
                     </p>
                   </div>
@@ -2120,7 +2120,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                   <button
                     type="button"
                     onClick={() => setExamShowHint(true)}
-                    className="text-xs font-serif text-[#B45309] hover:underline font-semibold"
+                    className="text-xs font-serif text-[var(--gold)] hover:underline font-semibold"
                   >
                     {examDifficulty === 'clinical'
                       ? '显示《灵枢》骨度与倪师口诀提示 →'
@@ -2131,12 +2131,12 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
 
               {/* Exam Result Banner */}
               {examStatus === 'correct' && (
-                <div className="border border-[#2C6A4F]/50 bg-[#FBF6EB] p-3.5 space-y-2 text-xs font-serif">
-                  <div className="flex items-center gap-1.5 text-[#2C6A4F] font-bold">
+                <div className="border border-[var(--jade-border)] bg-[var(--card-bg)] p-3.5 space-y-2 text-xs font-serif">
+                  <div className="flex items-center gap-1.5 text-[var(--jade)] font-bold">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>中穴出水！准确命中「{examTargetPoint.name}」</span>
                   </div>
-                  <p className="text-[#6B5644] leading-relaxed">
+                  <p className="text-[var(--text-muted)] leading-relaxed">
                     {examTargetPoint.cunFormula}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -2144,7 +2144,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenReference({ type: 'acupoint', id: examTargetRecord.name })}
-                        className="text-[#A6281D] font-bold hover:underline inline-flex items-center gap-1"
+                        className="text-[var(--accent)] font-bold hover:underline inline-flex items-center gap-1"
                       >
                         <BookOpen className="w-3.5 h-3.5" />
                         <span>展开朱批浮笺看禁忌</span>
@@ -2153,7 +2153,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     <button
                       type="button"
                       onClick={() => pickNextExamTarget(examTargetPoint.id)}
-                      className="px-3 py-1 bg-[#2C6A4F] text-[#FBF6EB] font-bold hover:opacity-90 transition-opacity ml-auto"
+                      className="px-3 py-1 bg-[var(--jade-solid)] text-[var(--accent-on-solid)] font-bold hover:opacity-90 transition-opacity ml-auto"
                     >
                       下一考签 →
                     </button>
@@ -2162,35 +2162,35 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
               )}
 
               {examStatus === 'wrong' && examLastGuess && (
-                <div className="border border-[#A6281D]/40 bg-[#FBF6EB] p-3.5 space-y-2 text-xs font-serif">
-                  <div className="flex items-center gap-1.5 text-[#A6281D] font-bold">
+                <div className="border border-[var(--accent-border)] bg-[var(--card-bg)] p-3.5 space-y-2 text-xs font-serif">
+                  <div className="flex items-center gap-1.5 text-[var(--accent)] font-bold">
                     <XCircle className="w-4 h-4" />
                     <span>
                       未中目标 · 方才误点「{examLastGuess.name}」（{examLastGuess.meridian}）
                     </span>
                   </div>
-                  <p className="text-[#6B5644]">
+                  <p className="text-[var(--text-muted)]">
                     已自动计入薄弱错穴榜，请于左侧铜人重刺，或直接揭晓本穴定位。
                   </p>
                 </div>
               )}
 
               {/* Exam Controls */}
-              <div className="pt-2 border-t border-[#E8DBC5] flex items-center justify-between gap-2 text-xs font-serif">
+              <div className="pt-2 border-t border-[var(--card-border-subtle)] flex items-center justify-between gap-2 text-xs font-serif">
                 <button
                   type="button"
                   onClick={() => {
                     setExamStatus('correct');
                     triggerStrikeRipple(examTargetPoint.x, examTargetPoint.y, 'jade');
                   }}
-                  className="text-[#6B5644] hover:text-[#A6281D] hover:underline"
+                  className="text-[var(--text-muted)] hover:text-[var(--accent)] hover:underline"
                 >
                   揭晓此穴位置
                 </button>
                 <button
                   type="button"
                   onClick={() => pickNextExamTarget(examTargetPoint.id)}
-                  className="px-3 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D] font-bold transition-colors"
+                  className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] font-bold transition-colors"
                 >
                   换一考签
                 </button>
@@ -2201,23 +2201,23 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
             <div className="space-y-4">
               {/* Active Classic Pairing Banner when demonstrating a pair on the bronze statue */}
               {activePairDemo && (
-                <div className="border border-[#A6281D]/55 bg-[#FBF6EB] p-4 space-y-2.5 text-xs font-serif">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#E8DBC5] pb-2">
+                <div className="border border-[var(--accent-border)] bg-[var(--card-bg)] p-4 space-y-2.5 text-xs font-serif">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--card-border-subtle)] pb-2">
                     <div className="flex items-center gap-2">
                       <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">对穴连线</span>
-                      <strong className="text-sm text-[#A6281D]">{activePairDemo.name}</strong>
+                      <strong className="text-sm text-[var(--accent)]">{activePairDemo.name}</strong>
                     </div>
                     {onSelectPairName && (
                       <button
                         type="button"
                         onClick={() => onSelectPairName(null)}
-                        className="text-[11px] text-[#6B5644] hover:text-[#A6281D] underline"
+                        className="text-[11px] text-[var(--text-muted)] hover:text-[var(--accent)] underline"
                       >
                         退出连线
                       </button>
                     )}
                   </div>
-                  <p className="text-[#2A2016] leading-relaxed">{activePairDemo.formulaNote}</p>
+                  <p className="text-[var(--text-main)] leading-relaxed">{activePairDemo.formulaNote}</p>
                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     {[activePairDemo.pointA, activePairDemo.pointB].map((pt) => {
                       const rec = findAcupointRecord(pt.name);
@@ -2230,7 +2230,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                             onSelectPoint(rec);
                             onOpenReference?.({ type: 'acupoint', id: rec.name });
                           }}
-                          className="px-2.5 py-1 border border-[#A6281D]/50 text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] font-bold transition-colors"
+                          className="px-2.5 py-1 border border-[var(--accent-border)] text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] font-bold transition-colors"
                         >
                           查看「{pt.label}」浮笺
                         </button>
@@ -2240,17 +2240,17 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                 </div>
               )}
 
-              <div className="border border-[#D8C6A8] bg-[#F4EBD9]/55 p-5 space-y-4">
-              <div className="flex items-start justify-between flex-wrap gap-2 border-b border-[#E8DBC5] pb-3.5">
+              <div className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-5 space-y-4">
+              <div className="flex items-start justify-between flex-wrap gap-2 border-b border-[var(--card-border-subtle)] pb-3.5">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-serif">
-                    <span className="text-[#2C6A4F] font-semibold">
+                    <span className="text-[var(--jade)] font-semibold">
                       {activePrecisionPoint.meridian}
                     </span>
-                    <span className="text-[#8A7662]" aria-hidden="true">·</span>
-                    <span className="text-[#6B5644]">{VIEW_LABELS[activePrecisionPoint.view]}图版</span>
+                    <span className="text-[var(--text-subtle)]" aria-hidden="true">·</span>
+                    <span className="text-[var(--text-muted)]">{VIEW_LABELS[activePrecisionPoint.view]}图版</span>
                   </div>
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-1 tracking-tight leading-snug">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] mt-1 tracking-tight leading-snug">
                     {activePrecisionPoint.name}
                   </h3>
                 </div>
@@ -2262,36 +2262,36 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
               </div>
 
               {/* Anatomical Benchmark */}
-              <div className="space-y-1 text-xs pb-3 border-b border-[#E8DBC5]">
-                <div className="text-[#A6281D] flex items-center gap-1.5 font-serif font-bold">
+              <div className="space-y-1 text-xs pb-3 border-b border-[var(--card-border-subtle)]">
+                <div className="text-[var(--accent)] flex items-center gap-1.5 font-serif font-bold">
                   <Crosshair className="w-3.5 h-3.5" />
                   <span>解剖骨度基准标志</span>
                 </div>
-                <p className="text-[#2A2016] leading-relaxed font-serif">
+                <p className="text-[var(--text-main)] leading-relaxed font-serif">
                   {activePrecisionPoint.boneBenchmark}
                 </p>
               </div>
 
               {/* Cun Formula */}
-              <div className="space-y-1 text-xs pb-3 border-b border-[#E8DBC5]">
-                <div className="text-[#B45309] flex items-center gap-1.5 font-serif font-bold">
+              <div className="space-y-1 text-xs pb-3 border-b border-[var(--card-border-subtle)]">
+                <div className="text-[var(--gold)] flex items-center gap-1.5 font-serif font-bold">
                   <Ruler className="w-3.5 h-3.5" />
                   <span>《灵枢》同身寸折算心法</span>
                 </div>
-                <p className="text-[#2A2016] leading-relaxed font-serif">
+                <p className="text-[var(--text-main)] leading-relaxed font-serif">
                   {activePrecisionPoint.cunFormula}
                 </p>
               </div>
 
               {/* Safety / Contraindication Quick Preview */}
-              <div className="space-y-1 text-xs pb-3 border-b border-[#E8DBC5]">
+              <div className="space-y-1 text-xs pb-3 border-b border-[var(--card-border-subtle)]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#A6281D] flex items-center gap-1.5 font-serif font-bold">
+                  <span className="text-[var(--accent)] flex items-center gap-1.5 font-serif font-bold">
                     <ShieldAlert className="w-3.5 h-3.5" />
                     <span>针灸操作禁忌 · {activeSafetyGuide.cautionTitle}</span>
                   </span>
                 </div>
-                <p className="text-[#6B5644] leading-relaxed font-serif">
+                <p className="text-[var(--text-muted)] leading-relaxed font-serif">
                   {activeSafetyGuide.contraindications}
                 </p>
               </div>
@@ -2299,11 +2299,11 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
               {/* Emergency Method (Song Marginalia Note) */}
               {activePrecisionPoint.isEmergency9 && activePrecisionPoint.emergencyMethod && (
                 <div className="song-marginalia-note space-y-1 text-xs">
-                  <div className="text-[#A6281D] flex items-center gap-1.5 font-serif font-bold">
+                  <div className="text-[var(--accent)] flex items-center gap-1.5 font-serif font-bold">
                     <Zap className="w-3.5 h-3.5" />
                     <span>倪师急救刺血灸法要诀</span>
                   </div>
-                  <p className="text-[#2A2016] leading-relaxed font-serif">
+                  <p className="text-[var(--text-main)] leading-relaxed font-serif">
                     {activePrecisionPoint.emergencyMethod}
                   </p>
                 </div>
@@ -2317,7 +2317,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     onClick={() =>
                       onOpenReference({ type: 'acupoint', id: activeAcupointRecord.name })
                     }
-                    className="flex-1 py-2 px-3.5 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="flex-1 py-2 px-3.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>展开朱批浮笺 · 讲课要点与禁忌</span>
@@ -2327,7 +2327,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveView(activePrecisionPoint.view)}
-                    className="px-2.5 py-2 border border-[#D8C6A8] bg-[#FBF6EB] text-[11px] text-[#A6281D] hover:border-[#A6281D] font-serif font-bold inline-flex items-center gap-0.5 whitespace-nowrap shrink-0"
+                    className="px-2.5 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] text-[11px] text-[var(--accent)] hover:border-[var(--accent)] font-serif font-bold inline-flex items-center gap-0.5 whitespace-nowrap shrink-0"
                   >
                     <span>局部精图</span>
                     <ArrowUpRight className="w-3 h-3" />
@@ -2339,10 +2339,10 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
           )}
 
           {/* Emergency 9 Acupoints Quick Index Ledger */}
-          <div className="border border-[#D8C6A8] bg-[#FBF6EB] p-4 space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-[#E8DBC5]">
-              <div className="text-xs font-bold text-[#2A2016] font-serif flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5 text-[#A6281D]" />
+          <div className="border border-[var(--card-border)] bg-[var(--card-bg)] p-4 space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-[var(--card-border-subtle)]">
+              <div className="text-xs font-bold text-[var(--text-main)] font-serif flex items-center gap-1.5">
+                <Award className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span>倪师《人纪·急救九针》极速索引</span>
               </div>
               <button
@@ -2352,7 +2352,7 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                   setIsTourPlaying(false);
                   setActiveView('emergency9');
                 }}
-                className="text-[11px] font-serif text-[#A6281D] hover:underline whitespace-nowrap"
+                className="text-[11px] font-serif text-[var(--accent)] hover:underline whitespace-nowrap"
               >
                 全图总览
               </button>
@@ -2375,8 +2375,8 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
                     }}
                     className={`px-2 py-1.5 border text-center transition-colors truncate font-serif ${
                       isSelected
-                        ? 'bg-[#A6281D] text-[#FBF6EB] border-[#8F2016] font-bold'
-                        : 'bg-[#F4EBD9]/70 border-[#D8C6A8] text-[#2A2016] hover:border-[#A6281D]'
+                        ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] border-[var(--accent-hover)] font-bold'
+                        : 'bg-[var(--bg-surface-soft)] border-[var(--card-border)] text-[var(--text-main)] hover:border-[var(--accent)]'
                     }`}
                   >
                     <span className="font-mono tabular-nums mr-0.5">{ep.emergencyOrder}.</span>
@@ -2389,24 +2389,24 @@ export const HumanBodyMap: React.FC<BodyMapProps> = ({
 
           {/* Classical Meridian Legend & Classical Verse */}
           {activeMeridianSpec && (
-            <div className="border border-[#E8DBC5] bg-[#FBF6EB] px-4 py-3 space-y-2 text-[11px] font-serif">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[#6B5644]">
-                <span className="font-bold text-[#2A2016]">经色图例：</span>
+            <div className="border border-[var(--card-border-subtle)] bg-[var(--card-bg)] px-4 py-3 space-y-2 text-[11px] font-serif">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-muted)]">
+                <span className="font-bold text-[var(--text-main)]">经色图例：</span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-[1.5px] bg-[#A6281D] inline-block" />
+                  <span className="w-3 h-[1.5px] bg-[var(--accent-solid)] inline-block" />
                   <span>任督 / 心 / 心包</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-[1.5px] bg-[#2C6A4F] inline-block" />
+                  <span className="w-3 h-[1.5px] bg-[var(--jade-solid)] inline-block" />
                   <span>肺脾膀胱肾胆肝</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-3 h-[1.5px] bg-[#B45309] inline-block" />
+                  <span className="w-3 h-[1.5px] bg-[var(--gold-solid)] inline-block" />
                   <span>大肠 / 胃 / 小肠 / 三焦</span>
                 </span>
               </div>
-              <p className="text-[#6B5644] leading-relaxed border-t border-[#E8DBC5] pt-2">
-                <strong className="text-[#2A2016]">《灵枢·经脉》：</strong>
+              <p className="text-[var(--text-muted)] leading-relaxed border-t border-[var(--card-border-subtle)] pt-2">
+                <strong className="text-[var(--text-main)]">《灵枢·经脉》：</strong>
                 {activeMeridianSpec.classicalVerse}
               </p>
             </div>

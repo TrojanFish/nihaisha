@@ -28,6 +28,13 @@ import {
   subscribeStudyActivity,
   subscribeSavedPrescriptions,
 } from '../utils/studyProgress';
+import {
+  getClinicalCaseDraft,
+  getClinicalCaseDraftCount,
+  getSavedClinicalRecords,
+  subscribeClinicalCaseDraft,
+  subscribeSavedClinicalRecords,
+} from '../utils/clinicalCaseSession';
 import { flashcardsData } from '../data/flashcards';
 import {
   calculateFourPillars,
@@ -49,6 +56,7 @@ import {
   Tag,
   X,
   BookOpen,
+  ClipboardList,
 } from 'lucide-react';
 
 interface HomeMonographProps {
@@ -57,6 +65,7 @@ interface HomeMonographProps {
   recentItems: RecentStudyItem[];
   bookmarks: SavedBookmark[];
   onOpenBackup?: (tab?: StudyArchiveTab) => void;
+  onOpenCaseDrawer?: () => void;
 }
 
 const NEWCOMER_PATHS: Array<{
@@ -176,13 +185,18 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
   recentItems,
   bookmarks,
   onOpenBackup,
+  onOpenCaseDrawer,
 }) => {
   const [query, setQuery] = useState('');
   const [mergedCases, setMergedCases] = useState<MergedCase[]>([]);
   const [casesLoading, setCasesLoading] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const [deskTab, setDeskTab] = useState<'starter' | 'recent' | 'bookmarks'>(() =>
-    recentItems.length > 0 ? 'recent' : 'starter'
+  const [deskTab, setDeskTab] = useState<'starter' | 'recent' | 'bookmarks' | 'case'>(() =>
+    getClinicalCaseDraftCount(getClinicalCaseDraft()) > 0
+      ? 'case'
+      : recentItems.length > 0
+      ? 'recent'
+      : 'starter'
   );
 
   const [studyVersion, setStudyVersion] = useState(0);
@@ -193,11 +207,15 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
     const u1 = subscribeFlashcardSrs(bump);
     const u2 = subscribeStudyActivity(bump);
     const u3 = subscribeSavedPrescriptions(bump);
+    const u4 = subscribeClinicalCaseDraft(bump);
+    const u5 = subscribeSavedClinicalRecords(bump);
     return () => {
       clearInterval(timer);
       u1();
       u2();
       u3();
+      u4();
+      u5();
     };
   }, []);
 
@@ -250,6 +268,9 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
       n => n.content.trim().length > 0
     ).length;
     const savedRxCount = getSavedPrescriptions().length;
+    const caseDraft = getClinicalCaseDraft();
+    const caseDraftCount = getClinicalCaseDraftCount(caseDraft);
+    const savedCasesCount = getSavedClinicalRecords().length;
 
     const shortLunar = lunar.label.replace(/^农历\s*\d+年/, '');
 
@@ -266,6 +287,9 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
       todayReviews: streak.todayCount,
       chapterNotesCount,
       savedRxCount,
+      caseDraft,
+      caseDraftCount,
+      savedCasesCount,
     };
   }, [now, bookmarks, studyVersion]);
 
@@ -335,6 +359,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
           title: `${h.name} · ${h.grade}`,
           subtitle: h.niCommentary,
           categoryLabel: '本草',
+          refTarget: { type: 'bencao', id: h.id },
         });
       });
 
@@ -447,7 +472,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-12 sm:space-y-14">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-11 sm:space-y-12">
       {/* 1. Asymmetric Song-Edition Opening Spread */}
       <section className="song-frame py-7 sm:py-9">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -462,23 +487,23 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 漢唐經方
               </span>
               <span className="song-fishtail-glyph song-fishtail-glyph-accent opacity-80" />
-              <span className="w-px h-8 bg-[#D8C6A8]" />
-              <span className="vertical-marginalia text-[11px] text-[#8A7662] font-serif opacity-75">
+              <span className="w-px h-8 bg-[var(--card-border)]" />
+              <span className="vertical-marginalia text-[11px] text-[var(--text-subtle)] font-serif opacity-75">
                 陽化氣陰成形
               </span>
             </div>
 
             <div className="flex-1 min-w-0 space-y-5">
-              <div className="text-xs font-serif tracking-[0.2em] text-[#6B5644]">
+              <div className="text-xs font-serif tracking-[0.2em] text-[var(--text-muted)]">
                 人纪五经 · 天纪三道 · 地纪药石 · 佛州汉唐医案
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-[#2A2016] leading-[1.2] tracking-[0.03em]">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold text-[var(--text-main)] leading-[1.2] tracking-[0.03em]">
                 经方书房，
-                <span className="text-[#A6281D] block sm:inline">案头即临证</span>
+                <span className="text-[var(--accent)] block sm:inline">案头即临证</span>
               </h1>
 
-              <p className="text-sm sm:text-base font-serif text-[#6B5644] max-w-xl leading-[1.88] tracking-[0.03em]">
+              <p className="text-sm sm:text-base font-serif text-[var(--text-muted)] max-w-xl leading-[1.88] tracking-[0.03em]">
                 贯通人纪、天纪与地纪药石，融十三部典籍朱批、伤寒金匮经方、本草药对、脉腹诊法、针灸配穴、1,257 例汉唐真案与紫微易理相法于一案。
               </p>
 
@@ -496,21 +521,21 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                       }
                     }
                   }}
-                  className="flex items-center bg-[#FBF6EB] border-b-2 border-[#2A2016] focus-within:border-[#A6281D] px-3 py-2.5 transition-colors"
+                  className="flex items-center bg-[var(--card-bg)] border-b-2 border-[var(--text-main)] focus-within:border-[var(--accent)] px-3 py-2.5 transition-colors"
                 >
-                  <Search className="w-4 h-4 text-[#A6281D] shrink-0 mr-2.5" />
+                  <Search className="w-4 h-4 text-[var(--accent)] shrink-0 mr-2.5" />
                   <input
                     type="text"
                     value={query}
                     onChange={e => setQuery(e.target.value)}
-                    placeholder="搜日常症状（失眠、怕冷、胃痛），或方名、穴位、卦象..."
-                    className="w-full bg-transparent text-sm sm:text-base text-[#2A2016] placeholder-[#8A7662] focus:outline-none"
+                    placeholder="搜日常症状（失眠、怕冷、胃痛），或方名、本草、穴位、卦象..."
+                    className="w-full bg-transparent text-sm sm:text-base text-[var(--text-main)] placeholder-[var(--text-subtle)] focus:outline-none"
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery('')}
-                      className="p-1 text-[#6B5644] hover:text-[#2A2016]"
+                      className="p-1 text-[var(--text-muted)] hover:text-[var(--text-main)]"
                       aria-label="清空检索"
                     >
                       <X className="w-4 h-4" />
@@ -518,7 +543,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                   )}
                   <button
                     type="submit"
-                    className="ml-2 px-3.5 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] text-white text-xs font-medium whitespace-nowrap transition-colors"
+                    className="ml-2 px-3.5 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-medium whitespace-nowrap transition-colors"
                   >
                     检阅
                   </button>
@@ -526,9 +551,9 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
 
                 {/* Live Search Dropdown with Dual Actions (朱批浮笺 preview OR Full Page) */}
                 {q && (
-                  <div className="absolute left-0 right-0 z-30 mt-1 bg-[#FBF6EB] border border-[#D8C6A8] shadow-xl divide-y divide-[#E8DBC5] max-h-80 overflow-y-auto">
+                  <div className="absolute left-0 right-0 z-30 mt-1 bg-[var(--card-bg)] border border-[var(--card-border)] shadow-xl divide-y divide-[var(--card-border-subtle)] max-h-80 overflow-y-auto">
                     {searchResults.length === 0 ? (
-                      <div className="px-4 py-5 text-center text-xs text-[#6B5644]">
+                      <div className="px-4 py-5 text-center text-xs text-[var(--text-muted)]">
                         {casesLoading
                           ? '正在检索 1,257 例医案与典籍...'
                           : `未找到与 “${q}” 匹配的条目`}
@@ -537,7 +562,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                       searchResults.map(item => (
                         <div
                           key={item.key}
-                          className="px-4 py-2.5 hover:bg-[#F4EBD9]/75 transition-colors flex items-center justify-between gap-3"
+                          className="px-4 py-2.5 hover:bg-[var(--bg-surface-hover)] transition-colors flex items-center justify-between gap-3"
                         >
                           <button
                             type="button"
@@ -545,14 +570,14 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                             className="text-left min-w-0 flex-1 group"
                           >
                             <div className="flex items-center gap-2 text-xs">
-                              <span className="text-[#A6281D] font-medium shrink-0">
+                              <span className="text-[var(--accent)] font-medium shrink-0">
                                 {item.categoryLabel}
                               </span>
-                              <span className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] truncate">
+                              <span className="font-serif font-bold text-sm text-[var(--text-main)] group-hover:text-[var(--accent)] truncate">
                                 {item.title}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                            <p className="text-[11px] text-[var(--text-muted)] line-clamp-1 mt-0.5">
                               {item.subtitle}
                             </p>
                           </button>
@@ -561,7 +586,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenReference(item.refTarget!)}
-                              className="px-2 py-1 text-[11px] border border-[#D8C6A8] text-[#A6281D] hover:bg-[#A6281D] hover:text-white transition-colors shrink-0"
+                              className="px-2 py-1 text-[11px] border border-[var(--card-border)] text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] transition-colors shrink-0"
                             >
                               朱批速览
                             </button>
@@ -573,14 +598,14 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 )}
 
                 {/* Quiet Quick Query Strip */}
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[#6B5644]">
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--text-muted)]">
                   <span>速查示例：</span>
                   {QUICK_QUERIES.map(item => (
                     <button
                       key={item.label}
                       type="button"
                       onClick={() => setQuery(item.query)}
-                      className="text-[#4A3B2C] hover:text-[#A6281D] underline decoration-[#D8C6A8] hover:decoration-[#A6281D] underline-offset-4 transition-colors"
+                      className="text-[var(--text-main)] hover:text-[var(--accent)] underline decoration-[var(--card-border)] hover:decoration-[var(--accent)] underline-offset-4 transition-colors"
                     >
                       {item.label}
                     </button>
@@ -589,21 +614,21 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               </div>
 
               {/* Unboxed Archival Metrics + Trust Note (Live Dataset Counts) */}
-              <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[#6B5644] tabular-nums">
+              <div className="pt-3 border-t border-[var(--card-border-subtle)] flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-[var(--text-muted)] tabular-nums">
                 <span>{booksData.length} 部典籍</span>
-                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span aria-hidden="true" className="text-[var(--card-border)]">·</span>
                 <span>{formulasData.length} 首经方</span>
-                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span aria-hidden="true" className="text-[var(--card-border)]">·</span>
                 <span>{bencaoHerbsData.length} 味本草</span>
-                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span aria-hidden="true" className="text-[var(--card-border)]">·</span>
                 <span>{hantangData.length} 首 HT 方</span>
-                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span aria-hidden="true" className="text-[var(--card-border)]">·</span>
                 <span>{acupunctureData.length} 穴位</span>
-                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span aria-hidden="true" className="text-[var(--card-border)]">·</span>
                 <span>1,257 例医案</span>
-                <span aria-hidden="true" className="text-[#C4B091]">·</span>
+                <span aria-hidden="true" className="text-[var(--card-border)]">·</span>
                 <span>{hexagramsData.length} 卦象数</span>
-                <span className="w-full text-[11px] text-[#8A7662] mt-1">
+                <span className="w-full text-[11px] text-[var(--text-subtle)] mt-1">
                   学术研读与文化整理 · 临证用药请在执业中医师指导下辨证施治
                 </span>
               </div>
@@ -611,7 +636,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
           </div>
 
           {/* Right Celestial Dial Column (5 cols) */}
-          <div className="lg:col-span-5 lg:border-l lg:border-[#D8C6A8] lg:pl-8 flex flex-col items-center justify-between gap-5">
+          <div className="lg:col-span-5 lg:border-l lg:border-[var(--card-border)] lg:pl-8 flex flex-col items-center justify-between gap-5">
             <ShichenDial
               now={now}
               onNavigate={onNavigate}
@@ -619,18 +644,18 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             />
 
             {/* Today's Astronomical & Study Desk Strip (今日天时案头) */}
-            <div className="w-full max-w-[340px] border-t border-b border-[#D8C6A8] py-3 grid grid-cols-3 divide-x divide-[#E8DBC5] text-center">
+            <div className="w-full max-w-[340px] border-t border-b border-[var(--card-border)] py-3 grid grid-cols-3 divide-x divide-[var(--card-border-subtle)] text-center">
               <button
                 type="button"
                 onClick={() => onNavigate('solar_terms')}
                 className="px-1.5 group transition-colors"
                 title="查看二十四节气天时养生"
               >
-                <div className="text-[10px] font-serif text-[#8A7662] tracking-wider">今日节气</div>
-                <div className="font-serif font-bold text-sm text-[#A6281D] group-hover:underline mt-0.5">
+                <div className="text-[10px] font-serif text-[var(--text-subtle)] tracking-wider">今日节气</div>
+                <div className="font-serif font-bold text-sm text-[var(--accent)] group-hover:underline mt-0.5">
                   {todayCelestial.currentTerm}
                 </div>
-                <div className="text-[10px] font-mono tabular-nums text-[#6B5644] mt-0.5 truncate">
+                <div className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5 truncate">
                   距{todayCelestial.nextTerm}{todayCelestial.daysToNext}日
                 </div>
               </button>
@@ -641,11 +666,11 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 className="px-1.5 group transition-colors"
                 title="进入紫微斗数与四柱干支排盘"
               >
-                <div className="text-[10px] font-serif text-[#8A7662] tracking-wider">干支历象</div>
-                <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] mt-0.5">
+                <div className="text-[10px] font-serif text-[var(--text-subtle)] tracking-wider">干支历象</div>
+                <div className="font-serif font-bold text-sm text-[var(--text-main)] group-hover:text-[var(--accent)] mt-0.5">
                   {todayCelestial.dayGanzhi}日
                 </div>
-                <div className="text-[10px] font-serif text-[#6B5644] mt-0.5 truncate">
+                <div className="text-[10px] font-serif text-[var(--text-muted)] mt-0.5 truncate">
                   {todayCelestial.yearGanzhi} · {todayCelestial.shortLunar}
                 </div>
               </button>
@@ -656,11 +681,11 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 className="px-1.5 group transition-colors"
                 title="进入案头记忆复习卡与分卷朱批"
               >
-                <div className="text-[10px] font-serif text-[#8A7662] tracking-wider">今日案头</div>
-                <div className="font-mono tabular-nums font-bold text-sm text-[#2C6A4F] group-hover:underline mt-0.5">
+                <div className="text-[10px] font-serif text-[var(--text-subtle)] tracking-wider">今日案头</div>
+                <div className="font-mono tabular-nums font-bold text-sm text-[var(--jade)] group-hover:underline mt-0.5">
                   待温 {todayCelestial.dueTodayCount}
                 </div>
-                <div className="text-[10px] font-serif text-[#6B5644] mt-0.5 truncate">
+                <div className="text-[10px] font-serif text-[var(--text-muted)] mt-0.5 truncate">
                   连续 {todayCelestial.streakDays} 日
                 </div>
               </button>
@@ -669,110 +694,39 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
         </div>
       </section>
 
-      {/* 1.5 Compact Daily Study Dashboard Strip (今日功课案头) */}
-      <section aria-label="今日功课案头" className="song-sheet border border-[#D8C6A8]">
-        <div className="px-4 sm:px-6 py-2.5 border-b border-[#E8DBC5] bg-[#F4EBD9]/65 flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">功课案头</span>
-            <span className="font-serif font-bold text-xs sm:text-sm text-[#2A2016] tracking-[0.06em]">
-              今日研习日课 · SM-2 记忆与验方进度
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('flashcards')}
-            className="text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4 inline-flex items-center gap-1"
-          >
-            <span>立即开启今日温习</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 divide-x divide-[#E8DBC5]">
-          <button
-            type="button"
-            onClick={() => onNavigate('flashcards')}
-            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
-          >
-            <div className="text-[11px] font-serif text-[#8A7662]">SM-2 今日待温闪卡</div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="font-mono tabular-nums text-xl font-bold text-[#A6281D]">
-                {todayCelestial.dueTodayCount}
-              </span>
-              <span className="text-xs font-serif text-[#6B5644]">张</span>
-            </div>
-            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#A6281D] mt-0.5">
-              今日已温 {todayCelestial.todayReviews} 次 →
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('flashcards')}
-            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
-          >
-            <div className="text-[11px] font-serif text-[#8A7662]">连续研习功课</div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="font-mono tabular-nums text-xl font-bold text-[#2C6A4F]">
-                {todayCelestial.streakDays}
-              </span>
-              <span className="text-xs font-serif text-[#6B5644]">天</span>
-            </div>
-            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#2C6A4F] mt-0.5">
-              查看 84 日研习热力图 →
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('reader')}
-            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
-          >
-            <div className="text-[11px] font-serif text-[#8A7662]">典籍分卷朱批</div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="font-mono tabular-nums text-xl font-bold text-[#2A2016]">
-                {todayCelestial.chapterNotesCount}
-              </span>
-              <span className="text-xs font-serif text-[#6B5644]">篇</span>
-            </div>
-            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#A6281D] mt-0.5">
-              展卷续写经文眉批 →
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('converter')}
-            className="p-4 text-left hover:bg-[#F4EBD9]/55 transition-colors group"
-          >
-            <div className="text-[11px] font-serif text-[#8A7662]">个人合方验方集</div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="font-mono tabular-nums text-xl font-bold text-[#B45309]">
-                {todayCelestial.savedRxCount}
-              </span>
-              <span className="text-xs font-serif text-[#6B5644]">首</span>
-            </div>
-            <div className="text-[11px] font-serif text-[#8A7662] group-hover:text-[#A6281D] mt-0.5">
-              进入合方配伍算盘 →
-            </div>
-          </button>
-        </div>
-      </section>
-
-      {/* 2. Personal Study Desk: Starter Paths / Continue Studying / Bookmarks */}
-      <section className="space-y-5">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#D8C6A8] pb-2.5">
-          <div className="flex items-center gap-6 flex-wrap">
+      {/* 2. Personal Study Desk: Active Case Sheet / Starter Paths / Continue Studying / Bookmarks */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[var(--card-border)] pb-2.5">
+          <div className="flex items-center gap-5 sm:gap-6 flex-wrap">
             <button
               type="button"
               onClick={() => setDeskTab('starter')}
               className={`font-serif font-bold text-base flex items-center gap-1.5 pb-2.5 -mb-[11px] border-b-2 transition-colors ${
                 deskTab === 'starter'
-                  ? 'border-[#A6281D] text-[#2A2016]'
-                  : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'border-[var(--accent)] text-[var(--text-main)]'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
-              <Compass className="w-4 h-4 text-[#A6281D]" />
+              <Compass className="w-4 h-4 text-[var(--accent)]" />
               <span>{recentItems.length === 0 ? '初次来访 · 从哪起手' : '四径起手'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDeskTab('case')}
+              className={`font-serif font-bold text-base flex items-center gap-1.5 pb-2.5 -mb-[11px] border-b-2 transition-colors ${
+                deskTab === 'case'
+                  ? 'border-[var(--accent)] text-[var(--text-main)]'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
+              }`}
+            >
+              <ClipboardList className="w-4 h-4 text-[var(--accent)]" />
+              <span>当前案笺</span>
+              {(todayCelestial.caseDraftCount > 0 || todayCelestial.savedCasesCount > 0) && (
+                <span className="font-mono tabular-nums text-xs text-[var(--accent)]">
+                  ({todayCelestial.caseDraftCount})
+                </span>
+              )}
             </button>
 
             {recentItems.length > 0 && (
@@ -781,11 +735,11 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 onClick={() => setDeskTab('recent')}
                 className={`font-serif font-bold text-base flex items-center gap-1.5 pb-2.5 -mb-[11px] border-b-2 transition-colors ${
                   deskTab === 'recent'
-                    ? 'border-[#A6281D] text-[#2A2016]'
-                    : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                    ? 'border-[var(--accent)] text-[var(--text-main)]'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
-                <History className="w-4 h-4 text-[#A6281D]" />
+                <History className="w-4 h-4 text-[var(--accent)]" />
                 <span>继续研习</span>
               </button>
             )}
@@ -795,13 +749,13 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               onClick={() => setDeskTab('bookmarks')}
               className={`font-serif font-bold text-base flex items-center gap-1.5 pb-2.5 -mb-[11px] border-b-2 transition-colors ${
                 deskTab === 'bookmarks'
-                  ? 'border-[#A6281D] text-[#2A2016]'
-                  : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'border-[var(--accent)] text-[var(--text-main)]'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
-              <Bookmark className="w-4 h-4 text-[#A6281D]" />
+              <Bookmark className="w-4 h-4 text-[var(--accent)]" />
               <span>我的书签</span>
-              <span className="font-mono tabular-nums text-xs text-[#6B5644]">({bookmarks.length})</span>
+              <span className="font-mono tabular-nums text-xs text-[var(--text-muted)]">({bookmarks.length})</span>
             </button>
           </div>
 
@@ -810,7 +764,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('flashcards')}
-                className="text-xs text-[#A6281D] hover:underline flex items-center gap-1"
+                className="text-xs text-[var(--accent)] hover:underline flex items-center gap-1"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>用收藏做闪卡复习</span>
@@ -823,15 +777,15 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                   onClick={() =>
                     onOpenBackup(deskTab === 'recent' ? 'recent' : 'bookmarks')
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-serif font-bold text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] text-xs font-serif font-bold text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                 >
-                  <Tag className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <Tag className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span>藏书阁检索 / 标类</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenBackup('backup')}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#D8C6A8] bg-[#FBF6EB] text-xs text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] text-xs text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span>备份 / 恢复</span>
@@ -841,26 +795,193 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
           </div>
         </div>
 
-        {deskTab === 'starter' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+        {/* Integrated Compact Daily Study & Archive Strip (unboxed, eliminates stacked KPI bloat) */}
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 px-3.5 py-2 border border-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)] text-xs font-serif">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[var(--text-muted)] tabular-nums">
+            <button
+              type="button"
+              onClick={() => onNavigate('flashcards')}
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              待温闪卡 <strong className="font-mono text-[var(--accent)]">{todayCelestial.dueTodayCount}</strong> 张
+              <span className="text-[var(--text-subtle)] ml-1">（今日已温 {todayCelestial.todayReviews}）</span>
+            </button>
+            <span aria-hidden="true" className="text-[var(--card-border)]">|</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('reader')}
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              典籍眉批 <strong className="font-mono text-[var(--text-main)]">{todayCelestial.chapterNotesCount}</strong> 篇
+            </button>
+            <span aria-hidden="true" className="text-[var(--card-border)]">|</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('converter')}
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              合方验方 <strong className="font-mono text-[var(--gold)]">{todayCelestial.savedRxCount}</strong> 首
+            </button>
+            <span aria-hidden="true" className="text-[var(--card-border)]">|</span>
+            <button
+              type="button"
+              onClick={() => (onOpenCaseDrawer ? onOpenCaseDrawer() : setDeskTab('case'))}
+              className="hover:text-[var(--accent)] transition-colors"
+            >
+              归档医案 <strong className="font-mono text-[var(--jade)]">{todayCelestial.savedCasesCount}</strong> 份
+            </button>
+          </div>
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => onNavigate('cases', 'simulator')}
+              className="text-xs font-serif font-bold text-[var(--jade)] hover:underline underline-offset-4 inline-flex items-center gap-1"
+            >
+              <span>盲测真案演练</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('flashcards')}
+              className="text-xs font-serif font-bold text-[var(--accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
+            >
+              <span>今日日课温习</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {deskTab === 'case' ? (
+          <div className="song-sheet border border-[var(--card-border)] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--card-border-subtle)] pb-4">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">临证合参案笺</span>
+                  <span className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)]">
+                    {todayCelestial.caseDraft.title || '未命名临证案笺'}
+                  </span>
+                </div>
+                <p className="text-xs font-serif text-[var(--text-muted)] leading-relaxed">
+                  {todayCelestial.caseDraft.chiefComplaint
+                    ? `主诉摘要：${todayCelestial.caseDraft.chiefComplaint}`
+                    : '跨脉腹诊法、经方反查、本草药对与针灸配穴随时收入本案，实时校验十八反十九畏并一键送入剂量合方算盘。'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {onOpenCaseDrawer && (
+                  <button
+                    type="button"
+                    onClick={onOpenCaseDrawer}
+                    className="px-4 py-2 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <ClipboardList className="w-3.5 h-3.5" />
+                    <span>{todayCelestial.caseDraftCount > 0 ? '展开案笺合参' : '新建 / 查看归档案笺'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
+              <button
+                type="button"
+                onClick={() => onNavigate('diagnostics')}
+                className="p-3.5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-left transition-colors group"
+              >
+                <div className="text-[11px] font-serif text-[var(--text-subtle)]">诊法体征（脉/腹/压痛）</div>
+                <div className="mt-1 font-mono tabular-nums text-lg font-bold text-[var(--text-main)] group-hover:text-[var(--accent)]">
+                  {todayCelestial.caseDraft.findings.length} 项
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('matcher')}
+                className="p-3.5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-left transition-colors group"
+              >
+                <div className="text-[11px] font-serif text-[var(--text-subtle)]">候选经方</div>
+                <div className="mt-1 font-mono tabular-nums text-lg font-bold text-[var(--accent)]">
+                  {todayCelestial.caseDraft.formulas.length} 首
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('bencao')}
+                className="p-3.5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-left transition-colors group"
+              >
+                <div className="text-[11px] font-serif text-[var(--text-subtle)]">自动合并药味</div>
+                <div className="mt-1 font-mono tabular-nums text-lg font-bold text-[var(--gold)]">
+                  {todayCelestial.caseDraft.herbs.length} 味
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('acupuncture', 'pairing')}
+                className="p-3.5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-left transition-colors group"
+              >
+                <div className="text-[11px] font-serif text-[var(--text-subtle)]">配伍针灸穴位</div>
+                <div className="mt-1 font-mono tabular-nums text-lg font-bold text-[var(--jade)]">
+                  {todayCelestial.caseDraft.acupoints.length} 穴
+                </div>
+              </button>
+            </div>
+
+            {todayCelestial.caseDraftCount > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-serif">
+                {todayCelestial.caseDraft.findings.slice(0, 4).map(f => (
+                  <span
+                    key={f.id}
+                    className="px-2 py-0.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-main)]"
+                  >
+                    {f.category === 'pulse'
+                      ? '脉诊'
+                      : f.category === 'abdomen'
+                      ? '腹诊'
+                      : f.category === 'tender'
+                      ? '压痛'
+                      : f.category === 'xiangfa'
+                      ? '望诊'
+                      : '症候'}{' '}
+                    · {f.title}
+                  </span>
+                ))}
+                {todayCelestial.caseDraft.formulas.slice(0, 4).map(f => (
+                  <span
+                    key={f.id}
+                    className="px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--accent-light)] text-[var(--accent)] font-bold"
+                  >
+                    经方 · {f.name}
+                  </span>
+                ))}
+                {todayCelestial.caseDraft.acupoints.slice(0, 4).map(a => (
+                  <span
+                    key={a.name}
+                    className="px-2 py-0.5 border border-[var(--jade-border)] bg-[var(--jade-soft)] text-[var(--jade)]"
+                  >
+                    针法 · {a.name}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : deskTab === 'starter' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
             {NEWCOMER_PATHS.map(path => (
               <button
                 key={path.key}
                 type="button"
                 onClick={() => handleSelectItem(path)}
-                className="text-left p-5 sm:p-6 bg-[#FBF6EB] hover:bg-[#F4EBD9]/75 group flex flex-col justify-between gap-4 transition-colors"
+                className="text-left p-5 sm:p-6 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] group flex flex-col justify-between gap-4 transition-colors"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-serif font-bold text-[#A6281D]">{path.goalLabel}</span>
-                    <span className="font-serif text-[#8A7662]">{path.numeral}</span>
+                    <span className="font-serif font-bold text-[var(--accent)]">{path.goalLabel}</span>
+                    <span className="font-serif text-[var(--text-subtle)]">{path.numeral}</span>
                   </div>
-                  <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug group-hover:text-[#A6281D] transition-colors">
+                  <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug group-hover:text-[var(--accent)] transition-colors">
                     {path.title}
                   </h3>
-                  <p className="text-xs text-[#6B5644] leading-relaxed">{path.subtitle}</p>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">{path.subtitle}</p>
                 </div>
-                <div className="text-xs font-serif font-bold text-[#2A2016] group-hover:text-[#A6281D] inline-flex items-center gap-1">
+                <div className="text-xs font-serif font-bold text-[var(--text-main)] group-hover:text-[var(--accent)] inline-flex items-center gap-1">
                   <span>{path.cta}</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
@@ -869,24 +990,24 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
           </div>
         ) : deskTab === 'recent' ? (
           <div className="space-y-2.5">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
               {recentItems.slice(0, 3).map((item, idx) => (
                 <button
                   key={`${item.tab}-${item.itemId || idx}`}
                   type="button"
                   onClick={() => handleSelectItem(item)}
-                  className="text-left p-5 sm:p-6 bg-[#FBF6EB] hover:bg-[#F4EBD9]/75 group flex flex-col justify-between gap-3 transition-colors"
+                  className="text-left p-5 sm:p-6 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] group flex flex-col justify-between gap-3 transition-colors"
                 >
                   <div>
-                    <div className="text-xs font-serif font-bold text-[#A6281D]">{item.categoryLabel}</div>
-                    <div className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug group-hover:text-[#A6281D] mt-1.5">
+                    <div className="text-xs font-serif font-bold text-[var(--accent)]">{item.categoryLabel}</div>
+                    <div className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug group-hover:text-[var(--accent)] mt-1.5">
                       {item.title}
                     </div>
-                    <p className="text-xs text-[#6B5644] line-clamp-2 mt-1.5 leading-relaxed">
+                    <p className="text-xs text-[var(--text-muted)] line-clamp-2 mt-1.5 leading-relaxed">
                       {item.subtitle}
                     </p>
                   </div>
-                  <div className="text-xs font-serif text-[#6B5644] group-hover:text-[#A6281D] inline-flex items-center gap-1">
+                  <div className="text-xs font-serif text-[var(--text-muted)] group-hover:text-[var(--accent)] inline-flex items-center gap-1">
                     <span>继续研读</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
@@ -898,7 +1019,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenBackup('recent')}
-                  className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[var(--accent)] hover:underline underline-offset-4"
                 >
                   <span>在藏书阁侧边栏查看与检索全部 {recentItems.length} 条足迹</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -907,41 +1028,41 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
             )}
           </div>
         ) : bookmarks.length === 0 ? (
-          <div className="py-8 px-6 text-center text-xs sm:text-sm font-serif text-[#6B5644] border border-[#D8C6A8] bg-[#FBF6EB]">
+          <div className="py-8 px-6 text-center text-xs sm:text-sm font-serif text-[var(--text-muted)] border border-[var(--card-border)] bg-[var(--card-bg)]">
             暂无书签收藏。阅读典籍或查看经方、医案、穴位、卦象时点击「收藏」，即可归档到此处并生成复习闪卡。
           </div>
         ) : (
           <div className="space-y-2.5">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
               {bookmarks.slice(0, 6).map(bm => {
                 const tags = bm.tags || [];
                 return (
                   <div
                     key={bm.key}
-                    className="p-4 sm:p-5 bg-[#FBF6EB] hover:bg-[#F4EBD9]/60 flex items-start justify-between gap-3 group transition-colors"
+                    className="p-4 sm:p-5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] flex items-start justify-between gap-3 group transition-colors"
                   >
                     <button
                       type="button"
                       onClick={() => handleSelectItem(bm)}
                       className="text-left min-w-0 flex-1"
                     >
-                      <div className="text-[11px] font-serif font-bold text-[#A6281D]">{bm.categoryLabel}</div>
-                      <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D] truncate mt-1">
+                      <div className="text-[11px] font-serif font-bold text-[var(--accent)]">{bm.categoryLabel}</div>
+                      <div className="font-serif font-bold text-sm text-[var(--text-main)] group-hover:text-[var(--accent)] truncate mt-1">
                         {bm.title}
                       </div>
-                      <p className="text-xs text-[#6B5644] line-clamp-1 mt-1">{bm.subtitle}</p>
+                      <p className="text-xs text-[var(--text-muted)] line-clamp-1 mt-1">{bm.subtitle}</p>
                       {tags.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1 mt-2">
                           {tags.slice(0, 3).map(tag => (
                             <span
                               key={tag}
-                              className="px-1.5 py-0.5 text-[10px] border border-[#D8C6A8] bg-[#F4EBD9]/75 text-[#6B5644]"
+                              className="px-1.5 py-0.5 text-[10px] border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)]"
                             >
                               #{tag}
                             </span>
                           ))}
                           {tags.length > 3 && (
-                            <span className="text-[10px] font-mono text-[#8A7662]">
+                            <span className="text-[10px] font-mono text-[var(--text-subtle)]">
                               +{tags.length - 3}
                             </span>
                           )}
@@ -960,7 +1081,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                         })
                       }
                       title="移除书签"
-                      className="p-1 text-[#8A7662] hover:text-[#A6281D]"
+                      className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)]"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -973,7 +1094,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenBackup('bookmarks')}
-                  className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline underline-offset-4"
+                  className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[var(--accent)] hover:underline underline-offset-4"
                 >
                   <span>
                     {bookmarks.length > 6
@@ -990,38 +1111,38 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
 
       {/* 3. Three Spaces Editorial Architecture (三境导览 — Hairlined, Zero Box Fatigue) */}
       <section className="space-y-8">
-        <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[#2A2016] pb-3.5">
-          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-[0.03em] leading-snug inline-flex items-center gap-2.5">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 border-b-2 border-[var(--text-main)] pb-3.5">
+          <h2 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-[0.03em] leading-snug inline-flex items-center gap-2.5">
             <span className="song-fishtail-glyph song-fishtail-glyph-accent" aria-hidden="true" />
             <span>三境全览 · 研学与临证架构</span>
           </h2>
-          <span className="text-xs sm:text-sm font-serif text-[#6B5644] tracking-[0.02em]">
+          <span className="text-xs sm:text-sm font-serif text-[var(--text-muted)] tracking-[0.02em]">
             从「人纪五经」顺序研读，到「临证案台」实时辨证，再到「天时象数」可视化图谱
           </span>
         </div>
 
         {/* Renji 5-Book Authentic Syllabus Strip */}
         <div className="song-sheet p-6 sm:p-8 space-y-5">
-          <div className="flex items-baseline justify-between flex-wrap gap-3 pb-3.5 border-b border-[#E8DBC5]">
+          <div className="flex items-baseline justify-between flex-wrap gap-3 pb-3.5 border-b border-[var(--card-border-subtle)]">
             <div>
-              <span className="text-xs font-serif font-bold text-[#A6281D] tracking-wider">
+              <span className="text-xs font-serif font-bold text-[var(--accent)] tracking-wider">
                 倪师授业原定次序 · 人纪五经阶梯
               </span>
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-1">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug mt-1">
                 零基础系统学习，建议自第一卷《针灸》依次渐进
               </h3>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('reader', 'zhenjiu')}
-              className="text-xs font-serif font-bold text-[#A6281D] hover:underline inline-flex items-center gap-1"
+              className="text-xs font-serif font-bold text-[var(--accent)] hover:underline inline-flex items-center gap-1"
             >
               <span>进入研经书房</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-5 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+          <div className="grid grid-cols-1 sm:grid-cols-5 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
             {RENJI_SYLLABUS.map(step => (
               <button
                 key={step.bookId}
@@ -1035,17 +1156,17 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                     categoryLabel: '研经书房',
                   })
                 }
-                className="text-left p-4 sm:p-5 bg-[#F4EBD9]/55 hover:bg-[#FBF6EB] transition-colors group flex flex-col justify-between gap-2"
+                className="text-left p-4 sm:p-5 bg-[var(--bg-surface-soft)] hover:bg-[var(--card-bg)] transition-colors group flex flex-col justify-between gap-2"
               >
-                <div className="flex items-center justify-between text-xs font-serif text-[#6B5644]">
+                <div className="flex items-center justify-between text-xs font-serif text-[var(--text-muted)]">
                   <span>第{step.order}阶</span>
-                  <ArrowUpRight className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 group-hover:text-[#A6281D]" />
+                  <ArrowUpRight className="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 group-hover:text-[var(--accent)]" />
                 </div>
                 <div>
-                  <div className="font-serif font-bold text-base text-[#2A2016] leading-snug group-hover:text-[#A6281D]">
+                  <div className="font-serif font-bold text-base text-[var(--text-main)] leading-snug group-hover:text-[var(--accent)]">
                     {step.shortTitle}
                   </div>
-                  <div className="text-[11px] font-serif text-[#6B5644] leading-relaxed mt-1">
+                  <div className="text-[11px] font-serif text-[var(--text-muted)] leading-relaxed mt-1">
                     {step.note}
                   </div>
                 </div>
@@ -1054,8 +1175,8 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
           </div>
 
           {/* Direct Companion Bridges: Diji Canon + Acupuncture 5-Law Pairing Studio */}
-          <div className="pt-3 border-t border-[#E8DBC5] flex flex-wrap items-center justify-between gap-3 text-xs font-serif">
-            <span className="text-[#6B5644]">
+          <div className="pt-3 border-t border-[var(--card-border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs font-serif">
+            <span className="text-[var(--text-muted)]">
               进阶拓展：读完人纪五经，可续参《地纪》药石遗稿与针灸五大配穴实操
             </span>
             <div className="flex flex-wrap items-center gap-4">
@@ -1070,7 +1191,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                     categoryLabel: '研经书房',
                   })
                 }
-                className="font-bold text-[#A6281D] hover:underline underline-offset-4 inline-flex items-center gap-1"
+                className="font-bold text-[var(--accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
               >
                 <span>展读《地纪·遗稿考》</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1086,7 +1207,7 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                     categoryLabel: '天时象数',
                   })
                 }
-                className="font-bold text-[#2C6A4F] hover:underline underline-offset-4 inline-flex items-center gap-1"
+                className="font-bold text-[var(--jade)] hover:underline underline-offset-4 inline-flex items-center gap-1"
               >
                 <span>进入针灸五大配穴推演</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1148,30 +1269,30 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {SPACE_DEFINITIONS.map(space => (
             <div key={space.id} className="space-y-4">
-              <div className="pb-3 border-b border-[#D8C6A8] flex items-baseline justify-between gap-2">
+              <div className="pb-3 border-b border-[var(--card-border)] flex items-baseline justify-between gap-2">
                 <button
                   type="button"
                   onClick={() => onNavigate(space.defaultTab)}
                   className="text-left group"
                 >
-                  <span className="font-serif text-xs text-[#A6281D] mr-2">{space.numeral}</span>
-                  <span className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-tight leading-snug group-hover:text-[#A6281D] transition-colors">
+                  <span className="font-serif text-xs text-[var(--accent)] mr-2">{space.numeral}</span>
+                  <span className="font-serif font-bold text-lg sm:text-xl text-[var(--text-main)] tracking-tight leading-snug group-hover:text-[var(--accent)] transition-colors">
                     {space.label}
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate(space.defaultTab)}
-                  className="text-xs font-serif text-[#6B5644] hover:text-[#A6281D] inline-flex items-center gap-0.5"
+                  className="text-xs font-serif text-[var(--text-muted)] hover:text-[var(--accent)] inline-flex items-center gap-0.5"
                 >
                   <span>进入</span>
                   <ArrowUpRight className="w-3 h-3" />
                 </button>
               </div>
 
-              <p className="text-xs font-serif text-[#6B5644] leading-relaxed">{space.subtitle}</p>
+              <p className="text-xs font-serif text-[var(--text-muted)] leading-relaxed">{space.subtitle}</p>
 
-              <div className="divide-y divide-[#E8DBC5] border-t border-[#E8DBC5]">
+              <div className="divide-y divide-[var(--card-border-subtle)] border-t border-[var(--card-border-subtle)]">
                 {space.subTabs.map(sub => (
                   <button
                     key={sub.id}
@@ -1180,12 +1301,12 @@ export const HomeMonograph: React.FC<HomeMonographProps> = ({
                     className="w-full text-left py-3 flex items-center justify-between gap-3 group hover:pl-1 transition-all"
                   >
                     <div className="min-w-0">
-                      <div className="font-serif font-bold text-sm text-[#2A2016] group-hover:text-[#A6281D]">
+                      <div className="font-serif font-bold text-sm text-[var(--text-main)] group-hover:text-[var(--accent)]">
                         {sub.label}
                       </div>
-                      <div className="text-xs font-serif text-[#6B5644] mt-0.5 truncate">{sub.shortDesc}</div>
+                      <div className="text-xs font-serif text-[var(--text-muted)] mt-0.5 truncate">{sub.shortDesc}</div>
                     </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D] shrink-0" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)] group-hover:text-[var(--accent)] shrink-0" />
                   </button>
                 ))}
               </div>

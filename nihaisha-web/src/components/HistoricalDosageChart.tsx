@@ -351,35 +351,35 @@ export const HistoricalDosageChart: React.FC = () => {
     <section className="song-sheet p-6 sm:p-8 sm:pr-12 relative mb-8 space-y-6">
       <div
         aria-hidden="true"
-        className="hidden sm:block absolute top-7 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 pointer-events-none"
+        className="hidden sm:block absolute top-7 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 pointer-events-none"
       >
         历代权衡演进图
       </div>
 
       {/* Section Header & View Toggle */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[#E8DBC5]">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-4 border-b border-[var(--card-border-subtle)]">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
             <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">古今折线</span>
-            <span className="text-xs font-serif text-[#6B5644] tracking-wide">
+            <span className="text-xs font-serif text-[var(--text-muted)] tracking-wide">
               东汉考古实物 · 历代官秤变迁 · 倪师现代临床实战
             </span>
           </div>
-          <h3 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-[0.03em] leading-snug flex items-center gap-2">
-            <TrendingDown className="w-4 h-4 text-[#A6281D] shrink-0" />
+          <h3 className="font-serif font-bold text-lg sm:text-xl text-[var(--text-main)] tracking-[0.03em] leading-snug flex items-center gap-2">
+            <TrendingDown className="w-4 h-4 text-[var(--accent)] shrink-0" />
             <span>历代金方常用药两数与现代克重演进对比</span>
           </h3>
         </div>
 
         {/* Sharp 0px Mode Switcher */}
-        <div className="inline-flex border border-[#D8C6A8] bg-[#F4EBD9]/60 self-start md:self-auto">
+        <div className="inline-flex border border-[var(--card-border)] bg-[var(--bg-surface-soft)] self-start md:self-auto">
           <button
             type="button"
             onClick={() => setViewMode('herbs')}
-            className={`px-3.5 py-2 text-xs font-serif font-bold transition-colors border-r border-[#D8C6A8] ${
+            className={`px-3.5 py-2 text-xs font-serif font-bold transition-colors border-r border-[var(--card-border)] ${
               viewMode === 'herbs'
-                ? 'bg-[#A6281D] text-[#FBF6EB]'
-                : 'text-[#6B5644] hover:text-[#2A2016] hover:bg-[#FBF6EB]/70'
+                ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-surface-hover)]'
             }`}
           >
             常用经方药克重曲线
@@ -389,8 +389,8 @@ export const HistoricalDosageChart: React.FC = () => {
             onClick={() => setViewMode('unit')}
             className={`px-3.5 py-2 text-xs font-serif font-bold transition-colors ${
               viewMode === 'unit'
-                ? 'bg-[#A6281D] text-[#FBF6EB]'
-                : 'text-[#6B5644] hover:text-[#2A2016] hover:bg-[#FBF6EB]/70'
+                ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-[var(--bg-surface-hover)]'
             }`}
           >
             历代“一两”官秤 vs 药秤
@@ -402,7 +402,7 @@ export const HistoricalDosageChart: React.FC = () => {
       {viewMode === 'herbs' ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-serif text-[#8A7662] inline-flex items-center gap-1 mr-1">
+            <span className="text-[11px] font-serif text-[var(--text-subtle)] inline-flex items-center gap-1 mr-1">
               <Layers className="w-3.5 h-3.5" />
               <span>勾选对比药味：</span>
             </span>
@@ -416,8 +416,8 @@ export const HistoricalDosageChart: React.FC = () => {
                   onClick={() => toggleHerb(herb.key)}
                   className={`px-2.5 py-1.5 border text-xs font-serif transition-colors inline-flex items-center gap-1.5 ${
                     active
-                      ? 'border-[#2A2016] bg-[#F4EBD9]/75 text-[#2A2016] font-bold'
-                      : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                      ? 'border-[var(--accent)] bg-[var(--bg-surface-soft)] text-[var(--text-main)] font-bold'
+                      : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   <span
@@ -427,10 +427,10 @@ export const HistoricalDosageChart: React.FC = () => {
                       backgroundColor: active ? strokeColor : 'transparent',
                     }}
                   >
-                    {active && <Check className="w-2 h-2 text-[#FBF6EB]" />}
+                    {active && <Check className="w-2 h-2 text-[var(--accent-on-solid)]" />}
                   </span>
                   <span>{herb.name}</span>
-                  <span className="text-[10px] font-mono tabular-nums text-[#8A7662]">
+                  <span className="text-[10px] font-mono tabular-nums text-[var(--text-subtle)]">
                     {herb.ancientMeasure.split('（')[0]}
                   </span>
                 </button>
@@ -442,24 +442,24 @@ export const HistoricalDosageChart: React.FC = () => {
             <button
               type="button"
               onClick={() => setSelectedHerbs(HERB_SERIES.map(h => h.key))}
-              className="text-[#6B5644] hover:text-[#A6281D] underline-offset-4 hover:underline"
+              className="text-[var(--text-muted)] hover:text-[var(--accent)] underline-offset-4 hover:underline"
             >
               全部六味
             </button>
-            <span className="text-[#D8C6A8]">·</span>
+            <span className="text-[var(--text-subtle)]">·</span>
             <button
               type="button"
               onClick={() => setSelectedHerbs(['banxia', 'fuling', 'mahuang', 'fuzi'])}
-              className="text-[#6B5644] hover:text-[#A6281D] underline-offset-4 hover:underline"
+              className="text-[var(--text-muted)] hover:text-[var(--accent)] underline-offset-4 hover:underline"
             >
               核心四味
             </button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-serif text-[#6B5644] bg-[#F4EBD9]/50 border border-[#E8DBC5] px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-serif text-[var(--text-muted)] bg-[var(--bg-surface-soft)] border border-[var(--card-border-subtle)] px-4 py-2.5">
           <span>
-            <strong className="text-[#2A2016]">为何唐宋之后“一两”不可直投？</strong>
+            <strong className="text-[var(--text-main)]">为何唐宋之后“一两”不可直投？</strong>
             唐代起官秤由15.6g骤增至37~41g，若按官秤直抓仲景原方将暴增三倍；历代名医遂行古药秤与折钱法，至倪师定为「古1两=今1钱=3g」。
           </span>
         </div>
@@ -467,7 +467,7 @@ export const HistoricalDosageChart: React.FC = () => {
 
       {/* Lightweight Native Song-Edition SVG Chart + Synchronized Era Readout Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <div className="lg:col-span-8 border border-[#E8DBC5] bg-[#F4EBD9]/45 p-3 sm:p-4">
+        <div className="lg:col-span-8 border border-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)] p-3 sm:p-4">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="w-full h-auto block select-none"
@@ -624,11 +624,11 @@ export const HistoricalDosageChart: React.FC = () => {
         </div>
 
         {/* Synchronized Song Ledger Inspection Panel for Active Era */}
-        <div className="lg:col-span-4 border border-[#D8C6A8] bg-[#FBF6EB] p-4 flex flex-col justify-between gap-3">
+        <div className="lg:col-span-4 border border-[var(--card-border)] bg-[var(--card-bg)] p-4 flex flex-col justify-between gap-3">
           <div className="space-y-3">
-            <div className="border-b border-[#E8DBC5] pb-2 flex items-center justify-between gap-2">
-              <span className="font-serif font-bold text-sm text-[#2A2016]">{activeEra.era}</span>
-              <span className="text-[10px] font-serif text-[#8A7662]">点选或悬停朝代切换</span>
+            <div className="border-b border-[var(--card-border-subtle)] pb-2 flex items-center justify-between gap-2">
+              <span className="font-serif font-bold text-sm text-[var(--text-main)]">{activeEra.era}</span>
+              <span className="text-[10px] font-serif text-[var(--text-subtle)]">点选或悬停朝代切换</span>
             </div>
 
             <div className="space-y-2">
@@ -637,14 +637,14 @@ export const HistoricalDosageChart: React.FC = () => {
                   key={s.id}
                   className="flex items-center justify-between gap-2 text-xs font-serif"
                 >
-                  <span className="inline-flex items-center gap-1.5 text-[#2A2016]">
+                  <span className="inline-flex items-center gap-1.5 text-[var(--text-main)]">
                     <span
                       className="w-2.5 h-0.5 inline-block shrink-0"
                       style={{ backgroundColor: s.color }}
                     />
                     <span>{s.name}</span>
                     {s.subTag && (
-                      <span className="text-[10px] text-[#8A7662]">({s.subTag})</span>
+                      <span className="text-[10px] text-[var(--text-subtle)]">({s.subTag})</span>
                     )}
                   </span>
                   <span className="font-mono font-bold tabular-nums" style={{ color: s.color }}>
@@ -655,8 +655,8 @@ export const HistoricalDosageChart: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-2.5 border-t border-[#E8DBC5] space-y-2">
-            <p className="text-[11px] font-serif text-[#6B5644] leading-relaxed">
+          <div className="pt-2.5 border-t border-[var(--card-border-subtle)] space-y-2">
+            <p className="text-[11px] font-serif text-[var(--text-muted)] leading-relaxed">
               {activeEra.standardNote}
             </p>
             <div className="flex items-center gap-1 flex-wrap">
@@ -667,8 +667,8 @@ export const HistoricalDosageChart: React.FC = () => {
                   onClick={() => setHoveredIdx(idx)}
                   className={`px-1.5 py-0.5 border text-[10px] font-serif transition-colors ${
                     idx === hoveredIdx
-                      ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                      : 'border-[#D8C6A8] bg-[#F4EBD9]/50 text-[#6B5644] hover:border-[#A6281D]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                      : 'border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:border-[var(--accent)]'
                   }`}
                 >
                   {era.shortEra}
@@ -681,33 +681,33 @@ export const HistoricalDosageChart: React.FC = () => {
 
       {/* Bottom Song Ledger Readout Strip for Selected Herbs */}
       {viewMode === 'herbs' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[#D8C6A8] border border-[#D8C6A8]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--card-border)] border border-[var(--card-border)]">
           {activeHerbMetas.map(herb => {
             const strokeColor = isInk ? herb.darkColor : herb.lightColor;
             return (
-              <div key={herb.key} className="bg-[#FBF6EB] p-4 space-y-2">
+              <div key={herb.key} className="bg-[var(--card-bg)] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-serif font-bold text-sm text-[#2A2016]">
+                  <span className="inline-flex items-center gap-1.5 font-serif font-bold text-sm text-[var(--text-main)]">
                     <span
                       className="w-2.5 h-2.5 inline-block shrink-0"
                       style={{ backgroundColor: strokeColor }}
                     />
                     <span>{herb.name}</span>
                   </span>
-                  <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
                     {herb.ancientMeasure.split('（')[0]}
                   </span>
                 </div>
-                <div className="flex items-baseline justify-between gap-2 text-xs font-mono tabular-nums border-y border-[#E8DBC5] py-1.5">
-                  <span className="text-[#6B5644]">
-                    汉 <strong className="text-[#2A2016]">{herb.hanGrams}g</strong>
+                <div className="flex items-baseline justify-between gap-2 text-xs font-mono tabular-nums border-y border-[var(--card-border-subtle)] py-1.5">
+                  <span className="text-[var(--text-muted)]">
+                    汉 <strong className="text-[var(--text-main)]">{herb.hanGrams}g</strong>
                   </span>
-                  <span className="text-[#8A7662]">→</span>
-                  <span className="text-[#A6281D] font-bold">
+                  <span className="text-[var(--text-subtle)]">→</span>
+                  <span className="text-[var(--accent)] font-bold">
                     今 {herb.clinicalGrams}g
                   </span>
                 </div>
-                <p className="text-[11px] font-serif text-[#6B5644] leading-relaxed">
+                <p className="text-[11px] font-serif text-[var(--text-muted)] leading-relaxed">
                   {herb.clinicalNote}
                 </p>
               </div>

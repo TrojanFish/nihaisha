@@ -598,10 +598,10 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
       {/* Fixed 2px Cinnabar Reading Progress Hairline (宋版朱线阅读进度尺) */}
       <div
         aria-hidden="true"
-        className="fixed top-[60px] left-0 right-0 h-[2px] bg-[#D8C6A8]/35 z-30 pointer-events-none print:hidden"
+        className="fixed top-[60px] left-0 right-0 h-[2px] bg-[var(--bg-surface-soft)] z-30 pointer-events-none print:hidden"
       >
         <div
-          className="h-full bg-[#A6281D] transition-[width] duration-75 ease-out"
+          className="h-full bg-[var(--accent-solid)] transition-[width] duration-75 ease-out"
           style={{ width: `${readProgress.toFixed(1)}%` }}
         />
       </div>
@@ -631,20 +631,20 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
               onClick={() => setShowNotes(!showNotes)}
               className={`px-2.5 py-1.5 border text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                 showNotes
-                  ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB]'
-                  : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D]'
+                  ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                  : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
               }`}
             >
-              <Edit3 className={`w-3.5 h-3.5 ${showNotes ? 'text-[#FBF6EB]' : 'text-[#A6281D]'}`} />
+              <Edit3 className={`w-3.5 h-3.5 ${showNotes ? 'text-[var(--accent-on-solid)]' : 'text-[var(--accent)]'}`} />
               <span>
                 {showNotes ? '收起朱批本' : `分卷朱批${sortedChapterNotes.length > 0 ? ` (${sortedChapterNotes.length})` : ''}`}
               </span>
             </button>
             <button
               onClick={handleCopyText}
-              className="px-2.5 py-1.5 border border-[#D8C6A8] bg-[#FBF6EB] text-xs font-bold text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] text-xs font-bold text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-[#2C6A4F]" /> : <Copy className="w-3.5 h-3.5 text-[#A6281D]" />}
+              {copied ? <Check className="w-3.5 h-3.5 text-[var(--jade)]" /> : <Copy className="w-3.5 h-3.5 text-[var(--accent)]" />}
               <span>{copied ? '已复制' : '复制本篇'}</span>
             </button>
           </div>
@@ -654,7 +654,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
       {/* Floating Back to Top Button */}
       <button
         onClick={scrollToTop}
-        className="fixed bottom-6 right-6 z-40 w-9 h-9 bg-[#2A2016] text-[#FBF6EB] border border-[#D8C6A8] hover:bg-[#A6281D] flex items-center justify-center transition-colors"
+        className="fixed bottom-6 right-6 z-40 w-9 h-9 bg-[var(--card-bg)] text-[var(--text-main)] border border-[var(--card-border)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] hover:border-[var(--accent)] flex items-center justify-center transition-colors shadow-sm"
         title="返回顶部"
       >
         <ArrowUp className="w-4 h-4" />
@@ -663,15 +663,15 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
       {/* Per-Chapter Marginalia Drawer (分卷朱批本) */}
       {showNotes && (
         <div className="song-sheet p-5 sm:p-6 mb-6 space-y-4 animate-fadeIn">
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#E8DBC5] pb-2.5">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--card-border-subtle)] pb-2.5">
             <div className="flex items-center gap-4">
               <button
                 type="button"
                 onClick={() => setNotesTab('current')}
                 className={`text-xs font-serif pb-1 border-b-2 -mb-[11px] transition-colors flex items-center gap-1.5 ${
                   notesTab === 'current'
-                    ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                    : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                    ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
@@ -682,8 +682,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 onClick={() => setNotesTab('all')}
                 className={`text-xs font-serif pb-1 border-b-2 -mb-[11px] transition-colors flex items-center gap-1.5 ${
                   notesTab === 'all'
-                    ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                    : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                    ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                    : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
@@ -697,7 +697,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                   type="button"
                   onClick={handleConvertNoteToFlashcard}
                   disabled={!noteText.trim()}
-                  className="px-3 py-1 border border-[#2C6A4F]/60 text-[#2C6A4F] hover:bg-[#2C6A4F] hover:text-[#FBF6EB] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-serif font-medium inline-flex items-center gap-1 transition-colors"
+                  className="px-3 py-1 border border-[var(--jade-border)] text-[var(--jade)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-serif font-medium inline-flex items-center gap-1 transition-colors"
                 >
                   <BookCheck className="w-3.5 h-3.5" />
                   <span>{cardConvertedMsg || '转为记忆复习卡'}</span>
@@ -705,7 +705,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 <button
                   type="button"
                   onClick={saveNote}
-                  className="px-3.5 py-1 bg-[#A6281D] text-[#FBF6EB] text-xs font-serif font-medium hover:bg-[#8F2016] transition-colors"
+                  className="px-3.5 py-1 bg-[var(--accent-solid)] text-[var(--accent-on-solid)] text-xs font-serif font-medium hover:bg-[var(--accent-hover)] transition-colors"
                 >
                   {noteSaved ? '✓ 已存入本篇' : '保存本篇朱批'}
                 </button>
@@ -715,9 +715,9 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
           {notesTab === 'current' ? (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-serif text-[#8A7662] flex-wrap gap-2">
+              <div className="flex items-center justify-between text-[11px] font-serif text-[var(--text-subtle)] flex-wrap gap-2">
                 <span>
-                  当前归档卷目：<strong className="text-[#2A2016]">{selectedBook.title}</strong> · {activeChapterTitle}
+                  当前归档卷目：<strong className="text-[var(--text-main)]">{selectedBook.title}</strong> · {activeChapterTitle}
                 </span>
                 <span>按卷自动独立留存 · 支持导出备份</span>
               </div>
@@ -725,15 +725,15 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 value={noteText}
                 onChange={e => setNoteText(e.target.value)}
                 placeholder={`在此为《${selectedBook.title}》「${activeChapterTitle}」写下病机体悟、经方加减心得或临证验证...`}
-                className="w-full h-28 p-3 bg-[#F6EFE2]/60 border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] font-serif focus:outline-none focus:border-[#A6281D]"
+                className="w-full h-28 p-3 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--text-main)] font-serif focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
           ) : sortedChapterNotes.length === 0 ? (
-            <div className="py-6 text-center text-xs font-serif text-[#8A7662]">
+            <div className="py-6 text-center text-xs font-serif text-[var(--text-subtle)]">
               尚无分卷朱批记录。在任意典籍篇章写下心得并保存，即可按卷汇总于此。
             </div>
           ) : (
-            <div className="divide-y divide-[#E8DBC5] max-h-64 overflow-y-auto custom-scrollbar">
+            <div className="divide-y divide-[var(--card-border-subtle)] max-h-64 overflow-y-auto custom-scrollbar">
               {sortedChapterNotes.map(item => (
                 <div
                   key={item.key}
@@ -745,15 +745,15 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                     className="text-left flex-1 min-w-0 space-y-1"
                   >
                     <div className="flex items-center gap-2 flex-wrap text-xs font-serif">
-                      <span className="font-bold text-[#A6281D] group-hover:underline">
+                      <span className="font-bold text-[var(--accent)] group-hover:underline">
                         {item.bookTitle}
                       </span>
-                      <span className="text-[#8A7662]">·</span>
-                      <span className="font-medium text-[#2A2016] truncate">
+                      <span className="text-[var(--text-subtle)]">·</span>
+                      <span className="font-medium text-[var(--text-main)] truncate">
                         {item.chapterTitle}
                       </span>
                     </div>
-                    <p className="text-xs text-[#6B5644] line-clamp-2 leading-relaxed font-serif">
+                    <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed font-serif">
                       {item.content}
                     </p>
                   </button>
@@ -761,7 +761,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                     type="button"
                     onClick={() => handleDeleteSavedNote(item.key)}
                     title="删除此篇朱批"
-                    className="p-1 text-[#8A7662] hover:text-[#A6281D] shrink-0"
+                    className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -773,9 +773,9 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
       )}
 
       {/* Renji 5-Book Authentic Learning Order Bar */}
-      <div className="mb-4 pb-3 border-b border-[#D8C6A8] flex items-center justify-between flex-wrap gap-2">
+      <div className="mb-4 pb-3 border-b border-[var(--card-border)] flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-1.5 flex-wrap text-xs">
-          <span className="font-serif font-bold text-[#6B5644] mr-1">人纪研习序：</span>
+          <span className="font-serif font-bold text-[var(--text-muted)] mr-1">人纪研习序：</span>
           {RENJI_SYLLABUS.map((step, idx) => {
             const book = booksData.find(b => b.id === step.bookId);
             const active = selectedBook.id === step.bookId;
@@ -786,14 +786,14 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                   onClick={() => book && handleSelectBook(book)}
                   className={`px-2 py-0.5 font-serif transition-colors ${
                     active
-                      ? 'text-[#A6281D] font-bold border-b border-[#A6281D]'
-                      : 'text-[#6B5644] hover:text-[#2A2016]'
+                      ? 'text-[var(--accent)] font-bold border-b border-[var(--accent)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   {step.order}·{step.shortTitle}
                 </button>
                 {idx < RENJI_SYLLABUS.length - 1 && (
-                  <span aria-hidden="true" className="text-[#C4B091]">→</span>
+                  <span aria-hidden="true" className="text-[var(--text-subtle)]">→</span>
                 )}
               </React.Fragment>
             );
@@ -801,14 +801,14 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
         </div>
 
         {onOpenReference && (
-          <span className="text-[11px] text-[#6B5644]">
-            提示：点击正文中带虚线的<span className="text-[#A6281D] font-medium mx-0.5">经方</span>或<span className="text-[#2C6A4F] font-medium mx-0.5">穴位</span>，可随文打开「朱批浮笺」
+          <span className="text-[11px] text-[var(--text-muted)]">
+            提示：点击正文中带虚线的<span className="text-[var(--accent)] font-medium mx-0.5">经方</span>或<span className="text-[var(--jade)] font-medium mx-0.5">穴位</span>，可随文打开「朱批浮笺」
           </span>
         )}
       </div>
 
       {/* Hairlined Category Tabs & Sidebar Toggle Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-6 border-b border-[#D8C6A8]">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-6 border-b border-[var(--card-border)]">
         <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
           {[
             { id: 'all', label: '全部典籍 (12)' },
@@ -821,8 +821,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
               onClick={() => setSelectedCategory(cat.id as any)}
               className={`py-2.5 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors border-b-2 -mb-[1px] ${
                 selectedCategory === cat.id
-                  ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                  : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               {cat.label}
@@ -833,18 +833,18 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
         {/* Sidebar Toggle Button */}
         <button
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="flex items-center gap-1.5 py-2 text-xs font-serif font-bold text-[#6B5644] hover:text-[#A6281D] transition-colors whitespace-nowrap shrink-0"
+          className="flex items-center gap-1.5 py-2 text-xs font-serif font-bold text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
           title={isSidebarOpen ? '收起左侧目录以进入宽屏沉浸阅读' : '展开左侧目录与书籍列表'}
         >
           {isSidebarOpen ? (
             <>
-              <PanelLeftClose className="w-3.5 h-3.5 text-[#A6281D]" />
+              <PanelLeftClose className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>收起书目</span>
             </>
           ) : (
             <>
-              <PanelLeftOpen className="w-3.5 h-3.5 text-[#A6281D]" />
-              <span className="text-[#A6281D]">展开书目目录</span>
+              <PanelLeftOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span className="text-[var(--accent)]">展开书目目录</span>
             </>
           )}
         </button>
@@ -855,14 +855,14 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
         
         {/* Left: Hairlined Book & Chapter Index Rail (4 cols or hidden) */}
         {isSidebarOpen && (
-          <aside className="lg:col-span-4 lg:sticky lg:top-[76px] lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-6 animate-fadeIn">
+          <aside className="lg:col-span-4 lg:sticky lg:top-[76px] lg:border-r lg:border-[var(--card-border)] lg:pr-6 space-y-6 animate-fadeIn">
             {/* Book Index */}
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-serif text-[#6B5644] tracking-widest">
+              <div className="flex items-center justify-between text-[11px] font-serif text-[var(--text-muted)] tracking-widest">
                 <span>经书目录</span>
                 <span className="font-mono tabular-nums">{filteredBooks.length} 卷</span>
               </div>
-              <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] max-h-60 overflow-y-auto custom-scrollbar">
+              <div className="border-y border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)] max-h-60 overflow-y-auto custom-scrollbar">
                 {filteredBooks.map(book => {
                   const isSelected = selectedBook.id === book.id;
                   return (
@@ -871,17 +871,17 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                       onClick={() => handleSelectBook(book)}
                       className={`w-full text-left py-2.5 pr-2 transition-colors flex items-center justify-between gap-2 ${
                         isSelected
-                          ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB] text-[#A6281D]'
-                          : 'border-l-2 border-transparent pl-2.5 text-[#2A2016] hover:bg-[#FBF6EB]/70'
+                          ? 'border-l-2 border-[var(--accent)] pl-3 bg-[var(--card-bg)] text-[var(--accent)]'
+                          : 'border-l-2 border-transparent pl-2.5 text-[var(--text-main)] hover:bg-[var(--bg-surface-hover)]'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className={`text-sm font-serif truncate ${isSelected ? 'font-bold' : 'font-medium'}`}>
                           {book.title}
                         </div>
-                        <div className="text-[11px] text-[#6B5644] truncate mt-0.5">{book.subtitle}</div>
+                        <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">{book.subtitle}</div>
                       </div>
-                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[#A6281D]' : 'text-[#A89680]'}`} />
+                      <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-[var(--accent)]' : 'text-[var(--text-subtle)]'}`} />
                     </button>
                   );
                 })}
@@ -890,8 +890,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
             {/* Chapter Selector (Curated or Full) */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between border-b border-[#E8DBC5] pb-2">
-                <span className="text-[11px] font-serif text-[#6B5644] tracking-widest">
+              <div className="flex items-center justify-between border-b border-[var(--card-border-subtle)] pb-2">
+                <span className="text-[11px] font-serif text-[var(--text-muted)] tracking-widest">
                   {readMode === 'curated' ? '精要篇目' : '全本卷目'}
                 </span>
                 <div className="flex items-center gap-3 text-xs font-serif">
@@ -899,8 +899,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                     onClick={() => setReadMode('curated')}
                     className={`pb-0.5 transition-colors border-b ${
                       readMode === 'curated'
-                        ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                        : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                        ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                        : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     精要对照
@@ -909,8 +909,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                     onClick={() => setReadMode('full')}
                     className={`pb-0.5 transition-colors border-b ${
                       readMode === 'full'
-                        ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                        : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                        ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                        : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     全本通读
@@ -919,7 +919,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
               </div>
 
               {readMode === 'curated' ? (
-                <div className="border-b border-[#D8C6A8] divide-y divide-[#E8DBC5] max-h-80 overflow-y-auto custom-scrollbar">
+                <div className="border-b border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)] max-h-80 overflow-y-auto custom-scrollbar">
                   {selectedBook.chapters.map((ch, idx) => {
                     const isSelected = selectedChapter.id === ch.id;
                     const chNoteKey = buildChapterNoteKey(selectedBook.id, 'curated', ch.id);
@@ -936,12 +936,12 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                         }}
                         className={`w-full text-left py-2 pr-2 text-xs font-serif transition-colors flex items-baseline justify-between gap-2 ${
                           isSelected
-                            ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB] text-[#A6281D] font-bold'
-                            : 'border-l-2 border-transparent pl-2.5 text-[#4A3B2C] hover:bg-[#FBF6EB]/70 hover:text-[#2A2016]'
+                            ? 'border-l-2 border-[var(--accent)] pl-3 bg-[var(--card-bg)] text-[var(--accent)] font-bold'
+                            : 'border-l-2 border-transparent pl-2.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-main)]'
                         }`}
                       >
                         <span className="flex items-baseline gap-2 min-w-0">
-                          <span className="font-mono text-[10px] text-[#8A7662] tabular-nums shrink-0">
+                          <span className="font-mono text-[10px] text-[var(--text-subtle)] tabular-nums shrink-0">
                             {String(idx + 1).padStart(2, '0')}
                           </span>
                           <span className="truncate">{ch.title}</span>
@@ -949,7 +949,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                         {hasNote && (
                           <span
                             title="本篇已有朱批"
-                            className="text-[10px] text-[#A6281D] shrink-0"
+                            className="text-[10px] text-[var(--accent)] shrink-0"
                           >
                             批
                           </span>
@@ -961,27 +961,27 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
               ) : (
                 <div className="space-y-2">
                   <div className="relative">
-                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[#8A7662]" />
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-[var(--text-subtle)]" />
                     <input
                       type="text"
                       placeholder="检索全书条文/章节..."
                       value={fullTextSearch}
                       onChange={e => setFullTextSearch(e.target.value)}
                       disabled={!bookHasFullCorpus || corpusLoading}
-                      className="w-full pl-8 pr-3 py-1.5 bg-[#FBF6EB] border border-[#D8C6A8] text-xs focus:outline-none focus:border-[#A6281D] disabled:opacity-50"
+                      className="w-full pl-8 pr-3 py-1.5 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs focus:outline-none focus:border-[var(--accent)] disabled:opacity-50"
                     />
                   </div>
-                  <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] max-h-72 overflow-y-auto custom-scrollbar">
+                  <div className="border-y border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)] max-h-72 overflow-y-auto custom-scrollbar">
                     {!bookHasFullCorpus ? (
-                      <div className="p-3 text-xs text-[#6B5644]">
+                      <div className="p-3 text-xs text-[var(--text-muted)]">
                         本书目前仅收录「精要对照」章节，暂无全本语料。
                       </div>
                     ) : corpusLoading ? (
-                      <div className="p-3 text-xs text-[#6B5644] text-center">
+                      <div className="p-3 text-xs text-[var(--text-muted)] text-center">
                         正在按需加载全本语料...
                       </div>
                     ) : filteredFullSections.length === 0 ? (
-                      <div className="p-3 text-xs text-[#6B5644] text-center">
+                      <div className="p-3 text-xs text-[var(--text-muted)] text-center">
                         未检索到匹配的章节内容
                       </div>
                     ) : (
@@ -999,8 +999,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                             }}
                             className={`w-full text-left py-2 pr-2 text-xs transition-colors truncate ${
                               isSelected
-                                ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB] text-[#A6281D] font-bold'
-                                : 'border-l-2 border-transparent pl-2.5 text-[#4A3B2C] hover:bg-[#FBF6EB]/70'
+                                ? 'border-l-2 border-[var(--accent)] pl-3 bg-[var(--card-bg)] text-[var(--accent)] font-bold'
+                                : 'border-l-2 border-transparent pl-2.5 text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)]'
                             }`}
                           >
                             {sec.title}
@@ -1026,7 +1026,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
           {selectionBar && (
             <div
               style={{ top: `${selectionBar.top}px`, left: `${selectionBar.left}px` }}
-              className="absolute z-30 flex items-center border border-[#2A2016] bg-[#2A2016] text-[#FBF6EB] shadow-lg text-xs font-serif"
+              className="absolute z-30 flex items-center border border-[var(--accent)] bg-[var(--card-bg)] text-[var(--text-main)] shadow-lg text-xs font-serif"
             >
               <button
                 type="button"
@@ -1034,7 +1034,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                   e.preventDefault();
                   handleQuoteToNote();
                 }}
-                className="px-2.5 py-1.5 hover:bg-[#A6281D] transition-colors inline-flex items-center gap-1 border-r border-[#4A3B2C]"
+                className="px-2.5 py-1.5 hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] transition-colors inline-flex items-center gap-1 border-r border-[var(--card-border)]"
               >
                 <Edit3 className="w-3 h-3" />
                 <span>摘录至朱批</span>
@@ -1045,7 +1045,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                   e.preventDefault();
                   handleQuoteToFlashcard();
                 }}
-                className="px-2.5 py-1.5 hover:bg-[#2C6A4F] transition-colors inline-flex items-center gap-1"
+                className="px-2.5 py-1.5 hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] transition-colors inline-flex items-center gap-1"
               >
                 <BookCheck className="w-3 h-3" />
                 <span>制为闪卡</span>
@@ -1054,9 +1054,9 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
           )}
 
           {selectionToast && (
-            <div className="mb-3 px-3.5 py-2 border-l-2 border-[#2C6A4F] bg-[#F4EBD9] text-xs font-serif text-[#2A2016] flex items-center justify-between">
+            <div className="mb-3 px-3.5 py-2 border-l-2 border-[var(--jade)] bg-[var(--bg-surface-soft)] text-xs font-serif text-[var(--text-main)] flex items-center justify-between">
               <span>{selectionToast}</span>
-              <span className="text-[11px] text-[#6B5644]">快捷键：←/→ 翻篇 · N 朱批 · W 乌丝栏 · F 沉浸宽屏</span>
+              <span className="text-[11px] text-[var(--text-muted)]">快捷键：←/→ 翻篇 · N 朱批 · W 乌丝栏 · F 沉浸宽屏</span>
             </div>
           )}
 
@@ -1064,26 +1064,26 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
             {/* Subtle Song-edition right-margin vertical book title */}
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               {selectedBook.title} · {readMode === 'curated' ? '精要批注本' : '全本通读'}
             </div>
 
             {/* Spread Masthead */}
-            <header className="border-b border-[#D8C6A8] pb-5 flex items-end justify-between flex-wrap gap-4">
+            <header className="border-b border-[var(--card-border)] pb-5 flex items-end justify-between flex-wrap gap-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   {!isSidebarOpen && (
                     <button
                       onClick={() => setIsSidebarOpen(true)}
-                      className="px-2 py-0.5 border border-[#D8C6A8] text-[#A6281D] text-xs font-serif font-bold flex items-center gap-1 hover:border-[#A6281D]"
+                      className="px-2 py-0.5 border border-[var(--card-border)] text-[var(--accent)] text-xs font-serif font-bold flex items-center gap-1 hover:border-[var(--accent)]"
                     >
                       <PanelLeftOpen className="w-3.5 h-3.5" />
                       <span>展开目录</span>
                     </button>
                   )}
                   <span className="vermilion-stamp">{selectedBook.title}</span>
-                  <span className="text-xs font-mono text-[#8A7662] tabular-nums">
+                  <span className="text-xs font-mono text-[var(--text-subtle)] tabular-nums">
                     {readMode === 'curated'
                       ? `第 ${currentChapterIdx + 1} / ${selectedBook.chapters.length} 篇`
                       : filteredFullSections.length > 0
@@ -1091,7 +1091,7 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                         : ''}
                   </span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
                   {readMode === 'curated' ? selectedChapter.title : activeSection?.title || '全本阅读'}
                 </h3>
               </div>
@@ -1105,8 +1105,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                     title="切换宋刻乌丝栏经文行格"
                     className={`px-2.5 py-1 border text-[11px] font-serif transition-colors inline-flex items-center gap-1.5 ${
                       wusilanMode
-                        ? 'border-[#A6281D] bg-[#F4EBD9]/75 text-[#A6281D] font-bold'
-                        : 'border-[#D8C6A8] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                        ? 'border-[var(--accent)] bg-[var(--bg-surface-soft)] text-[var(--accent)] font-bold'
+                        : 'border-[var(--card-border)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     <span className="song-kicker-mark" aria-hidden="true" />
@@ -1114,16 +1114,16 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                   </button>
                 )}
 
-                <div className="flex items-center gap-1 border border-[#D8C6A8] px-2 py-1 text-[11px]">
-                  <span className="text-[#8A7662] font-serif mr-1">字号</span>
+                <div className="flex items-center gap-1 border border-[var(--card-border)] px-2 py-1 text-[11px]">
+                  <span className="text-[var(--text-subtle)] font-serif mr-1">字号</span>
                   {(['normal', 'large', 'xlarge'] as const).map(sz => (
                     <button
                       key={sz}
                       onClick={() => setFontSize(sz)}
                       className={`px-2 py-0.5 font-serif transition-colors ${
                         fontSize === sz
-                          ? 'bg-[#A6281D] text-[#FBF6EB] font-bold'
-                          : 'text-[#6B5644] hover:text-[#2A2016]'
+                          ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                       }`}
                     >
                       {sz === 'normal' ? '小' : sz === 'large' ? '中' : '大'}
@@ -1139,18 +1139,18 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 {/* Original Classic Text directly on spacious rice paper / Song Wusilan */}
                 <section className="space-y-3.5">
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.18em] inline-flex items-center gap-2">
+                    <span className="text-xs font-serif font-bold text-[var(--accent)] tracking-[0.18em] inline-flex items-center gap-2">
                       <span className="song-fishtail-glyph song-fishtail-glyph-accent" aria-hidden="true" />
                       <span>经典原著经文</span>
                     </span>
                     {onOpenReference && (
-                      <span className="text-[11px] text-[#8A7662] tracking-[0.04em]">
+                      <span className="text-[11px] text-[var(--text-subtle)] tracking-[0.04em]">
                         点击虚线方名/穴位随文查克数与真案
                       </span>
                     )}
                   </div>
                   <div
-                    className={`font-serif text-[#2A2016] whitespace-pre-line leading-[2.15] tracking-[0.04em] ${getFontSizeClass()} ${
+                    className={`font-serif text-[var(--text-main)] whitespace-pre-line leading-[2.15] tracking-[0.04em] ${getFontSizeClass()} ${
                       wusilanMode ? 'song-wusilan' : ''
                     }`}
                   >
@@ -1163,11 +1163,11 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
                 {/* Ni Haisha Marginalia Commentary (vermilion left-rule, Song woodblock kicker) */}
                 <section className="song-marginalia-note space-y-2.5">
-                  <div className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.14em] flex items-center gap-2">
+                  <div className="text-xs font-serif font-bold text-[var(--accent)] tracking-[0.14em] flex items-center gap-2">
                     <span className="song-kicker-mark" aria-hidden="true" />
                     <span>倪海厦先生传讲批解与实战心法</span>
                   </div>
-                  <div className={`font-serif text-[#2A2016] whitespace-pre-line ${getFontSizeClass()} ${getLineSpacingClass()}`}>
+                  <div className={`font-serif text-[var(--text-main)] whitespace-pre-line ${getFontSizeClass()} ${getLineSpacingClass()}`}>
                     <AnnotatedText
                       text={selectedChapter.niCommentary}
                       onOpenReference={onOpenReference}
@@ -1177,8 +1177,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
 
                 {/* Video Highlights as editorial footnote */}
                 {selectedChapter.videoHighlights && (
-                  <section className="pt-5 border-t border-[#E8DBC5] text-sm text-[#6B5644] leading-[1.88] tracking-[0.028em]">
-                    <strong className="text-[#A6281D] font-serif tracking-[0.08em] mr-1.5">【传讲要点】</strong>
+                  <section className="pt-5 border-t border-[var(--card-border-subtle)] text-sm text-[var(--text-muted)] leading-[1.88] tracking-[0.028em]">
+                    <strong className="text-[var(--accent)] font-serif tracking-[0.08em] mr-1.5">【传讲要点】</strong>
                     <AnnotatedText
                       text={selectedChapter.videoHighlights}
                       onOpenReference={onOpenReference}
@@ -1188,26 +1188,26 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
               </div>
             ) : !bookHasFullCorpus ? (
               <div className="py-12 text-center space-y-3">
-                <p className="text-sm text-[#6B5644] font-serif">
+                <p className="text-sm text-[var(--text-muted)] font-serif">
                   《{selectedBook.title}》目前暂未收录全本原始语料，已为您精编核心篇章对照版本。
                 </p>
                 <button
                   onClick={() => setReadMode('curated')}
-                  className="px-4 py-2 bg-[#A6281D] text-[#FBF6EB] text-xs font-serif font-bold hover:bg-[#8F2016] transition-colors"
+                  className="px-4 py-2 bg-[var(--accent-solid)] text-[var(--accent-on-solid)] text-xs font-serif font-bold hover:bg-[var(--accent-hover)] transition-colors"
                 >
                   切换至「精要对照」阅读
                 </button>
               </div>
             ) : corpusLoading ? (
-              <div className="py-12 text-center text-sm font-serif text-[#6B5644]">
+              <div className="py-12 text-center text-sm font-serif text-[var(--text-muted)]">
                 正在按需加载《{selectedBook.title}》全本语料...
               </div>
             ) : !activeSection ? (
-              <div className="py-12 text-center text-sm font-serif text-[#6B5644]">
+              <div className="py-12 text-center text-sm font-serif text-[var(--text-muted)]">
                 未检索到与“{fullTextSearch}”匹配的条文，请尝试其他关键词。
               </div>
             ) : (
-              <div className="text-[#2A2016]">
+              <div className="text-[var(--text-main)]">
                 <MarkdownRenderer
                   content={activeSection.content}
                   fontSizeClass={getFontSizeClass()}
@@ -1217,21 +1217,21 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
             )}
 
             {/* Bottom Page-Turning Strip */}
-            <footer className="pt-6 border-t border-[#D8C6A8] flex items-center justify-between flex-wrap gap-4">
+            <footer className="pt-6 border-t border-[var(--card-border)] flex items-center justify-between flex-wrap gap-4">
               <button
                 onClick={handlePrev}
                 disabled={!hasPrev}
                 className={`flex items-center gap-2 px-4 py-2 border text-xs sm:text-sm font-serif font-bold transition-colors ${
                   hasPrev
-                    ? 'border-[#D8C6A8] text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D]'
-                    : 'border-[#E8DBC5] text-[#C4B091] cursor-not-allowed'
+                    ? 'border-[var(--card-border)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
+                    : 'border-[var(--card-border-subtle)] text-[var(--text-subtle)] cursor-not-allowed'
                 }`}
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>上一篇</span>
               </button>
 
-              <div className="text-xs text-[#6B5644] font-serif tabular-nums">
+              <div className="text-xs text-[var(--text-muted)] font-serif tabular-nums">
                 {readMode === 'curated' ? (
                   <span>第 {currentChapterIdx + 1} / {selectedBook.chapters.length} 篇</span>
                 ) : filteredFullSections.length > 0 ? (
@@ -1246,8 +1246,8 @@ export const BookReader: React.FC<BookReaderProps> = ({ initialItemId, onOpenRef
                 disabled={!hasNext}
                 className={`flex items-center gap-2 px-4 py-2 border text-xs sm:text-sm font-serif font-bold transition-colors ${
                   hasNext
-                    ? 'bg-[#A6281D] border-[#8F2016] text-[#FBF6EB] hover:bg-[#8F2016]'
-                    : 'border-[#E8DBC5] text-[#C4B091] cursor-not-allowed'
+                    ? 'bg-[var(--accent-solid)] border-[var(--accent-hover)] text-[var(--accent-on-solid)] hover:bg-[var(--accent-hover)]'
+                    : 'border-[var(--card-border-subtle)] text-[var(--text-subtle)] cursor-not-allowed'
                 }`}
               >
                 <span>下一篇</span>

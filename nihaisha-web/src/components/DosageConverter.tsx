@@ -12,6 +12,7 @@ import {
   deleteSavedPrescription,
   subscribeSavedPrescriptions,
 } from '../utils/studyProgress';
+import { consumeQueuedDosageHandoff } from '../utils/clinicalCaseSession';
 import {
   Scale,
   ArrowRightLeft,
@@ -865,8 +866,30 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
     return subscribeSavedPrescriptions(setSavedPrescriptions);
   }, []);
 
-  // Load formula directly into the compounding bench when navigated via `converter/formulaId`
+  // Load formula or ClinicalCaseSheet handoff directly into the compounding bench
   useEffect(() => {
+    const handoff = consumeQueuedDosageHandoff();
+    if (handoff) {
+      const items: CompoundHerbItem[] = handoff.herbs.map((h, idx) => ({
+        id: `case-${handoff.createdAt}-${idx}`,
+        herb: h.herb,
+        grams: h.grams,
+        prep: h.prep as DecoctionPrep,
+        sourceTag: h.sourceTag || '临证案笺',
+      }));
+      setSecondaryFormulaIdx(null);
+      setDoseScale(1);
+      setCompoundItems(items);
+      setCustomTitle(handoff.title);
+      setRxNotes(handoff.notes);
+      setRxSavedFeedback(`已从「临证案笺」载入 ${items.length} 味合并药方`);
+      window.setTimeout(() => setRxSavedFeedback(null), 3200);
+      window.setTimeout(() => {
+        compoundBenchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+      return;
+    }
+
     if (!initialItemId) return;
     const matched = formulasData.find(
       f => f.id === initialItemId || f.name === initialItemId || f.name.includes(initialItemId)
@@ -1174,27 +1197,27 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
       />
 
       {/* Dual Standard Hairlined Selector */}
-      <div className="grid grid-cols-1 md:grid-cols-2 border border-[#D8C6A8] divide-y md:divide-y-0 md:divide-x divide-[#D8C6A8] mb-8 bg-[#FBF6EB]">
+      <div className="grid grid-cols-1 md:grid-cols-2 border border-[var(--card-border)] divide-y md:divide-y-0 md:divide-x divide-[var(--card-border)] mb-8 bg-[var(--card-bg)]">
         <button
           type="button"
           onClick={() => setMode('clinical')}
           className={`text-left p-5 sm:p-6 transition-colors border-t-2 ${
             mode === 'clinical'
-              ? 'border-t-[#A6281D] bg-[#F4EBD9]/75'
-              : 'border-t-transparent hover:bg-[#F4EBD9]/50'
+              ? 'border-t-[var(--accent)] bg-[var(--bg-surface-soft)]'
+              : 'border-t-transparent hover:bg-[var(--bg-surface-hover)]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
               <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">临床推荐</span>
-              <span className="text-xs font-serif font-bold text-[#A6281D]">倪师实战直换法</span>
+              <span className="text-xs font-serif font-bold text-[var(--accent)]">倪师实战直换法</span>
             </span>
-            <span className="text-xs font-mono tabular-nums text-[#6B5644]">1两 = 1钱 = 3g</span>
+            <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">1两 = 1钱 = 3g</span>
           </div>
-          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-2.5">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug mt-2.5">
             古方一两 直换 临床一钱 (3克)
           </h4>
-          <p className="text-xs text-[#6B5644] mt-1.5 leading-relaxed">
+          <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed">
             倪海厦师承铁律：日常开方将古方一两直接换算为现代一钱（3克）；君臣佐使比例完全锁定，安全有效。重症心衰或阴实危候时，生附子可由三钱逐渐加至一两（30g）。
           </p>
         </button>
@@ -1204,21 +1227,21 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           onClick={() => setMode('archaeological')}
           className={`text-left p-5 sm:p-6 transition-colors border-t-2 ${
             mode === 'archaeological'
-              ? 'border-t-[#A6281D] bg-[#F4EBD9]/75'
-              : 'border-t-transparent hover:bg-[#F4EBD9]/50'
+              ? 'border-t-[var(--accent)] bg-[var(--bg-surface-soft)]'
+              : 'border-t-transparent hover:bg-[var(--bg-surface-hover)]'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2">
               <span className="archival-tag">考古学术</span>
-              <span className="text-xs font-serif font-bold text-[#6B5644]">东汉权衡考证法</span>
+              <span className="text-xs font-serif font-bold text-[var(--text-muted)]">东汉权衡考证法</span>
             </span>
-            <span className="text-xs font-mono tabular-nums text-[#6B5644]">1两 ≈ 15.625g</span>
+            <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">1两 ≈ 15.625g</span>
           </div>
-          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-2.5">
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug mt-2.5">
             汉代度量衡考古折算法 (15.625克)
           </h4>
-          <p className="text-xs text-[#6B5644] mt-1.5 leading-relaxed">
+          <p className="text-xs text-[var(--text-muted)] mt-1.5 leading-relaxed">
             基于柯雪帆教授及出土东汉权衡实物考证：汉代一斤（250g）合十六两，一两合15.625克。用于研究古方总剂量与古今体质药力对比。
           </p>
         </button>
@@ -1228,7 +1251,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
       <section className="song-sheet p-6 sm:p-8 sm:pr-12 relative mb-8">
         <div
           aria-hidden="true"
-          className="hidden sm:block absolute top-7 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 pointer-events-none"
+          className="hidden sm:block absolute top-7 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 pointer-events-none"
         >
           单味权衡算盘
         </div>
@@ -1236,7 +1259,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           {/* Input Area */}
           <div className="lg:col-span-6 space-y-4">
-            <label className="block text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+            <label className="block text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider">
               单味药剂量换算 · 输入古代方剂原量
             </label>
             <div className="flex items-center gap-3">
@@ -1246,12 +1269,12 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 step="0.5"
                 value={inputValue === 0 ? '' : inputValue}
                 onChange={e => setInputValue(parseFloat(e.target.value) || 0)}
-                className="w-28 sm:w-32 px-3.5 py-2.5 border border-[#D8C6A8] bg-[#F4EBD9]/50 text-xl font-mono font-bold tabular-nums text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="w-28 sm:w-32 px-3.5 py-2.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xl font-mono font-bold tabular-nums text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               />
               <select
                 value={selectedUnit}
                 onChange={e => setSelectedUnit(e.target.value)}
-                className="flex-1 px-3.5 py-3 border border-[#D8C6A8] bg-[#F4EBD9]/50 text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="flex-1 px-3.5 py-3 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-sm font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               >
                 {Object.keys(unitLabels).map(u => (
                   <option key={u} value={u}>
@@ -1260,11 +1283,11 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 ))}
               </select>
             </div>
-            <p className="text-xs text-[#6B5644]">{unitLabels[selectedUnit]?.desc}</p>
+            <p className="text-xs text-[var(--text-muted)]">{unitLabels[selectedUnit]?.desc}</p>
 
             {/* Quick Pick Strip */}
-            <div className="pt-2 border-t border-[#E8DBC5]">
-              <div className="text-[11px] text-[#8A7662] mb-2 font-serif">常见经方单味速选：</div>
+            <div className="pt-2 border-t border-[var(--card-border-subtle)]">
+              <div className="text-[11px] text-[var(--text-subtle)] mb-2 font-serif">常见经方单味速选：</div>
               <div className="flex flex-wrap gap-1.5">
                 {[
                   { label: '桂枝 3两', val: 3, unit: 'liang' },
@@ -1281,7 +1304,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                       setInputValue(item.val);
                       setSelectedUnit(item.unit);
                     }}
-                    className="px-2.5 py-1 bg-[#F4EBD9]/70 border border-[#D8C6A8] text-[11px] text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                    className="px-2.5 py-1 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-[11px] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                   >
                     {item.label}
                   </button>
@@ -1292,15 +1315,15 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
 
           {/* Transfer Divider */}
           <div className="lg:col-span-1 flex justify-center">
-            <div className="w-9 h-9 border border-[#D8C6A8] text-[#A6281D] flex items-center justify-center bg-[#F4EBD9]/60">
+            <div className="w-9 h-9 border border-[var(--card-border)] text-[var(--accent)] flex items-center justify-center bg-[var(--bg-surface-soft)]">
               <ArrowRightLeft className="w-4 h-4" />
             </div>
           </div>
 
           {/* Readout Area */}
-          <div className="lg:col-span-5 lg:border-l lg:border-[#E8DBC5] lg:pl-7 space-y-4">
+          <div className="lg:col-span-5 lg:border-l lg:border-[var(--card-border-subtle)] lg:pl-7 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-serif font-bold text-[#6B5644]">
+              <span className="text-xs font-serif font-bold text-[var(--text-muted)]">
                 {mode === 'clinical' ? '倪师临床实战折算' : '汉代考古学术折算'}
               </span>
               <span className="vermilion-stamp px-1.5 py-0.5 text-[10px] font-mono">
@@ -1309,22 +1332,22 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </div>
 
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl sm:text-5xl font-mono font-bold tabular-nums text-[#A6281D]">
+              <span className="text-4xl sm:text-5xl font-mono font-bold tabular-nums text-[var(--accent)]">
                 {calculatedGrams}
               </span>
-              <span className="text-sm font-serif font-bold text-[#6B5644]">
+              <span className="text-sm font-serif font-bold text-[var(--text-muted)]">
                 {selectedUnit === 'sheng' && mode === 'archaeological' ? '毫升 (ml)' : '克 (g)'}
               </span>
             </div>
 
-            <div className="pt-3 border-t border-[#E8DBC5] space-y-2 text-xs text-[#6B5644]">
+            <div className="pt-3 border-t border-[var(--card-border-subtle)] space-y-2 text-xs text-[var(--text-muted)]">
               <div className="flex items-center justify-between">
                 <span>对照标准（{mode === 'clinical' ? '考古学术法' : '倪师实战法'}）：</span>
-                <strong className="font-mono tabular-nums text-[#2A2016]">
+                <strong className="font-mono tabular-nums text-[var(--text-main)]">
                   {comparisonGrams} {selectedUnit === 'sheng' && mode === 'clinical' ? 'ml' : 'g'}
                 </strong>
               </div>
-              <div className="flex items-center gap-1.5 text-[11px] text-[#2C6A4F]">
+              <div className="flex items-center gap-1.5 text-[11px] text-[var(--jade)]">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span>煎服常规：一剂水煎三碗，分早中晚或早晚温服。</span>
               </div>
@@ -1338,22 +1361,22 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
 
       {/* Feature 2: 12-Col Split Ledger + Full Classic Formula Prescription Table */}
       <section className="mb-8">
-        <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[#D8C6A8]">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[var(--card-border)]">
           <div className="flex items-center gap-2">
-            <ListOrdered className="w-4 h-4 text-[#A6281D]" />
-            <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+            <ListOrdered className="w-4 h-4 text-[var(--accent)]" />
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)]">
               十五首核心经方 · 整方公制抓药清单
             </h3>
           </div>
-          <span className="text-xs text-[#6B5644]">
+          <span className="text-xs text-[var(--text-muted)]">
             点选左侧名方，即时查看仲景原量与倪师现代抓药克数
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Hairlined Formula Ledger */}
-          <aside className="lg:col-span-4 lg:border-r lg:border-[#D8C6A8] lg:pr-6">
-            <div className="divide-y divide-[#E8DBC5] max-h-[540px] overflow-y-auto pr-1">
+          <aside className="lg:col-span-4 lg:border-r lg:border-[var(--card-border)] lg:pr-6">
+            <div className="divide-y divide-[var(--card-border-subtle)] max-h-[540px] overflow-y-auto pr-1">
               {presetFullFormulas.map((f, idx) => {
                 const active = selectedFullFormula.name === f.name;
                 const shortTitle = f.name.split(' (')[0];
@@ -1367,23 +1390,23 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                     onClick={() => setSelectedFullFormula(f)}
                     className={`w-full text-left py-2.5 pl-3 pr-2 transition-colors ${
                       active
-                        ? 'border-l-2 border-[#A6281D] bg-[#F4EBD9]/75'
-                        : 'border-l-2 border-transparent hover:bg-[#F4EBD9]/50'
+                        ? 'border-l-2 border-[var(--accent)] bg-[var(--bg-surface-soft)]'
+                        : 'border-l-2 border-transparent hover:bg-[var(--bg-surface-hover)]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-serif text-sm ${
-                          active ? 'font-bold text-[#A6281D]' : 'font-semibold text-[#2A2016]'
+                          active ? 'font-bold text-[var(--accent)]' : 'font-semibold text-[var(--text-main)]'
                         }`}
                       >
                         {shortTitle}
                       </span>
-                      <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                      <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
                         {f.items.length}味
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#6B5644] truncate mt-0.5">{subtitle}</p>
+                    <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">{subtitle}</p>
                   </button>
                 );
               })}
@@ -1394,26 +1417,26 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           <div className="lg:col-span-8 song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               汉唐经方折算笺
             </div>
 
-            <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-4">
+            <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[var(--card-border-subtle)] pb-4">
               <div>
-                <div className="flex items-center gap-2 text-xs text-[#6B5644]">
+                <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
                   <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">经方权衡</span>
                   <span>{selectedFullFormula.source}</span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug mt-2">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug mt-2">
                   {selectedFullFormula.name}
                 </h3>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-[#6B5644] font-mono tabular-nums mr-1">
+                <span className="text-xs text-[var(--text-muted)] font-mono tabular-nums mr-1">
                   总重{' '}
-                  <strong className="text-[#A6281D]">
+                  <strong className="text-[var(--accent)]">
                     {selectedFullFormula.items.reduce((acc, item) => acc + item.clinicalGrams, 0)}g
                   </strong>
                   /剂
@@ -1427,7 +1450,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                       document.getElementById('compound-bench')?.scrollIntoView({ behavior: 'smooth' });
                     }
                   }}
-                  className="px-2.5 py-1.5 border border-[#2C6A4F]/45 bg-[#2C6A4F]/[0.06] hover:bg-[#2C6A4F] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#2C6A4F] inline-flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1.5 border border-[var(--jade-border)] bg-[var(--jade-soft)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--jade)] inline-flex items-center gap-1 transition-colors"
                 >
                   <Combine className="w-3.5 h-3.5" />
                   <span>载入配伍台</span>
@@ -1436,7 +1459,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenReference({ type: 'formula', id: matchedFormulaRefId })}
-                    className="px-2.5 py-1.5 border border-[#A6281D]/40 bg-[#A6281D]/[0.05] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#A6281D] inline-flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1.5 border border-[var(--accent-border)] bg-[var(--accent-light)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
                   >
                     <span>浮笺查方</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1445,24 +1468,24 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenSingleFormulaPrint}
-                  className="px-2.5 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif text-[#2A2016] inline-flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-xs font-serif text-[var(--text-main)] inline-flex items-center gap-1 transition-colors"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <Printer className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span>宣纸笺</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCopyFormulaRecipe}
-                  className="px-2.5 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif text-[#2A2016] inline-flex items-center gap-1 transition-colors"
+                  className="px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-xs font-serif text-[var(--text-main)] inline-flex items-center gap-1 transition-colors"
                 >
                   {copiedRecipe ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
-                      <span className="text-[#2C6A4F] font-semibold">已复制</span>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)] font-semibold">已复制</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-[#A6281D]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
                       <span>复制抓药单</span>
                     </>
                   )}
@@ -1470,34 +1493,34 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
               </div>
             </div>
 
-            <div className="text-xs sm:text-sm font-serif text-[#4A3B2C] leading-relaxed border-b border-[#E8DBC5] pb-4">
-              <span className="text-[#8A7662] font-bold">仲景原方：</span>
+            <div className="text-xs sm:text-sm font-serif text-[var(--text-main)] leading-relaxed border-b border-[var(--card-border-subtle)] pb-4">
+              <span className="text-[var(--text-subtle)] font-bold">仲景原方：</span>
               {selectedFullFormula.originalText}
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-xs sm:text-sm text-left">
                 <thead>
-                  <tr className="border-b border-[#D8C6A8] text-[#6B5644] font-serif">
+                  <tr className="border-b border-[var(--card-border)] text-[var(--text-muted)] font-serif">
                     <th className="pb-2.5 font-bold">药味</th>
                     <th className="pb-2.5 font-bold">仲景原量</th>
                     <th className="pb-2.5 font-bold">现代临床抓药量</th>
                     <th className="pb-2.5 font-bold">配伍心法</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E8DBC5] text-[#2A2016]">
+                <tbody className="divide-y divide-[var(--card-border-subtle)] text-[var(--text-main)]">
                   {selectedFullFormula.items.map((it, idx) => (
-                    <tr key={idx} className="hover:bg-[#F4EBD9]/50 transition-colors">
-                      <td className="py-2.5 font-bold font-serif text-sm text-[#2A2016]">
+                    <tr key={idx} className="hover:bg-[var(--bg-surface-hover)] transition-colors">
+                      <td className="py-2.5 font-bold font-serif text-sm text-[var(--text-main)]">
                         {it.herb}
                       </td>
-                      <td className="py-2.5 font-mono tabular-nums text-[#6B5644]">
+                      <td className="py-2.5 font-mono tabular-nums text-[var(--text-muted)]">
                         {it.ancientAmount}
                       </td>
-                      <td className="py-2.5 font-mono tabular-nums font-bold text-[#A6281D]">
+                      <td className="py-2.5 font-mono tabular-nums font-bold text-[var(--accent)]">
                         {it.clinicalGrams} 克
                       </td>
-                      <td className="py-2.5 text-xs text-[#6B5644]">{it.notes || '—'}</td>
+                      <td className="py-2.5 text-xs text-[var(--text-muted)]">{it.notes || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -1505,10 +1528,10 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </div>
 
             <div className="song-marginalia-note space-y-1">
-              <div className="text-xs font-serif font-bold text-[#A6281D]">
+              <div className="text-xs font-serif font-bold text-[var(--accent)]">
                 仲景原版煎服法与医嘱
               </div>
-              <p className="text-xs sm:text-sm font-serif text-[#2A2016] leading-relaxed">
+              <p className="text-xs sm:text-sm font-serif text-[var(--text-main)] leading-relaxed">
                 {selectedFullFormula.instructions}
               </p>
             </div>
@@ -1518,22 +1541,22 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
 
       {/* Feature 3: Classical Formula Compounding, Modification & Decoction Bench */}
       <section id="compound-bench" ref={compoundBenchRef} className="mb-8 scroll-mt-20">
-        <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[#D8C6A8]">
+        <div className="flex items-baseline justify-between flex-wrap gap-2 pb-3 mb-6 border-b border-[var(--card-border)]">
           <div className="flex items-center gap-2">
-            <Combine className="w-4 h-4 text-[#A6281D]" />
-            <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+            <Combine className="w-4 h-4 text-[var(--accent)]" />
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)]">
               经方自由合方 · 加减配伍与煎煮水量算盘
             </h3>
           </div>
-          <span className="text-xs font-serif text-[#6B5644]">
+          <span className="text-xs font-serif text-[var(--text-muted)]">
             双经方自动同名归并累加 · 自由增删调克 · 智能算水与先煎提醒 · 宣纸处方笺导出
           </span>
         </div>
 
         <div className="song-sheet p-6 sm:p-8 space-y-6">
           {/* Famous 1-Click Classical Combos */}
-          <div className="flex items-center gap-2 flex-wrap text-xs pb-4 border-b border-[#E8DBC5]">
-            <span className="font-serif font-bold text-[#6B5644]">经典合方速载：</span>
+          <div className="flex items-center gap-2 flex-wrap text-xs pb-4 border-b border-[var(--card-border-subtle)]">
+            <span className="font-serif font-bold text-[var(--text-muted)]">经典合方速载：</span>
             {[
               { label: '柴胡桂枝汤', p: 4, s: 0, scale: 1 },
               { label: '桂枝麻黄各半汤 (0.5×)', p: 0, s: 1, scale: 0.5 },
@@ -1544,7 +1567,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 key={combo.label}
                 type="button"
                 onClick={() => applyFormulaPair(combo.p, combo.s, combo.scale, combo.label)}
-                className="px-2.5 py-1 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-[#2A2016] font-serif hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-main)] font-serif hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
               >
                 {combo.label}
               </button>
@@ -1554,11 +1577,11 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           {/* Primary + Secondary Formula + Scale + Packets Controls */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
             <div className="lg:col-span-4 space-y-1.5">
-              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">主方基底</label>
+              <label className="block text-[11px] font-serif font-bold text-[var(--text-muted)]">主方基底</label>
               <select
                 value={primaryFormulaIdx}
                 onChange={e => applyFormulaPair(Number(e.target.value), secondaryFormulaIdx, doseScale)}
-                className="w-full px-3 py-2 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="w-full px-3 py-2 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               >
                 {presetFullFormulas.map((f, idx) => (
                   <option key={f.name} value={idx}>
@@ -1569,14 +1592,14 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </div>
 
             <div className="lg:col-span-4 space-y-1.5">
-              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">合方叠加（同名药自动累加）</label>
+              <label className="block text-[11px] font-serif font-bold text-[var(--text-muted)]">合方叠加（同名药自动累加）</label>
               <select
                 value={secondaryFormulaIdx === null ? '' : secondaryFormulaIdx}
                 onChange={e => {
                   const val = e.target.value === '' ? null : Number(e.target.value);
                   applyFormulaPair(primaryFormulaIdx, val, doseScale);
                 }}
-                className="w-full px-3 py-2 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="w-full px-3 py-2 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               >
                 <option value="">不合方（仅单方加减）</option>
                 {presetFullFormulas.map((f, idx) => (
@@ -1588,8 +1611,8 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </div>
 
             <div className="lg:col-span-2 space-y-1.5">
-              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">剂量倍率</label>
-              <div className="grid grid-cols-4 border border-[#D8C6A8] divide-x divide-[#D8C6A8]">
+              <label className="block text-[11px] font-serif font-bold text-[var(--text-muted)]">剂量倍率</label>
+              <div className="grid grid-cols-4 border border-[var(--card-border)] divide-x divide-[var(--card-border)]">
                 {[0.5, 1, 1.5, 2].map(sc => (
                   <button
                     key={sc}
@@ -1597,8 +1620,8 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                     onClick={() => handleScaleChange(sc)}
                     className={`py-2 text-[11px] font-mono font-bold transition-colors ${
                       doseScale === sc
-                        ? 'bg-[#A6281D] text-[#FBF6EB]'
-                        : 'bg-[#FBF6EB] text-[#6B5644] hover:text-[#2A2016]'
+                        ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                        : 'bg-[var(--card-bg)] text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     {sc}×
@@ -1608,30 +1631,30 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </div>
 
             <div className="lg:col-span-2 space-y-1.5">
-              <label className="block text-[11px] font-serif font-bold text-[#6B5644]">拟抓贴数</label>
-              <div className="flex items-center border border-[#D8C6A8] bg-[#F4EBD9]/50">
+              <label className="block text-[11px] font-serif font-bold text-[var(--text-muted)]">拟抓贴数</label>
+              <div className="flex items-center border border-[var(--card-border)] bg-[var(--bg-surface-soft)]">
                 <input
                   type="number"
                   min={1}
                   max={30}
                   value={packetCount}
                   onChange={e => setPacketCount(Math.max(1, Math.min(30, parseInt(e.target.value, 10) || 1)))}
-                  className="w-full px-3 py-2 bg-transparent text-xs font-mono font-bold text-[#2A2016] focus:outline-none"
+                  className="w-full px-3 py-2 bg-transparent text-xs font-mono font-bold text-[var(--text-main)] focus:outline-none"
                 />
-                <span className="pr-3 text-xs font-serif text-[#6B5644]">贴</span>
+                <span className="pr-3 text-xs font-serif text-[var(--text-muted)]">贴</span>
               </div>
             </div>
           </div>
 
           {/* Prescription Title & Action Bar */}
-          <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-[#E8DBC5]">
+          <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-t border-[var(--card-border-subtle)]">
             <div className="flex items-center gap-2 flex-1 min-w-[220px]">
               <span className="vermilion-stamp px-1.5 py-0.5 text-[10px] shrink-0">拟方名</span>
               <input
                 type="text"
                 value={customTitle}
                 onChange={e => setCustomTitle(e.target.value)}
-                className="flex-1 max-w-sm px-2.5 py-1 bg-[#F4EBD9]/45 border border-[#D8C6A8] text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="flex-1 max-w-sm px-2.5 py-1 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-sm font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               />
             </div>
 
@@ -1639,7 +1662,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
               <button
                 type="button"
                 onClick={() => applyFormulaPair(primaryFormulaIdx, secondaryFormulaIdx, 1)}
-                className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif text-[#6B5644] hover:text-[#2A2016] hover:border-[#2A2016] inline-flex items-center gap-1 transition-colors"
+                className="px-2.5 py-1.5 border border-[var(--card-border)] text-xs font-serif text-[var(--text-muted)] hover:text-[var(--text-main)] hover:border-[var(--text-main)] inline-flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>重置原量</span>
@@ -1647,16 +1670,16 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
               <button
                 type="button"
                 onClick={handleCopyCompound}
-                className="px-3 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif text-[#2A2016] inline-flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-xs font-serif text-[var(--text-main)] inline-flex items-center gap-1.5 transition-colors"
               >
                 {copiedCompound ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
-                    <span className="text-[#2C6A4F] font-bold">已复制处方</span>
+                    <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                    <span className="text-[var(--jade)] font-bold">已复制处方</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-[#A6281D]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
                     <span>复制抓药单</span>
                   </>
                 )}
@@ -1664,7 +1687,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
               <button
                 type="button"
                 onClick={handleOpenCompoundPrint}
-                className="px-3.5 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>宣纸处方笺打印</span>
@@ -1673,10 +1696,10 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           </div>
 
           {/* Editable Herb Table */}
-          <div className="overflow-x-auto border-y border-[#D8C6A8]">
+          <div className="overflow-x-auto border-y border-[var(--card-border)]">
             <table className="w-full text-xs sm:text-sm text-left">
               <thead>
-                <tr className="border-b border-[#D8C6A8] text-[#6B5644] font-serif bg-[#F4EBD9]/45">
+                <tr className="border-b border-[var(--card-border)] text-[var(--text-muted)] font-serif bg-[var(--bg-surface-soft)]">
                   <th className="py-2.5 px-2 font-bold">药味</th>
                   <th className="py-2.5 px-2 font-bold">单贴克数</th>
                   <th className="py-2.5 px-2 font-bold">{packetCount}贴总量</th>
@@ -1685,12 +1708,12 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                   <th className="py-2.5 px-2 text-right font-bold">减味</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8DBC5] text-[#2A2016]">
+              <tbody className="divide-y divide-[var(--card-border-subtle)] text-[var(--text-main)]">
                 {compoundItems.map(item => (
-                  <tr key={item.id} className="hover:bg-[#F4EBD9]/40 transition-colors">
-                    <td className="py-2 px-2 font-serif font-bold text-[#2A2016]">{item.herb}</td>
+                  <tr key={item.id} className="hover:bg-[var(--bg-surface-hover)] transition-colors">
+                    <td className="py-2 px-2 font-serif font-bold text-[var(--text-main)]">{item.herb}</td>
                     <td className="py-2 px-2">
-                      <div className="inline-flex items-center border border-[#D8C6A8] bg-[#FBF6EB]">
+                      <div className="inline-flex items-center border border-[var(--card-border)] bg-[var(--card-bg)]">
                         <button
                           type="button"
                           onClick={() =>
@@ -1698,7 +1721,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                               prev.map(i => (i.id === item.id ? { ...i, grams: Math.max(1, i.grams - 3) } : i))
                             )
                           }
-                          className="px-2 py-0.5 text-[#6B5644] hover:text-[#A6281D] font-mono"
+                          className="px-2 py-0.5 text-[var(--text-muted)] hover:text-[var(--accent)] font-mono"
                         >
                           -
                         </button>
@@ -1713,7 +1736,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                               prev.map(i => (i.id === item.id ? { ...i, grams: val } : i))
                             );
                           }}
-                          className="w-12 text-center font-mono font-bold text-[#A6281D] bg-transparent focus:outline-none"
+                          className="w-12 text-center font-mono font-bold text-[var(--accent)] bg-transparent focus:outline-none"
                         />
                         <button
                           type="button"
@@ -1722,14 +1745,14 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                               prev.map(i => (i.id === item.id ? { ...i, grams: i.grams + 3 } : i))
                             )
                           }
-                          className="px-2 py-0.5 text-[#6B5644] hover:text-[#A6281D] font-mono"
+                          className="px-2 py-0.5 text-[var(--text-muted)] hover:text-[var(--accent)] font-mono"
                         >
                           +
                         </button>
                       </div>
-                      <span className="ml-1 text-[11px] text-[#8A7662]">g</span>
+                      <span className="ml-1 text-[11px] text-[var(--text-subtle)]">g</span>
                     </td>
-                    <td className="py-2 px-2 font-mono tabular-nums text-[#6B5644]">
+                    <td className="py-2 px-2 font-mono tabular-nums text-[var(--text-muted)]">
                       {item.grams * packetCount}g
                     </td>
                     <td className="py-2 px-2">
@@ -1742,10 +1765,10 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                             )
                           )
                         }
-                        className={`px-2 py-1 border text-[11px] font-serif bg-[#FBF6EB] focus:outline-none focus:border-[#A6281D] ${
+                        className={`px-2 py-1 border text-[11px] font-serif bg-[var(--card-bg)] focus:outline-none focus:border-[var(--accent)] ${
                           item.prep !== '常规同煎'
-                            ? 'border-[#A6281D]/50 text-[#A6281D] font-bold'
-                            : 'border-[#D8C6A8] text-[#6B5644]'
+                            ? 'border-[var(--accent-border)] text-[var(--accent)] font-bold'
+                            : 'border-[var(--card-border)] text-[var(--text-muted)]'
                         }`}
                       >
                         {DECOCTION_PREPS.map(p => (
@@ -1755,12 +1778,12 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                         ))}
                       </select>
                     </td>
-                    <td className="py-2 px-2 text-[11px] text-[#6B5644] font-serif">{item.sourceTag}</td>
+                    <td className="py-2 px-2 text-[11px] text-[var(--text-muted)] font-serif">{item.sourceTag}</td>
                     <td className="py-2 px-2 text-right">
                       <button
                         type="button"
                         onClick={() => setCompoundItems(prev => prev.filter(i => i.id !== item.id))}
-                        className="p-1 text-[#8A7662] hover:text-[#A6281D] transition-colors"
+                        className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)] transition-colors"
                         title="减去此味"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1783,7 +1806,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 onKeyDown={e => {
                   if (e.key === 'Enter') handleAddHerb();
                 }}
-                className="w-44 px-3 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="w-44 px-3 py-1.5 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-serif text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               />
               <input
                 type="number"
@@ -1791,13 +1814,13 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 max={200}
                 value={newHerbGrams}
                 onChange={e => setNewHerbGrams(e.target.value)}
-                className="w-20 px-2.5 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-mono font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="w-20 px-2.5 py-1.5 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-mono font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               />
-              <span className="text-xs text-[#6B5644]">克</span>
+              <span className="text-xs text-[var(--text-muted)]">克</span>
               <select
                 value={newHerbPrep}
                 onChange={e => setNewHerbPrep(e.target.value as DecoctionPrep)}
-                className="px-2.5 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="px-2.5 py-1.5 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-serif text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               >
                 {DECOCTION_PREPS.map(p => (
                   <option key={p} value={p}>
@@ -1808,7 +1831,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
               <button
                 type="button"
                 onClick={() => handleAddHerb()}
-                className="px-3 py-1.5 bg-[#2C6A4F] hover:opacity-90 text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1 transition-opacity"
+                className="px-3 py-1.5 bg-[var(--jade-solid)] hover:opacity-90 text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1 transition-opacity"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>加味入方</span>
@@ -1816,7 +1839,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-              <span className="text-[#8A7662] font-serif">常用经方加味速添：</span>
+              <span className="text-[var(--text-subtle)] font-serif">常用经方加味速添：</span>
               {[
                 { herb: '生附子', grams: 9, prep: '先煎1~2小时' as DecoctionPrep },
                 { herb: '干姜', grams: 9, prep: '常规同煎' as DecoctionPrep },
@@ -1829,7 +1852,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                   key={chip.herb}
                   type="button"
                   onClick={() => handleAddHerb(chip.herb, chip.grams, chip.prep)}
-                  className="px-2 py-0.5 border border-[#D8C6A8] bg-[#F4EBD9]/60 text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D] font-serif transition-colors"
+                  className="px-2 py-0.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] font-serif transition-colors"
                 >
                   + {chip.herb} {chip.grams}g
                 </button>
@@ -1838,41 +1861,41 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           </div>
 
           {/* Decoction Water Volume & Safety Advisory Summary */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 border-t border-[#D8C6A8]">
-            <div className="lg:col-span-5 grid grid-cols-2 gap-px bg-[#D8C6A8] border border-[#D8C6A8] text-center">
-              <div className="p-3 bg-[#F4EBD9]/55">
-                <div className="text-[11px] font-serif text-[#6B5644]">全方单贴总重</div>
-                <div className="font-mono tabular-nums text-xl font-bold text-[#A6281D] mt-0.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 border-t border-[var(--card-border)]">
+            <div className="lg:col-span-5 grid grid-cols-2 gap-px bg-[var(--card-border)] border border-[var(--card-border)] text-center">
+              <div className="p-3 bg-[var(--bg-surface-soft)]">
+                <div className="text-[11px] font-serif text-[var(--text-muted)]">全方单贴总重</div>
+                <div className="font-mono tabular-nums text-xl font-bold text-[var(--accent)] mt-0.5">
                   {compoundSummary.singleDoseGrams}g
                 </div>
-                <div className="text-[10px] text-[#8A7662] mt-0.5">
+                <div className="text-[10px] text-[var(--text-subtle)] mt-0.5">
                   共 {compoundItems.length} 味药
                 </div>
               </div>
-              <div className="p-3 bg-[#F4EBD9]/55">
-                <div className="text-[11px] font-serif text-[#6B5644]">{packetCount} 贴总抓药量</div>
-                <div className="font-mono tabular-nums text-xl font-bold text-[#2A2016] mt-0.5">
+              <div className="p-3 bg-[var(--bg-surface-soft)]">
+                <div className="text-[11px] font-serif text-[var(--text-muted)]">{packetCount} 贴总抓药量</div>
+                <div className="font-mono tabular-nums text-xl font-bold text-[var(--text-main)] mt-0.5">
                   {compoundSummary.totalPacketsGrams}g
                 </div>
-                <div className="text-[10px] text-[#8A7662] mt-0.5">
+                <div className="text-[10px] text-[var(--text-subtle)] mt-0.5">
                   倍率 {doseScale}×
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-7 song-marginalia-note space-y-2">
-              <div className="text-xs font-serif font-bold text-[#2C6A4F] flex items-center gap-1.5">
+              <div className="text-xs font-serif font-bold text-[var(--jade)] flex items-center gap-1.5">
                 <Droplets className="w-3.5 h-3.5" />
                 <span>自动煎煮水量换算与安全嘱托</span>
               </div>
-              <p className="text-xs text-[#2A2016] font-serif leading-relaxed">
+              <p className="text-xs text-[var(--text-main)] font-serif leading-relaxed">
                 <strong>建议加水：</strong>
                 {compoundSummary.waterBowls}，冷水浸泡 30 分钟后煎取{' '}
-                <strong className="text-[#A6281D]">{compoundSummary.yieldBowls}</strong>。
+                <strong className="text-[var(--accent)]">{compoundSummary.yieldBowls}</strong>。
                 {compoundSummary.intakeNote}
               </p>
               {compoundSummary.specialNotices.length > 0 && (
-                <ul className="space-y-1 text-xs text-[#A6281D] font-serif leading-relaxed pt-1 border-t border-[#E8DBC5]">
+                <ul className="space-y-1 text-xs text-[var(--accent)] font-serif leading-relaxed pt-1 border-t border-[var(--card-border-subtle)]">
                   {compoundSummary.specialNotices.map((n, i) => (
                     <li key={i}>{n}</li>
                   ))}
@@ -1885,14 +1908,14 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           <div
             className={`border p-4 space-y-2.5 ${
               herbConflicts.length > 0
-                ? 'border-[#A6281D]/60 bg-[#A6281D]/[0.05]'
-                : 'border-[#2C6A4F]/35 bg-[#2C6A4F]/[0.04]'
+                ? 'border-[var(--accent-border)] bg-[var(--accent-light)]'
+                : 'border-[var(--jade-border)] bg-[var(--jade-soft)]'
             }`}
           >
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div
                 className={`text-xs font-serif font-bold flex items-center gap-1.5 ${
-                  herbConflicts.length > 0 ? 'text-[#A6281D]' : 'text-[#2C6A4F]'
+                  herbConflicts.length > 0 ? 'text-[var(--accent)]' : 'text-[var(--jade)]'
                 }`}
               >
                 {herbConflicts.length > 0 ? (
@@ -1913,7 +1936,7 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSafetyModal}
-                  className="text-[11px] font-serif font-bold text-[#A6281D] hover:underline"
+                  className="text-[11px] font-serif font-bold text-[var(--accent)] hover:underline"
                 >
                   查阅完整《十八反十九畏歌诀》
                 </button>
@@ -1925,14 +1948,14 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 {herbConflicts.map(alert => (
                   <div
                     key={alert.id}
-                    className="border-l-2 border-[#A6281D] bg-[#FBF6EB] pl-3 pr-3 py-2 text-xs font-serif space-y-1"
+                    className="border-l-2 border-[var(--accent)] bg-[var(--card-bg)] pl-3 pr-3 py-2 text-xs font-serif space-y-1"
                   >
-                    <div className="font-bold text-[#A6281D]">
+                    <div className="font-bold text-[var(--accent)]">
                       [{alert.category}] {alert.herbA} × {alert.herbB} · {alert.ruleLabel}
                     </div>
-                    <p className="text-[#4A3B2C] leading-relaxed">{alert.explanation}</p>
+                    <p className="text-[var(--text-main)] leading-relaxed">{alert.explanation}</p>
                     {alert.zhongjingException && (
-                      <p className="text-[#2C6A4F] leading-relaxed">{alert.zhongjingException}</p>
+                      <p className="text-[var(--jade)] leading-relaxed">{alert.zhongjingException}</p>
                     )}
                   </div>
                 ))}
@@ -1941,19 +1964,19 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
           </div>
 
           {/* Personal Compound Prescriptions Vault (个人验方集) */}
-          <div className="border-t border-[#D8C6A8] pt-5 space-y-3.5">
+          <div className="border-t border-[var(--card-border)] pt-5 space-y-3.5">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <BookMarked className="w-4 h-4 text-[#A6281D]" />
-                <h4 className="font-serif font-bold text-sm text-[#2A2016]">
+                <BookMarked className="w-4 h-4 text-[var(--accent)]" />
+                <h4 className="font-serif font-bold text-sm text-[var(--text-main)]">
                   个人验方集（本地持久化 · 随同步口令一并备份）
                 </h4>
-                <span className="font-mono text-[11px] text-[#8A7662] tabular-nums">
+                <span className="font-mono text-[11px] text-[var(--text-subtle)] tabular-nums">
                   共 {savedPrescriptions.length} 首
                 </span>
               </div>
               {rxSavedFeedback && (
-                <span className="text-xs font-serif font-bold text-[#2C6A4F]">
+                <span className="text-xs font-serif font-bold text-[var(--jade)]">
                   ✓ {rxSavedFeedback}
                 </span>
               )}
@@ -1965,13 +1988,13 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                 placeholder="拟方临证适应证或加减备忘（选填，例如：少阳兼表郁，脉弦微紧）"
                 value={rxNotes}
                 onChange={e => setRxNotes(e.target.value)}
-                className="flex-1 min-w-[220px] px-3 py-1.5 bg-[#F4EBD9]/50 border border-[#D8C6A8] text-xs font-serif text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                className="flex-1 min-w-[220px] px-3 py-1.5 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-xs font-serif text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
               />
               <button
                 type="button"
                 onClick={handleSavePrescription}
                 disabled={compoundItems.length === 0}
-                className="px-3.5 py-1.5 bg-[#A6281D] hover:bg-[#8F2016] disabled:opacity-45 text-[#FBF6EB] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors shrink-0"
+                className="px-3.5 py-1.5 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] disabled:opacity-45 text-[var(--accent-on-solid)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors shrink-0"
               >
                 <BookmarkPlus className="w-3.5 h-3.5" />
                 <span>存入个人验方集</span>
@@ -1985,38 +2008,38 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
                   return (
                     <div
                       key={rx.id}
-                      className="p-3 border border-[#D8C6A8] bg-[#F4EBD9]/45 flex flex-col justify-between gap-2"
+                      className="p-3 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex flex-col justify-between gap-2"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-serif font-bold text-xs text-[#2A2016] truncate">
+                          <span className="font-serif font-bold text-xs text-[var(--text-main)] truncate">
                             {rx.name}
                           </span>
-                          <span className="font-mono text-[10px] text-[#8A7662] tabular-nums shrink-0">
+                          <span className="font-mono text-[10px] text-[var(--text-subtle)] tabular-nums shrink-0">
                             {rx.herbs.length}味 · {Math.round(totalG)}g
                           </span>
                         </div>
-                        <p className="text-[11px] font-serif text-[#5C4938] line-clamp-1">
+                        <p className="text-[11px] font-serif text-[var(--text-muted)] line-clamp-1">
                           {rx.herbs.map(h => `${h.herb}${h.grams}g`).join('、')}
                         </p>
                         {rx.notes && (
-                          <p className="text-[11px] font-serif text-[#8A7662] line-clamp-1">
+                          <p className="text-[11px] font-serif text-[var(--text-subtle)] line-clamp-1">
                             注：{rx.notes}
                           </p>
                         )}
                       </div>
-                      <div className="flex items-center justify-between pt-1.5 border-t border-[#E8DBC5] text-[11px]">
+                      <div className="flex items-center justify-between pt-1.5 border-t border-[var(--card-border-subtle)] text-[11px]">
                         <button
                           type="button"
                           onClick={() => handleLoadPrescription(rx)}
-                          className="font-serif font-bold text-[#A6281D] hover:underline"
+                          className="font-serif font-bold text-[var(--accent)] hover:underline"
                         >
                           载入配伍台 →
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeletePrescription(rx.id)}
-                          className="text-[#8A7662] hover:text-[#A6281D] inline-flex items-center gap-0.5"
+                          className="text-[var(--text-subtle)] hover:text-[var(--accent)] inline-flex items-center gap-0.5"
                           title="删除此验方"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -2035,65 +2058,65 @@ export const DosageConverter: React.FC<DosageConverterProps> = ({
       {/* Classical Reference Principles & Non-Weight Unit Table */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="song-sheet p-6 sm:p-8 space-y-4">
-          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
-            <Sparkles className="w-4 h-4 text-[#A6281D]" />
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug flex items-center gap-2 pb-2.5 border-b border-[var(--card-border-subtle)]">
+            <Sparkles className="w-4 h-4 text-[var(--accent)]" />
             <span>倪海厦经方剂量学核心心法</span>
           </h4>
-          <ul className="space-y-3 text-xs sm:text-sm text-[#6B5644] leading-relaxed">
+          <ul className="space-y-3 text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
             <li className="song-marginalia-note">
-              <strong className="text-[#2A2016] font-serif">比例重于绝对量：</strong>
+              <strong className="text-[var(--text-main)] font-serif">比例重于绝对量：</strong>
               经方最神妙之处在药味间的君臣佐使比例（如桂枝汤桂芍1:1，小建中汤白芍倍于桂枝2:1，麻黄汤麻桂3:2）。只要比例不变，方剂性味方向便分毫不差。
             </li>
             <li className="song-marginalia-note">
-              <strong className="text-[#2A2016] font-serif">轻重症知常达变：</strong>
+              <strong className="text-[var(--text-main)] font-serif">轻重症知常达变：</strong>
               日常轻症外感，古方一两直换一钱（3克）；遇到心衰虚脱、重度阳衰，生附子可由三钱（9g）起步，倍增至五钱、一两（30g），甚至二两（60g）。
             </li>
             <li className="song-marginalia-note">
-              <strong className="text-[#2A2016] font-serif">特殊药物另包先煎：</strong>
+              <strong className="text-[var(--text-main)] font-serif">特殊药物另包先煎：</strong>
               生附子、乌头等大毒大热之品，必须单独另包先煎1~2小时，以尝之无口舌麻木感为度，配伍生姜、干姜、炙甘草以解其毒性而留其纯阳之性。
             </li>
           </ul>
         </div>
 
         <div className="song-sheet p-6 sm:p-8 space-y-4">
-          <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
-            <Info className="w-4 h-4 text-[#A6281D]" />
+          <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug flex items-center gap-2 pb-2.5 border-b border-[var(--card-border-subtle)]">
+            <Info className="w-4 h-4 text-[var(--accent)]" />
             <span>汉唐经方常用非重量单位对照</span>
           </h4>
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
               <thead>
-                <tr className="border-b border-[#D8C6A8] text-[#6B5644] font-serif">
+                <tr className="border-b border-[var(--card-border)] text-[var(--text-muted)] font-serif">
                   <th className="pb-2 font-bold">古代计量</th>
                   <th className="pb-2 font-bold">代表方剂与药物</th>
                   <th className="pb-2 font-bold">倪师现代参考</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E8DBC5] text-[#2A2016]">
+              <tbody className="divide-y divide-[var(--card-border-subtle)] text-[var(--text-main)]">
                 <tr>
                   <td className="py-2.5 font-serif font-bold">鸡子大 (枚)</td>
-                  <td className="py-2.5 text-[#4A3B2C]">大青龙汤 (石膏如鸡子大)</td>
-                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 40~60 克</td>
+                  <td className="py-2.5 text-[var(--text-main)]">大青龙汤 (石膏如鸡子大)</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[var(--accent)]">约 40~60 克</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 font-serif font-bold">弹丸大</td>
-                  <td className="py-2.5 text-[#4A3B2C]">桂枝茯苓丸 (如弹丸大)</td>
-                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 9~12 克</td>
+                  <td className="py-2.5 text-[var(--text-main)]">桂枝茯苓丸 (如弹丸大)</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[var(--accent)]">约 9~12 克</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 font-serif font-bold">半升 / 一升</td>
-                  <td className="py-2.5 text-[#4A3B2C]">小青龙汤 (五味子/半夏半升)</td>
-                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">半升约 15~20 克</td>
+                  <td className="py-2.5 text-[var(--text-main)]">小青龙汤 (五味子/半夏半升)</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[var(--accent)]">半升约 15~20 克</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 font-serif font-bold">十二枚 (大枣)</td>
-                  <td className="py-2.5 text-[#4A3B2C]">桂枝汤、小柴胡汤</td>
-                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 4~6 枚大红枣</td>
+                  <td className="py-2.5 text-[var(--text-main)]">桂枝汤、小柴胡汤</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[var(--accent)]">约 4~6 枚大红枣</td>
                 </tr>
                 <tr>
                   <td className="py-2.5 font-serif font-bold">三合 (芒硝)</td>
-                  <td className="py-2.5 text-[#4A3B2C]">大承气汤、调胃承气汤</td>
-                  <td className="py-2.5 font-mono tabular-nums text-[#A6281D]">约 9~12 克 (冲服)</td>
+                  <td className="py-2.5 text-[var(--text-main)]">大承气汤、调胃承气汤</td>
+                  <td className="py-2.5 font-mono tabular-nums text-[var(--accent)]">约 9~12 克 (冲服)</td>
                 </tr>
               </tbody>
             </table>

@@ -20,7 +20,11 @@ import {
   BookOpen,
   Flame,
   Scale,
+  ClipboardPlus,
+  Check,
 } from 'lucide-react';
+import { HerbPharmacologyTooltip } from './HerbPharmacologyTooltip';
+import { pinHerbToCase } from '../utils/clinicalCaseSession';
 
 interface BencaoAtlasProps {
   initialItemId?: string;
@@ -80,6 +84,20 @@ export const BencaoAtlas: React.FC<BencaoAtlasProps> = ({
   const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
     initialItemId ? 'detail' : 'list'
   );
+  const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+
+  const handlePinSingleHerb = (herbName: string, sourceLabel: string, key: string) => {
+    pinHerbToCase(herbName, 9, sourceLabel);
+    setPinnedKey(key);
+    window.setTimeout(() => setPinnedKey(prev => (prev === key ? null : prev)), 2000);
+  };
+
+  const handlePinHerbPair = (herbA: string, herbB: string, title: string, pairId: string) => {
+    pinHerbToCase(herbA, 9, `药对·${title}`);
+    pinHerbToCase(herbB, 9, `药对·${title}`);
+    setPinnedKey(pairId);
+    window.setTimeout(() => setPinnedKey(prev => (prev === pairId ? null : prev)), 2000);
+  };
 
   useEffect(() => {
     if (!initialItemId) return;
@@ -338,13 +356,35 @@ export const BencaoAtlas: React.FC<BencaoAtlasProps> = ({
                       </span>
                     )}
                   </div>
-                  <span
-                    className={`px-2.5 py-1 border text-xs font-serif font-bold ${getNatureToneClass(
-                      selectedHerb.nature
-                    )}`}
-                  >
-                    四气：{selectedHerb.nature}
-                  </span>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <HerbPharmacologyTooltip herbName={selectedHerb.name} />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handlePinSingleHerb(selectedHerb.name, '神农本草加味', selectedHerb.id)
+                      }
+                      className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                    >
+                      {pinnedKey === selectedHerb.id ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                          <span className="text-[var(--jade)]">已入案笺</span>
+                        </>
+                      ) : (
+                        <>
+                          <ClipboardPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                          <span>加入案笺</span>
+                        </>
+                      )}
+                    </button>
+                    <span
+                      className={`px-2.5 py-1 border text-xs font-serif font-bold ${getNatureToneClass(
+                        selectedHerb.nature
+                      )}`}
+                    >
+                      四气：{selectedHerb.nature}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Unboxed metadata row */}
@@ -500,19 +540,38 @@ export const BencaoAtlas: React.FC<BencaoAtlasProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[var(--card-border-subtle)] flex items-center flex-wrap gap-1.5">
-                <span className="text-[11px] font-serif text-[var(--text-subtle)] mr-1">代表方：</span>
-                {pair.formulas.map(fName => (
-                  <button
-                    key={fName}
-                    type="button"
-                    onClick={() => openFormula(fName)}
-                    className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
-                  >
-                    <span>{fName.replace(/\s*\(.*?\)/g, '')}</span>
-                    <ArrowUpRight className="w-3 h-3" />
-                  </button>
-                ))}
+              <div className="pt-2 border-t border-[var(--card-border-subtle)] flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center flex-wrap gap-1.5">
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)] mr-1">代表方：</span>
+                  {pair.formulas.map(fName => (
+                    <button
+                      key={fName}
+                      type="button"
+                      onClick={() => openFormula(fName)}
+                      className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
+                    >
+                      <span>{fName.replace(/\s*\(.*?\)/g, '')}</span>
+                      <ArrowUpRight className="w-3 h-3" />
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handlePinHerbPair(pair.herbA, pair.herbB, pair.title, pair.id)}
+                  className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                >
+                  {pinnedKey === pair.id ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)]">药对已入案笺</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                      <span>整对加入案笺</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           ))}

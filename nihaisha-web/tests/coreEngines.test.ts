@@ -1,4 +1,6 @@
 import { describe, expect, test, beforeEach } from 'bun:test';
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { checkHerbConflicts } from '../src/utils/herbSafetyEngine';
 import {
   computeSm2NextState,
@@ -56,6 +58,28 @@ import {
   calculateLingguiBafa,
   calculateTimedAcupoints,
 } from '../src/utils/meridianOpenEngine';
+import {
+  getClinicalCaseDraft,
+  updateClinicalCaseDraft,
+  pinFindingToCase,
+  pinFormulaToCase,
+  pinHerbToCase,
+  pinAcupointToCase,
+  saveCurrentClinicalCase,
+  getSavedClinicalRecords,
+  deleteSavedClinicalRecord,
+  queueCaseHerbsForDosageAbacus,
+  consumeQueuedDosageHandoff,
+  clearClinicalCaseDraft,
+} from '../src/utils/clinicalCaseSession';
+import { findAnnotatedEntities } from '../src/components/AnnotatedText';
+import {
+  buildSimulatorPool,
+  getSimulatorStats,
+  recordSimulatorAttempt,
+  normalizeTraditionalText,
+} from '../src/utils/caseSimulatorEngine';
+import type { MergedCase } from '../src/data/cases';
 
 // Minimal in-memory localStorage polyfill for Bun CLI test runner
 const memoryStore = new Map<string, string>();
@@ -465,6 +489,174 @@ describe('8. Complete Renji + Tianji + Diji Knowledge Engines', () => {
     expect(flying.flights.map(f => f.type)).toEqual(['禄', '权', '科', '忌']);
   });
 });
+
+describe('9. Clinical Case Session Workbench (临证合参案笺 & NI-SYNC-V1 & Abacus Handoff)', () => {
+  beforeEach(() => {
+    mockLocalStorage.clear();
+  });
+
+  test('pins findings, merges overlapping herbs across formulas without duplicate baseHerb, detects conflicts, and hands off to Dosage Abacus', () => {
+    pinFindingToCase({
+      id: 'pulse-xian',
+      category: 'pulse',
+      title: '弦脉',
+      summary: '少阳枢机不利、胸胁苦满',
+      diagnosticRefId: 'pulse-xian',
+    });
+
+    const f1 = pinFormulaToCase('f-guizhi', 'formula');
+    expect(f1.added).toBe(true);
+    const f2 = pinFormulaToCase('f-xiaochaihu', 'formula');
+    expect(f2.added).toBe(true);
+
+    // Overlapping herbs (甘草 / 生姜 / 大枣) should be deduplicated by baseHerb and track both formula sources
+    const draft = getClinicalCaseDraft();
+    const baseHerbs = draft.herbs.map(h => h.baseHerb);
+    expect(new Set(baseHerbs).size).toBe(baseHerbs.length);
+    const gancao = draft.herbs.find(h => h.baseHerb === '甘草');
+    expect(gancao).toBeDefined();
+    expect(gancao!.sources.length).toBeGreaterThanOrEqual(2);
+
+    // Pinning 生附子 alongside 小柴胡汤's 半夏 triggers 十八反 safety alert
+    pinHerbToCase('生附子', 9, '本草典加味');
+    const afterFuzi = getClinicalCaseDraft();
+    const conflicts = checkHerbConflicts(afterFuzi.herbs.map(h => h.displayHerb));
+    expect(conflicts.some(c => c.category === '十八反')).toBe(true);
+
+    // Pin acupoint & update notes
+    pinAcupointToCase({ name: '足三里', meridian: '足阳明胃经', methodNote: '合穴补土' });
+    updateClinicalCaseDraft({
+      title: '柴胡桂枝合方临证案',
+      chiefComplaint: '往来寒热、胸胁苦满兼畏寒',
+      notes: '先煎附子，观察胃气恢复',
+    });
+
+    // Archive record & verify NI-SYNC-V1 round-trip
+    const { record } = saveCurrentClinicalCase();
+    expect(getSavedClinicalRecords()).toHaveLength(1);
+    expect(getStudyBackupStats().savedClinicalRecordsCount).toBe(1);
+
+    const syncCode = encodeSyncCode();
+    mockLocalStorage.clear();
+    expect(getSavedClinicalRecords()).toHaveLength(0);
+
+    const imported = importSyncCode(syncCode);
+    expect(imported.ok).toBe(true);
+    const restored = getSavedClinicalRecords();
+    expect(restored).toHaveLength(1);
+    expect(restored[0].title).toBe('柴胡桂枝合方临证案');
+    expect(restored[0].formulas).toHaveLength(2);
+    expect(restored[0].acupoints.some(a => a.name === '足三里')).toBe(true);
+
+    // Verify one-shot Dosage Abacus handoff
+    queueCaseHerbsForDosageAbacus(restored[0]);
+    const handoff = consumeQueuedDosageHandoff();
+    expect(handoff).not.toBeNull();
+    expect(handoff!.herbs.length).toBe(restored[0].herbs.length);
+    expect(handoff!.title).toBe('柴胡桂枝合方临证案');
+    // Second consumption must be null (one-shot)
+    expect(consumeQueuedDosageHandoff()).toBeNull();
+
+    deleteSavedClinicalRecord(record.id);
+    expect(getSavedClinicalRecords()).toHaveLength(0);
+    clearClinicalCaseDraft();
+    expect(getClinicalCaseDraft().herbs).toHaveLength(0);
+  });
+});
+
+describe('10. 100% Bencao Pharmacology, BookReader Entity Links & Blinded Case Simulator', () => {
+  beforeEach(() => {
+    mockLocalStorage.clear();
+  });
+
+  test('provides 100% (104/104) modern pharmacology coverage for every herb in bencaoHerbsData', () => {
+    expect(bencaoHerbsData.length).toBeGreaterThanOrEqual(104);
+    const missing: string[] = [];
+    for (const herb of bencaoHerbsData) {
+      const entry = getHerbPharmacology(herb.name);
+      if (
+        !entry ||
+        entry.activeCompounds.length === 0 ||
+        entry.mechanisms.length === 0 ||
+        entry.references.length === 0
+      ) {
+        missing.push(herb.name);
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(PHARMACOLOGY_COVERED_COUNT).toBeGreaterThanOrEqual(104);
+  });
+
+  test('detects formulas, acupoints, Bencao herbs, and Zhongjing pulse diagnostics with longest-first precedence', () => {
+    const sample = '太阳中风，脉浮缓，桂枝汤主之；若下焦虚寒配生附子、山药，并针足三里、关元；少阳见弦脉。';
+    const hits = findAnnotatedEntities(sample);
+    const byText = new Map(hits.map(h => [h.matched, h.target]));
+
+    // Longest-first: 桂枝汤 must resolve as a formula, NOT be split into 桂枝 (herb) + 汤
+    expect(byText.get('桂枝汤')?.type).toBe('formula');
+    expect(byText.has('桂枝')).toBe(false);
+
+    // Acupoints
+    expect(byText.get('足三里')?.type).toBe('acupoint');
+    expect(byText.get('关元')?.type).toBe('acupoint');
+
+    // Bencao herbs (including classical processed alias 生附子 -> 附子)
+    expect(byText.get('生附子')?.type).toBe('bencao');
+    expect(byText.get('生附子')?.id).toBe(bencaoHerbsData.find(h => h.name.includes('附子'))?.id);
+    expect(byText.get('山药')?.type).toBe('bencao');
+
+    // Zhongjing pulse diagnostics (both inverted 脉浮 and standard 弦脉)
+    expect(byText.get('脉浮')?.type).toBe('diagnostic');
+    expect(byText.get('弦脉')?.type).toBe('diagnostic');
+  });
+
+  test('generates >= 50 real blinded Han-Tang simulator questions with zero formula leakage and tracks streaks', () => {
+    const rawJson = readFileSync(
+      join(import.meta.dir, '../src/data/cases_full.json'),
+      'utf8'
+    );
+    const parsedCases = JSON.parse(rawJson) as MergedCase[];
+    const pool = buildSimulatorPool(parsedCases);
+
+    expect(pool.length).toBeGreaterThanOrEqual(50);
+
+    // Validate structure, distractor uniqueness, 3 progressive hints, and strict redaction
+    for (const q of pool.slice(0, 60)) {
+      expect(q.options).toHaveLength(4);
+      const optIds = new Set(q.options.map(o => o.id));
+      expect(optIds.size).toBe(4);
+      expect(optIds.has(q.correctFormula.id)).toBe(true);
+      expect(q.hints).toHaveLength(3);
+
+      const cleanName = q.correctFormula.name.replace(/[（(][^）)]*[）)]/g, '').trim();
+      const normPathology = normalizeTraditionalText(q.blindedPathology);
+      const normDiag = normalizeTraditionalText(q.blindedDiagnosis);
+      expect(normPathology.includes(cleanName)).toBe(false);
+      expect(normDiag.includes(cleanName)).toBe(false);
+    }
+
+    // Verify streak, accuracy, masteredUids, and wrongUids tracking
+    const first = pool[0];
+    const second = pool[1];
+    recordSimulatorAttempt(first.uid, false);
+    let stats = getSimulatorStats();
+    expect(stats.totalAttempted).toBe(1);
+    expect(stats.totalCorrect).toBe(0);
+    expect(stats.currentStreak).toBe(0);
+    expect(stats.wrongUids).toContain(first.uid);
+
+    recordSimulatorAttempt(first.uid, true);
+    recordSimulatorAttempt(second.uid, true);
+    stats = getSimulatorStats();
+    expect(stats.totalAttempted).toBe(3);
+    expect(stats.totalCorrect).toBe(2);
+    expect(stats.currentStreak).toBe(2);
+    expect(stats.bestStreak).toBe(2);
+    expect(stats.masteredUids).toContain(first.uid);
+    expect(stats.wrongUids).not.toContain(first.uid);
+  });
+});
+
 
 
 

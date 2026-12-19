@@ -278,9 +278,9 @@ export const ShichenDial: React.FC<ShichenDialProps> = ({
       </div>
 
       {/* Hairlined Dial Readout & Direct Actions */}
-      <div className="w-full max-w-[330px] mt-3 pt-3 border-t border-[#D8C6A8] space-y-2 text-xs">
+      <div className="w-full max-w-[330px] mt-3 pt-3 border-t border-[var(--card-border)] space-y-2 text-xs">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="font-serif font-bold text-sm text-[#2A2016]">
+          <span className="font-serif font-bold text-sm text-[var(--text-main)]">
             {activeInfo.meridian}
           </span>
           <button
@@ -290,14 +290,14 @@ export const ShichenDial: React.FC<ShichenDialProps> = ({
                 ? onOpenReference({ type: 'acupoint', id: primaryPoint })
                 : onNavigate('acupuncture', primaryPoint)
             }
-            className="text-[#2C6A4F] hover:underline font-medium"
+            className="text-[var(--jade)] hover:underline font-medium"
           >
             要穴：{activeInfo.keyPoint}
           </button>
         </div>
-        <p className="text-[#6B5644] leading-relaxed">{activeInfo.tip}</p>
+        <p className="text-[var(--text-muted)] leading-relaxed">{activeInfo.tip}</p>
 
-        <div className="pt-2 border-t border-[#E8DBC5] flex items-center justify-between gap-2 text-[11px] text-[#6B5644]">
+        <div className="pt-2 border-t border-[var(--card-border-subtle)] flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
           <span>
             {liveSolarTerm.name}养{liveSolarTerm.organ} · {liveSolarTerm.tip}
           </span>
@@ -305,7 +305,7 @@ export const ShichenDial: React.FC<ShichenDialProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('meridian_clock')}
-              className="text-[#A6281D] hover:underline inline-flex items-center gap-0.5 shrink-0 font-medium"
+              className="text-[var(--accent)] hover:underline inline-flex items-center gap-0.5 shrink-0 font-medium"
             >
               <span>天时全图</span>
               <ArrowUpRight className="w-3 h-3" />

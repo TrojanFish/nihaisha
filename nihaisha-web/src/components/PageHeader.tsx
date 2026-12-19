@@ -26,17 +26,17 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
               {badgeText}
             </span>
             {badgeSubtext && (
-              <span className="text-[#6B5644] font-serif tracking-[0.12em] inline-flex items-center gap-2">
+              <span className="text-[var(--text-muted)] font-serif tracking-[0.12em] inline-flex items-center gap-2">
                 <span className="song-fishtail-glyph opacity-65" aria-hidden="true" />
                 <span>{badgeSubtext}</span>
               </span>
             )}
           </div>
 
-          <h2 className="font-serif font-bold text-2xl sm:text-3xl text-[#2A2016] tracking-[0.03em] leading-[1.35]">
+          <h2 className="font-serif font-bold text-2xl sm:text-3xl text-[var(--text-main)] tracking-[0.03em] leading-[1.35]">
             {title}
           </h2>
-          <p className="text-xs sm:text-sm font-serif text-[#6B5644] leading-[1.82] tracking-[0.025em] max-w-3xl">
+          <p className="text-xs sm:text-sm font-serif text-[var(--text-muted)] leading-[1.82] tracking-[0.025em] max-w-3xl">
             {description}
           </p>
         </div>

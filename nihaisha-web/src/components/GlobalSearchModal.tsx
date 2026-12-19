@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { formulasData } from '../data/formulas';
-import { bencaoHerbsData } from '../data/bencaoHerbs';
+import { bencaoHerbsData, CLASSIC_HERB_PAIRS } from '../data/bencaoHerbs';
+import { HERB_PHARMACOLOGY_MAP } from '../data/herbPharmacology';
+import {
+  ZHONGJING_PULSES,
+  ABDOMINAL_ZONES,
+  TENDER_POINT_DIAGNOSTICS,
+} from '../data/diagnostics';
 import { hantangData } from '../data/hantangFormulas';
 import { acupunctureData } from '../data/acupuncture';
 import { hexagramsData } from '../data/hexagrams';
@@ -10,6 +16,7 @@ import { SOLAR_TERM_NAMES_BY_JAN } from '../utils/ziweiEngine';
 import { getAllChapterNotes } from '../utils/studyProgress';
 import { matchPinyinQuery } from '../utils/pinyin';
 import { RecentStudyItem, TabId } from '../utils/navigation';
+import type { ReferenceTarget } from './ReferenceDrawer';
 import {
   searchAllFullCorpus,
   CorpusSearchHit,
@@ -32,12 +39,15 @@ import {
   Layers,
   ScrollText,
   Sprout,
+  Stethoscope,
+  Columns2,
 } from 'lucide-react';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigate: (tab: TabId, itemId?: string, meta?: Omit<RecentStudyItem, 'timestamp'>) => void;
+  onOpenReference?: (target: ReferenceTarget) => void;
 }
 
 type SearchSection =
@@ -47,13 +57,16 @@ type SearchSection =
   | 'solar'
   | 'formulas'
   | 'bencao'
+  | 'herbPairs'
+  | 'pharmacology'
+  | 'diagnostics'
   | 'hantang'
   | 'acupoints'
   | 'hexagrams'
   | 'cases'
   | 'books';
 
-type FilterScope = 'all' | 'corpus' | 'formulas' | 'cases' | 'acupoints' | 'tianji' | 'personal';
+type FilterScope = 'all' | 'corpus' | 'formulas' | 'diagnostics' | 'cases' | 'acupoints' | 'tianji' | 'personal';
 
 interface SearchHit {
   uid: string;
@@ -63,6 +76,7 @@ interface SearchHit {
   badge?: string;
   title: string;
   subtitle: string;
+  refTarget?: ReferenceTarget;
   meta: Omit<RecentStudyItem, 'timestamp'>;
 }
 
@@ -156,17 +170,20 @@ const SECTION_META: Record<
   SearchSection,
   { label: string; icon: React.ComponentType<{ className?: string }>; iconColor: string }
 > = {
-  tools: { label: '功能案台直达', icon: Layers, iconColor: 'text-[#A6281D]' },
-  notes: { label: '我的分卷朱批笔记', icon: PenTool, iconColor: 'text-[#A6281D]' },
-  corpus: { label: '十部全本原著正文（穿透检索）', icon: ScrollText, iconColor: 'text-[#A6281D]' },
-  solar: { label: '二十四节气', icon: Sun, iconColor: 'text-[#B45309]' },
-  formulas: { label: '伤寒金匮经方', icon: FlaskConical, iconColor: 'text-[#A6281D]' },
-  bencao: { label: '神农本草单味药典', icon: Sprout, iconColor: 'text-[#2C6A4F]' },
-  hantang: { label: '汉唐方剂（HT 系列）', icon: Pill, iconColor: 'text-[#A6281D]' },
-  acupoints: { label: '针灸核心穴位', icon: Activity, iconColor: 'text-[#2C6A4F]' },
-  hexagrams: { label: '天纪六十四卦', icon: Compass, iconColor: 'text-[#B45309]' },
-  cases: { label: '1,257 医案库条目', icon: FileText, iconColor: 'text-[#A6281D]' },
-  books: { label: '典籍与专论讲义', icon: BookOpen, iconColor: 'text-[#6B5644]' },
+  tools: { label: '功能案台直达', icon: Layers, iconColor: 'text-[var(--accent)]' },
+  notes: { label: '我的分卷朱批笔记', icon: PenTool, iconColor: 'text-[var(--accent)]' },
+  corpus: { label: '全本原著正文（穿透检索）', icon: ScrollText, iconColor: 'text-[var(--accent)]' },
+  solar: { label: '二十四节气', icon: Sun, iconColor: 'text-[var(--gold)]' },
+  formulas: { label: '伤寒金匮经方', icon: FlaskConical, iconColor: 'text-[var(--accent)]' },
+  bencao: { label: '神农本草单味药典', icon: Sprout, iconColor: 'text-[var(--jade)]' },
+  herbPairs: { label: '十六组经方黄金药对', icon: Columns2, iconColor: 'text-[var(--accent)]' },
+  pharmacology: { label: '现代药理活性成分与引证', icon: FlaskConical, iconColor: 'text-[var(--jade)]' },
+  diagnostics: { label: '仲景脉诊 · 腹诊 · 压痛点', icon: Stethoscope, iconColor: 'text-[var(--accent)]' },
+  hantang: { label: '汉唐方剂（HT 系列）', icon: Pill, iconColor: 'text-[var(--accent)]' },
+  acupoints: { label: '针灸核心穴位', icon: Activity, iconColor: 'text-[var(--jade)]' },
+  hexagrams: { label: '天纪六十四卦', icon: Compass, iconColor: 'text-[var(--gold)]' },
+  cases: { label: '1,257 医案库条目', icon: FileText, iconColor: 'text-[var(--accent)]' },
+  books: { label: '典籍与专论讲义', icon: BookOpen, iconColor: 'text-[var(--text-muted)]' },
 };
 
 const SECTION_ORDER: SearchSection[] = [
@@ -174,6 +191,9 @@ const SECTION_ORDER: SearchSection[] = [
   'notes',
   'formulas',
   'bencao',
+  'herbPairs',
+  'pharmacology',
+  'diagnostics',
   'hantang',
   'acupoints',
   'cases',
@@ -184,9 +204,10 @@ const SECTION_ORDER: SearchSection[] = [
 ];
 
 const SCOPE_TABS: Array<{ id: FilterScope; label: string }> = [
-  { id: 'all', label: '全库十维' },
+  { id: 'all', label: '全库十三维' },
   { id: 'corpus', label: '全本经文' },
-  { id: 'formulas', label: '经方/本草' },
+  { id: 'formulas', label: '经方/本草/药理' },
+  { id: 'diagnostics', label: '脉腹/压痛' },
   { id: 'cases', label: '1257医案' },
   { id: 'acupoints', label: '针灸穴位' },
   { id: 'tianji', label: '卦象/节气' },
@@ -197,7 +218,14 @@ function matchScope(section: SearchSection, scope: FilterScope): boolean {
   if (scope === 'all') return true;
   if (scope === 'corpus') return section === 'corpus' || section === 'books';
   if (scope === 'formulas')
-    return section === 'formulas' || section === 'bencao' || section === 'hantang';
+    return (
+      section === 'formulas' ||
+      section === 'bencao' ||
+      section === 'herbPairs' ||
+      section === 'pharmacology' ||
+      section === 'hantang'
+    );
+  if (scope === 'diagnostics') return section === 'diagnostics';
   if (scope === 'cases') return section === 'cases';
   if (scope === 'acupoints') return section === 'acupoints';
   if (scope === 'tianji') return section === 'hexagrams' || section === 'solar';
@@ -213,7 +241,7 @@ function renderHighlightedText(text: string, query: string): React.ReactNode {
   return (
     <>
       {text.slice(0, idx)}
-      <mark className="bg-[#A6281D]/15 text-[#A6281D] font-bold px-0.5">
+      <mark className="bg-[var(--accent-light)] text-[var(--accent)] font-bold px-0.5">
         {text.slice(idx, idx + q.length)}
       </mark>
       {text.slice(idx + q.length)}
@@ -225,6 +253,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
   isOpen,
   onClose,
   onNavigate,
+  onOpenReference,
 }) => {
   useBodyScrollLock(isOpen);
 
@@ -389,6 +418,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             badge: f.meridian,
             title: f.name,
             subtitle: f.indications,
+            refTarget: { type: 'formula', id: f.id },
             meta: {
               tab: 'matcher',
               itemId: f.id,
@@ -421,6 +451,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             badge: `${h.grade} · ${h.nature}`,
             title: h.name,
             subtitle: h.niCommentary,
+            refTarget: { type: 'bencao', id: h.id },
             meta: {
               tab: 'bencao',
               itemId: h.id,
@@ -430,6 +461,162 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             },
           });
         });
+    }
+
+    // 3c. Classic Herb Pairs
+    if (matchScope('herbPairs', scope)) {
+      CLASSIC_HERB_PAIRS.filter(
+        p =>
+          matchPinyinQuery(p.title, q) ||
+          matchPinyinQuery(p.herbA, q) ||
+          matchPinyinQuery(p.herbB, q) ||
+          matchPinyinQuery(p.mechanism, q) ||
+          matchPinyinQuery(p.niInsight, q)
+      )
+        .slice(0, scope === 'formulas' ? 8 : 3)
+        .forEach(p => {
+          hits.push({
+            uid: `pair-${p.id}`,
+            section: 'herbPairs',
+            tab: 'bencao',
+            itemId: 'pairs',
+            badge: `${p.herbA}+${p.herbB}`,
+            title: p.title,
+            subtitle: p.mechanism,
+            refTarget: { type: 'herbPair', id: p.id },
+            meta: {
+              tab: 'bencao',
+              itemId: 'pairs',
+              title: `${p.title} · 经方药对`,
+              subtitle: p.mechanism,
+              categoryLabel: '经方药对',
+            },
+          });
+        });
+    }
+
+    // 3d. Modern Pharmacology Active Compounds & Mechanisms
+    if (matchScope('pharmacology', scope)) {
+      const qLower = q.toLowerCase();
+      Object.entries(HERB_PHARMACOLOGY_MAP)
+        .filter(([herbName, entry]) => {
+          const compoundMatch = entry.activeCompounds.some(
+            c =>
+              c.name.toLowerCase().includes(qLower) ||
+              (c.english || '').toLowerCase().includes(qLower)
+          );
+          const mechMatch = entry.mechanisms.some(m => m.toLowerCase().includes(qLower));
+          return (
+            compoundMatch ||
+            mechMatch ||
+            entry.latinName.toLowerCase().includes(qLower) ||
+            entry.chemicalClass.toLowerCase().includes(qLower) ||
+            matchPinyinQuery(herbName, q)
+          );
+        })
+        .slice(0, scope === 'formulas' ? 8 : 3)
+        .forEach(([herbName, entry]) => {
+          const compoundsStr = entry.activeCompounds
+            .map(c => (c.english ? `${c.name}(${c.english})` : c.name))
+            .join('、');
+          hits.push({
+            uid: `pharm-${herbName}`,
+            section: 'pharmacology',
+            tab: 'bencao',
+            itemId: herbName,
+            badge: entry.chemicalClass.split('、')[0],
+            title: `${herbName} · 现代药理成分`,
+            subtitle: `${compoundsStr} — ${entry.mechanisms[0] || ''}`,
+            refTarget: { type: 'bencao', id: herbName },
+            meta: {
+              tab: 'bencao',
+              itemId: herbName,
+              title: `${herbName} · 现代药理引证`,
+              subtitle: compoundsStr,
+              categoryLabel: '现代药理',
+            },
+          });
+        });
+    }
+
+    // 3e. Diagnostics (Zhongjing Pulses + Abdominal Zones + Tender Points)
+    if (matchScope('diagnostics', scope)) {
+      const diagHits: SearchHit[] = [];
+      ZHONGJING_PULSES.filter(
+        p =>
+          matchPinyinQuery(p.name, q) ||
+          matchPinyinQuery(p.tactileDesc, q) ||
+          matchPinyinQuery(p.niCommentary, q)
+      ).forEach(p => {
+        diagHits.push({
+          uid: `diag-p-${p.id}`,
+          section: 'diagnostics',
+          tab: 'diagnostics',
+          itemId: p.id,
+          badge: `脉诊·${p.group}`,
+          title: p.name,
+          subtitle: p.niCommentary,
+          refTarget: { type: 'diagnostic', id: `pulse:${p.id}` },
+          meta: {
+            tab: 'diagnostics',
+            itemId: p.id,
+            title: `${p.name} · 仲景脉诊`,
+            subtitle: p.tactileDesc,
+            categoryLabel: '脉腹诊法',
+          },
+        });
+      });
+      ABDOMINAL_ZONES.filter(
+        z =>
+          matchPinyinQuery(z.name, q) ||
+          matchPinyinQuery(z.regionLabel, q) ||
+          matchPinyinQuery(z.palpationSign, q) ||
+          matchPinyinQuery(z.differentialNotes, q)
+      ).forEach(z => {
+        diagHits.push({
+          uid: `diag-a-${z.id}`,
+          section: 'diagnostics',
+          tab: 'diagnostics',
+          itemId: z.id,
+          badge: `腹诊·${z.regionLabel}`,
+          title: z.name,
+          subtitle: z.palpationSign,
+          refTarget: { type: 'diagnostic', id: `abdomen:${z.id}` },
+          meta: {
+            tab: 'diagnostics',
+            itemId: z.id,
+            title: `${z.name} · 腹诊九区`,
+            subtitle: z.palpationSign,
+            categoryLabel: '脉腹诊法',
+          },
+        });
+      });
+      TENDER_POINT_DIAGNOSTICS.filter(
+        t =>
+          matchPinyinQuery(t.vertebraOrSite, q) ||
+          matchPinyinQuery(t.organOrDisease, q) ||
+          matchPinyinQuery(t.location, q) ||
+          matchPinyinQuery(t.niClinicalRule, q)
+      ).forEach(t => {
+        diagHits.push({
+          uid: `diag-t-${t.id}`,
+          section: 'diagnostics',
+          tab: 'diagnostics',
+          itemId: t.id,
+          badge: '压痛铁证',
+          title: `${t.vertebraOrSite} · ${t.organOrDisease}`,
+          subtitle: t.niClinicalRule,
+          refTarget: { type: 'diagnostic', id: `tender:${t.id}` },
+          meta: {
+            tab: 'diagnostics',
+            itemId: t.id,
+            title: `${t.vertebraOrSite} · ${t.organOrDisease}`,
+            subtitle: t.inspectionMethod,
+            categoryLabel: '压痛诊法',
+          },
+        });
+      });
+      hits.push(...diagHits.slice(0, scope === 'diagnostics' ? 14 : 4));
     }
 
     // 4. HanTang 100
@@ -451,6 +638,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             badge: h.code,
             title: h.name,
             subtitle: h.indications,
+            refTarget: { type: 'hantang', id: h.code },
             meta: {
               tab: 'hantang',
               itemId: h.code,
@@ -476,6 +664,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             badge: a.meridian,
             title: a.name,
             subtitle: a.indications,
+            refTarget: { type: 'acupoint', id: a.name },
             meta: {
               tab: 'acupuncture',
               itemId: a.name,
@@ -566,6 +755,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             badge: `第${hx.num}卦`,
             title: `${hx.symbol} ${hx.name}`,
             subtitle: hx.niTianjiInsights,
+            refTarget: { type: 'hexagram', id: String(hx.num) },
             meta: {
               tab: 'hexagrams',
               itemId: String(hx.num),
@@ -687,22 +877,22 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         {/* Search Input Bar */}
         <form
           onSubmit={handleEnterSubmit}
-          className="px-5 py-4 border-b border-[#D8C6A8] flex items-center gap-3 bg-[#F4EBD9]"
+          className="px-5 py-4 border-b border-[var(--card-border)] flex items-center gap-3 bg-[var(--bg-surface-soft)]"
         >
-          <Search className="w-4 h-4 text-[#A6281D] shrink-0" />
+          <Search className="w-4 h-4 text-[var(--accent)] shrink-0" />
           <input
             type="text"
             autoFocus
             placeholder="全库十维索引（经方/药味/汉唐/穴位/医案/十部全本原文/64卦/朱批）..."
             value={query}
             onChange={e => setQuery(e.target.value)}
-            className="w-full bg-transparent text-sm sm:text-base font-serif text-[#2A2016] placeholder-[#8A7662] focus:outline-none"
+            className="w-full bg-transparent text-sm sm:text-base font-serif text-[var(--text-main)] placeholder-[var(--text-subtle)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="text-[11px] font-serif text-[#8A7662] hover:text-[#A6281D] px-1.5"
+              className="text-[11px] font-serif text-[var(--text-subtle)] hover:text-[var(--accent)] px-1.5"
             >
               清空
             </button>
@@ -710,7 +900,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-[#EFE4CE] text-[#6B5644] hover:text-[#2A2016] transition-colors"
+            className="p-1.5 hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
             aria-label="关闭搜索弹窗"
           >
             <X className="w-4 h-4" />
@@ -718,7 +908,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         </form>
 
         {/* Scope Filter Bar + Full-Text Corpus Toggle */}
-        <div className="px-5 py-2 border-b border-[#E8DBC5] bg-[#FBF6EB] flex items-center justify-between gap-2 flex-wrap">
+        <div className="px-5 py-2 border-b border-[var(--card-border-subtle)] bg-[var(--card-bg)] flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
             {SCOPE_TABS.map(tab => {
               const active = scope === tab.id;
@@ -729,8 +919,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                   onClick={() => setScope(tab.id)}
                   className={`py-1 text-xs font-serif whitespace-nowrap transition-colors border-b-2 ${
                     active
-                      ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                      : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                      ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                      : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   {tab.label}
@@ -744,8 +934,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
             onClick={() => setCorpusEnabled(v => !v)}
             className={`px-2 py-0.5 border text-[11px] font-serif inline-flex items-center gap-1 transition-colors shrink-0 ${
               corpusEnabled || scope === 'corpus'
-                ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                : 'border-[#D8C6A8] bg-[#F4EBD9]/60 text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D]'
+                ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                : 'border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
             }`}
             title="开启后将实时扫描十部全本典籍原著与倪师讲稿正文"
           >
@@ -763,21 +953,21 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         {/* Results List */}
         <div className="p-5 overflow-y-auto flex-1 space-y-5">
           {!query ? (
-            <div className="py-8 text-center text-xs text-[#6B5644] space-y-3.5">
-              <span className="vermilion-stamp px-2 py-0.5 text-[11px]">全库十维索引</span>
+            <div className="py-8 text-center text-xs text-[var(--text-muted)] space-y-3.5">
+              <span className="vermilion-stamp px-2 py-0.5 text-[11px]">全库十三维索引</span>
               <p className="font-serif">
-                支持拼音与首字母速搜：经方药味、汉唐丸散、穴位、医案、十部全本原著正文、64 卦、二十四节气与个人朱批
+                支持拼音、首字母与药理成分速搜：经方、本草药对、活性成分、脉腹压痛、医案、全本原著、穴位、64 卦与个人朱批
               </p>
               <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
                 {[
                   '桂枝汤 (GZT)',
+                  '小檗碱',
+                  '第五椎',
+                  '心下痞',
                   '生附子',
                   'HT-48 脑瘤丸',
                   '足三里 (ZSL)',
                   '太阳之为病',
-                  '灵龟八法',
-                  '阳宅风水',
-                  '冬至',
                 ].map(k => (
                   <button
                     key={k}
@@ -789,7 +979,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                         setCorpusEnabled(true);
                       }
                     }}
-                    className="px-2.5 py-1 bg-[#F4EBD9]/70 border border-[#D8C6A8] text-[11px] text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                    className="px-2.5 py-1 bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-[11px] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                   >
                     {k}
                   </button>
@@ -797,7 +987,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               </div>
             </div>
           ) : flatResults.length === 0 ? (
-            <div className="py-10 text-center text-xs font-serif text-[#6B5644] space-y-3">
+            <div className="py-10 text-center text-xs font-serif text-[var(--text-muted)] space-y-3">
               <div>
                 {casesLoading || corpusProgress.scanning
                   ? corpusProgress.scanning
@@ -812,7 +1002,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                     setCorpusEnabled(true);
                     setScope('corpus');
                   }}
-                  className="px-3.5 py-1.5 border border-[#A6281D] text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors inline-flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 border border-[var(--accent)] text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] transition-colors inline-flex items-center gap-1.5"
                 >
                   <ScrollText className="w-3.5 h-3.5" />
                   <span>穿透检索十部全本原著与讲稿正文</span>
@@ -822,14 +1012,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
           ) : (
             <>
               {!corpusEnabled && scope === 'all' && q.length >= 2 && (
-                <div className="px-3 py-2 border border-[#D8C6A8] bg-[#F4EBD9]/50 flex items-center justify-between gap-2 text-xs font-serif">
-                  <span className="text-[#6B5644]">
+                <div className="px-3 py-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex items-center justify-between gap-2 text-xs font-serif">
+                  <span className="text-[var(--text-muted)]">
                     需要查找《伤寒》《金匮》《人纪》《天纪》十部原著正文段落？
                   </span>
                   <button
                     type="button"
                     onClick={() => setCorpusEnabled(true)}
-                    className="text-[#A6281D] font-bold hover:underline underline-offset-4 shrink-0"
+                    className="text-[var(--accent)] font-bold hover:underline underline-offset-4 shrink-0"
                   >
                     立即穿透搜全本 →
                   </button>
@@ -837,12 +1027,12 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
               )}
 
               {(corpusEnabled || scope === 'corpus') && corpusBookCounts.length > 0 && (
-                <div className="p-3 border border-[#D8C6A8] bg-[#F4EBD9]/60 space-y-2">
+                <div className="p-3 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] space-y-2">
                   <div className="flex items-center justify-between gap-2 text-[11px] font-serif">
-                    <span className="font-bold text-[#2A2016] tracking-[0.06em]">
+                    <span className="font-bold text-[var(--text-main)] tracking-[0.06em]">
                       十部典籍命中频次分布（点击筛选单部经书）
                     </span>
-                    <span className="font-mono text-[10px] text-[#8A7662] tabular-nums">
+                    <span className="font-mono text-[10px] text-[var(--text-subtle)] tabular-nums">
                       共 {corpusBookCounts.length} 部 ·{' '}
                       {corpusBookCounts.reduce((s, b) => s + b.count, 0)} 节命中
                     </span>
@@ -853,8 +1043,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                       onClick={() => setSelectedCorpusBook('__all__')}
                       className={`px-2 py-0.5 border text-[11px] font-serif transition-colors ${
                         selectedCorpusBook === '__all__'
-                          ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                          : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#5C4938] hover:border-[#A6281D]'
+                          ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                          : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)]'
                       }`}
                     >
                       全部典籍
@@ -871,14 +1061,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                           }}
                           className={`px-2 py-0.5 border text-[11px] font-serif transition-colors inline-flex items-center gap-1.5 ${
                             active
-                              ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                              : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D]'
+                              ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                              : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
                           }`}
                         >
                           <span>{item.bookTitle}</span>
                           <span
                             className={`font-mono text-[10px] tabular-nums ${
-                              active ? 'text-[#FBF6EB]/90' : 'text-[#A6281D] font-bold'
+                              active ? 'text-[var(--accent-on-solid)]' : 'text-[var(--accent)] font-bold'
                             }`}
                           >
                             {item.count}
@@ -895,51 +1085,71 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
                 const SecIcon = secMeta.icon;
                 return (
                   <div key={group.section} className="space-y-1.5">
-                    <div className="text-xs font-serif font-bold text-[#6B5644] pb-1.5 border-b border-[#D8C6A8] flex items-center justify-between gap-1.5">
+                    <div className="text-xs font-serif font-bold text-[var(--text-muted)] pb-1.5 border-b border-[var(--card-border)] flex items-center justify-between gap-1.5">
                       <span className="inline-flex items-center gap-1.5">
                         <SecIcon className={`w-3.5 h-3.5 ${secMeta.iconColor}`} />
                         <span>{secMeta.label}</span>
                       </span>
-                      <span className="font-mono text-[10px] text-[#8A7662]">
+                      <span className="font-mono text-[10px] text-[var(--text-subtle)]">
                         {group.items.length} 条
                       </span>
                     </div>
-                    <div className="divide-y divide-[#E8DBC5]">
+                    <div className="divide-y divide-[var(--card-border-subtle)]">
                       {group.items.map(({ hit, flatIdx }) => {
                         const isActive = flatIdx === activeIndex;
                         return (
-                          <button
+                          <div
                             key={hit.uid}
-                            type="button"
                             onMouseEnter={() => setActiveIndex(flatIdx)}
-                            onClick={() => triggerHit(hit)}
-                            className={`w-full text-left py-2.5 px-2.5 flex items-center justify-between gap-3 transition-colors border-l-2 ${
+                            className={`w-full py-2.5 px-2.5 flex items-center justify-between gap-2.5 transition-colors border-l-2 ${
                               isActive
-                                ? 'bg-[#F4EBD9] border-l-[#A6281D]'
-                                : 'border-l-transparent hover:bg-[#F4EBD9]/60'
+                                ? 'bg-[var(--bg-surface-hover)] border-l-[var(--accent)]'
+                                : 'border-l-transparent hover:bg-[var(--bg-surface-soft)]'
                             }`}
                           >
-                            <div className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => triggerHit(hit)}
+                              className="text-left min-w-0 flex-1"
+                            >
                               <div className="flex items-center gap-2 flex-wrap">
                                 {hit.badge && (
                                   <span className="vermilion-stamp px-1 py-0.5 text-[10px] font-mono">
                                     {hit.badge}
                                   </span>
                                 )}
-                                <span className="font-serif font-bold text-sm text-[#2A2016]">
+                                <span className="font-serif font-bold text-sm text-[var(--text-main)]">
                                   {renderHighlightedText(hit.title, q)}
                                 </span>
                               </div>
-                              <div className="text-xs text-[#6B5644] line-clamp-2 mt-0.5 leading-relaxed">
+                              <div className="text-xs text-[var(--text-muted)] line-clamp-2 mt-0.5 leading-relaxed">
                                 {renderHighlightedText(hit.subtitle, q)}
                               </div>
+                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {hit.refTarget && onOpenReference && (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenReference(hit.refTarget!)}
+                                  className="px-2 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-[11px] font-serif font-bold text-[var(--accent)] whitespace-nowrap transition-colors"
+                                >
+                                  朱批速览
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => triggerHit(hit)}
+                                aria-label={`前往 ${hit.title}`}
+                                className="p-1 text-[var(--text-subtle)] hover:text-[var(--accent)]"
+                              >
+                                <ChevronRight
+                                  className={`w-4 h-4 ${
+                                    isActive ? 'text-[var(--accent)]' : 'text-[var(--text-subtle)]'
+                                  }`}
+                                />
+                              </button>
                             </div>
-                            <ChevronRight
-                              className={`w-4 h-4 shrink-0 ${
-                                isActive ? 'text-[#A6281D]' : 'text-[#8A7662]'
-                              }`}
-                            />
-                          </button>
+                          </div>
                         );
                       })}
                     </div>
@@ -951,10 +1161,10 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 bg-[#F4EBD9] border-t border-[#D8C6A8] text-[11px] font-serif text-[#6B5644] flex items-center justify-between flex-wrap gap-2">
+        <div className="px-4 py-2.5 bg-[var(--bg-surface-soft)] border-t border-[var(--card-border)] text-[11px] font-serif text-[var(--text-muted)] flex items-center justify-between flex-wrap gap-2">
           <span>↑ / ↓ 上下切换条目 · 回车直达 · ESC 关闭</span>
           {flatResults.length > 0 && (
-            <span className="font-mono tabular-nums text-[#8A7662]">
+            <span className="font-mono tabular-nums text-[var(--text-subtle)]">
               共命中 {flatResults.length} 条
               {corpusProgress.scanning && `（全本扫描 ${corpusProgress.done}/${corpusProgress.total}）`}
             </span>

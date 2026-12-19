@@ -28,9 +28,11 @@ import {
   Scale,
   Columns2,
   ArrowLeftRight,
-  Leaf
+  Leaf,
+  ClipboardPlus
 } from 'lucide-react';
 import { HerbMatrixExplorer } from './HerbMatrixExplorer';
+import { pinFormulaToCase } from '../utils/clinicalCaseSession';
 
 // 口语化现代症状映射字典
 const colloquialMapping: { [key: string]: string[] } = {
@@ -179,6 +181,13 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
   const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
     initialItemId ? 'detail' : 'list'
   );
+  const [pinnedFormulaId, setPinnedFormulaId] = useState<string | null>(null);
+
+  const handlePinFormulaToCase = (formulaId: string) => {
+    pinFormulaToCase(formulaId, 'formula');
+    setPinnedFormulaId(formulaId);
+    window.setTimeout(() => setPinnedFormulaId(prev => (prev === formulaId ? null : prev)), 2000);
+  };
 
   useEffect(() => {
     if (!initialItemId) return;
@@ -542,7 +551,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
       />
 
       {/* Hairlined Editorial Mode Tabs */}
-      <div className="flex items-center gap-6 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-6 mb-6 border-b border-[var(--card-border)] overflow-x-auto no-scrollbar">
         {[
           { id: 'match', label: '症状与口语反查', icon: Search },
           { id: 'herb', label: '以药反查与三方矩阵', icon: Leaf },
@@ -558,8 +567,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
               onClick={() => setActiveTab(tab.id as 'match' | 'herb' | 'tree' | 'differential' | 'compare')}
               className={`py-2.5 text-xs sm:text-sm font-serif transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 -mb-[1px] ${
                 active
-                  ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                  : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -573,16 +582,16 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
       {activeTab === 'match' && (
         <div className="space-y-6">
           {/* Open Hairlined Search & Meridian Filter Strip */}
-          <div className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} pb-4 border-b border-[#D8C6A8] space-y-3`}>
+          <div className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} pb-4 border-b border-[var(--card-border)] space-y-3`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="relative flex-1 min-w-[240px]">
-                <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
+                <Search className="w-4 h-4 absolute left-3 top-2.5 text-[var(--text-subtle)]" />
                 <input
                   type="text"
                   placeholder="输入症状、方名或拼音首字母 (如: 怕风、拉肚子、GZT、DCQ)..."
                   value={searchFilter}
                   onChange={e => setSearchFilter(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                  className="w-full pl-9 pr-4 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
                 />
               </div>
 
@@ -591,8 +600,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                 onClick={() => setShowSymptomPicker(prev => !prev)}
                 className={`px-3.5 py-2 border text-xs font-serif font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   showSymptomPicker || selectedSymptoms.length > 0
-                    ? 'border-[#A6281D] bg-[#A6281D]/[0.06] text-[#A6281D]'
-                    : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D]'
+                    ? 'border-[var(--accent)] bg-[var(--accent-light)] text-[var(--accent)]'
+                    : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)]'
                 }`}
               >
                 <Filter className="w-3.5 h-3.5" />
@@ -622,8 +631,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   onClick={() => setActiveCategory(cat.id)}
                   className={`pb-1 text-xs font-serif whitespace-nowrap transition-colors border-b ${
                     activeCategory === cat.id
-                      ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                      : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                      ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                      : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
                   }`}
                 >
                   {cat.label}
@@ -633,14 +642,14 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
             {/* Selected Symptoms Inline Strip when picker collapsed */}
             {!showSymptomPicker && selectedSymptoms.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#E8DBC5]">
-                <span className="text-[11px] text-[#6B5644] font-serif">已选症状：</span>
+              <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-[var(--card-border-subtle)]">
+                <span className="text-[11px] text-[var(--text-muted)] font-serif">已选症状：</span>
                 {selectedSymptoms.map(s => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => toggleSymptom(s)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#A6281D] text-[#FBF6EB] text-[11px] font-medium"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 bg-[var(--accent-solid)] text-[var(--accent-on-solid)] text-[11px] font-medium"
                   >
                     {s}
                     <X className="w-3 h-3" />
@@ -649,7 +658,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedSymptoms([])}
-                  className="text-[11px] text-[#A6281D] hover:underline ml-1"
+                  className="text-[11px] text-[var(--accent)] hover:underline ml-1"
                 >
                   清空
                 </button>
@@ -658,13 +667,13 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
             {/* Collapsible Symptom Chips Picker */}
             {showSymptomPicker && (
-              <div className="space-y-3 pt-3 border-t border-[#E8DBC5]">
-                <div className="text-xs font-serif font-bold text-[#6B5644] flex items-center justify-between">
+              <div className="space-y-3 pt-3 border-t border-[var(--card-border-subtle)]">
+                <div className="text-xs font-serif font-bold text-[var(--text-muted)] flex items-center justify-between">
                   <span>临床常见症状多选反查</span>
                   {selectedSymptoms.length > 0 && (
                     <button
                       onClick={() => setSelectedSymptoms([])}
-                      className="text-[#A6281D] hover:underline"
+                      className="text-[var(--accent)] hover:underline"
                     >
                       清空已选 ({selectedSymptoms.length})
                     </button>
@@ -672,8 +681,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                   {symptomCategories.map(cat => (
-                    <div key={cat.id} className="border-t border-[#D8C6A8] pt-2 space-y-2">
-                      <div className="text-[11px] font-bold text-[#A6281D] font-serif">{cat.name}</div>
+                    <div key={cat.id} className="border-t border-[var(--card-border)] pt-2 space-y-2">
+                      <div className="text-[11px] font-bold text-[var(--accent)] font-serif">{cat.name}</div>
                       <div className="flex flex-wrap gap-1.5">
                         {cat.items.map(s => {
                           const isChecked = selectedSymptoms.includes(s);
@@ -683,8 +692,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                               onClick={() => toggleSymptom(s)}
                               className={`px-2 py-0.5 text-[11px] transition-colors border ${
                                 isChecked
-                                  ? 'bg-[#A6281D] border-[#A6281D] text-[#FBF6EB] font-bold'
-                                  : 'bg-[#FBF6EB] text-[#6B5644] border-[#D8C6A8] hover:border-[#A6281D]'
+                                  ? 'bg-[var(--accent-solid)] border-[var(--accent)] text-[var(--accent-on-solid)] font-bold'
+                                  : 'bg-[var(--card-bg)] text-[var(--text-muted)] border-[var(--card-border)] hover:border-[var(--accent)]'
                               }`}
                             >
                               {s}
@@ -713,18 +722,18 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             
             {/* Left Column: Hairlined Apothecary Ledger (5 cols) */}
-            <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6`}>
-              <div className="flex items-center justify-between pb-2 text-[11px] font-serif text-[#6B5644] tracking-widest">
+            <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[var(--card-border)] lg:pr-6`}>
+              <div className="flex items-center justify-between pb-2 text-[11px] font-serif text-[var(--text-muted)] tracking-widest">
                 <span>经方方目索引</span>
                 <span className="font-mono tabular-nums">共 {displayedFormulas.length} 方</span>
               </div>
 
               {displayedFormulas.length === 0 ? (
-                <div className="py-10 text-center border-y border-[#D8C6A8] text-sm font-serif text-[#6B5644]">
+                <div className="py-10 text-center border-y border-[var(--card-border)] text-sm font-serif text-[var(--text-muted)]">
                   未找到完全匹配的经方，请尝试减少或更换症状关键词。
                 </div>
               ) : (
-                <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] lg:max-h-[680px] lg:overflow-y-auto custom-scrollbar">
+                <div className="border-y border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)] lg:max-h-[680px] lg:overflow-y-auto custom-scrollbar">
                   {displayedFormulas.map(item => {
                     const isSelected = selectedFormula.id === item.formula.id;
                     return (
@@ -734,41 +743,41 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                         onClick={() => selectFormulaAndTrack(item.formula)}
                         className={`w-full text-left py-3 pr-2 transition-colors block ${
                           isSelected
-                            ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB]'
-                            : 'border-l-2 border-transparent pl-2.5 hover:bg-[#FBF6EB]/70'
+                            ? 'border-l-2 border-[var(--accent)] pl-3 bg-[var(--card-bg)]'
+                            : 'border-l-2 border-transparent pl-2.5 hover:bg-[var(--card-bg)]'
                         }`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <div className="flex items-baseline gap-2 min-w-0">
-                            <h4 className={`font-serif text-base truncate ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+                            <h4 className={`font-serif text-base truncate ${isSelected ? 'font-bold text-[var(--accent)]' : 'font-bold text-[var(--text-main)]'}`}>
                               {item.formula.name}
                             </h4>
-                            <span className="text-[11px] font-serif text-[#8A7662] shrink-0">
+                            <span className="text-[11px] font-serif text-[var(--text-subtle)] shrink-0">
                               {item.formula.meridian}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             {item.matchPercent > 0 ? (
-                              <span className="text-[11px] font-mono tabular-nums font-bold text-[#2C6A4F]">
+                              <span className="text-[11px] font-mono tabular-nums font-bold text-[var(--jade)]">
                                 契合 {item.matchPercent}%
                               </span>
                             ) : (
-                              <span className="text-[11px] text-[#8A7662] truncate max-w-[90px]">
+                              <span className="text-[11px] text-[var(--text-subtle)] truncate max-w-[90px]">
                                 {item.formula.category}
                               </span>
                             )}
-                            <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] lg:hidden" />
+                            <ChevronRight className="w-3.5 h-3.5 text-[var(--text-subtle)] lg:hidden" />
                           </div>
                         </div>
 
-                        <p className="text-xs text-[#6B5644] mt-1 line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2 leading-relaxed">
                           {item.formula.indications}
                         </p>
 
                         {item.matched.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {item.matched.map((m, idx) => (
-                              <span key={idx} className="text-[10px] font-medium text-[#A6281D]">
+                              <span key={idx} className="text-[10px] font-medium text-[var(--accent)]">
                                 ✓ {m}
                               </span>
                             ))}
@@ -788,38 +797,55 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   {/* Subtle right-edge vertical stamp */}
                   <div
                     aria-hidden="true"
-                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
                   >
                     汉唐经方处方笺 · {selectedFormula.meridian}
                   </div>
 
                   {/* Prescription Masthead */}
-                  <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
+                  <header className="border-b border-[var(--card-border)] pb-4 flex items-start justify-between flex-wrap gap-3">
                     <div>
                       <div className="flex items-center gap-2.5 flex-wrap">
                         <span className="vermilion-stamp">{selectedFormula.meridian}</span>
-                        <span className="text-xs text-[#6B5644] font-serif">
+                        <span className="text-xs text-[var(--text-muted)] font-serif">
                           {selectedFormula.category} · 仲景原方
                         </span>
                       </div>
-                      <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                      <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] mt-2 tracking-tight leading-snug">
                         {selectedFormula.name}
                       </h3>
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <button
                         type="button"
-                        onClick={() => openCompareByNames(selectedFormula.id)}
-                        className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] hover:text-[#A6281D] text-xs font-serif font-medium text-[#6B5644] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                        onClick={() => handlePinFormulaToCase(selectedFormula.id)}
+                        className="px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                       >
-                        <Columns2 className="w-3.5 h-3.5 text-[#A6281D]" />
+                        {pinnedFormulaId === selectedFormula.id ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                            <span className="text-[var(--jade)]">已入案笺</span>
+                          </>
+                        ) : (
+                          <>
+                            <ClipboardPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                            <span>加入案笺</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openCompareByNames(selectedFormula.id)}
+                        className="px-2.5 py-1.5 border border-[var(--card-border)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-medium text-[var(--text-muted)] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        <Columns2 className="w-3.5 h-3.5 text-[var(--accent)]" />
                         <span>双方案头对比</span>
                       </button>
                       {onOpenReference && (
                         <button
                           type="button"
                           onClick={() => onOpenReference({ type: 'formula', id: selectedFormula.id })}
-                          className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] text-xs font-serif font-medium text-[#A6281D] transition-colors whitespace-nowrap"
+                          className="px-2.5 py-1.5 border border-[var(--card-border)] hover:border-[var(--accent)] text-xs font-serif font-medium text-[var(--accent)] transition-colors whitespace-nowrap"
                         >
                           朱批浮笺
                         </button>
@@ -837,17 +863,17 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   {/* Precision Tabular Herb & Han-to-Gram Conversion Ledger */}
                   <section className="space-y-3">
                     <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em] flex items-center gap-1.5">
+                      <div className="text-xs font-bold text-[var(--accent)] font-serif tracking-[0.14em] flex items-center gap-1.5">
                         <Scale className="w-3.5 h-3.5" />
                         <span>方药组成与实时汉制克数换算</span>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap text-[11px]">
-                        <div className="inline-flex border border-[#D8C6A8]">
+                        <div className="inline-flex border border-[var(--card-border)]">
                           <button
                             type="button"
                             onClick={() => setLiangStandard(3)}
                             className={`px-2 py-0.5 transition-colors ${
-                              liangStandard === 3 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                              liangStandard === 3 ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                             }`}
                           >
                             1两=3g
@@ -856,7 +882,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                             type="button"
                             onClick={() => setLiangStandard(15)}
                             className={`px-2 py-0.5 transition-colors ${
-                              liangStandard === 15 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                              liangStandard === 15 ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                             }`}
                           >
                             1两=15g
@@ -870,8 +896,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                               onClick={() => setDosageScale(m)}
                               className={`px-1.5 py-0.5 border font-mono tabular-nums transition-colors ${
                                 dosageScale === m
-                                  ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                                  : 'border-[#D8C6A8] text-[#6B5644] hover:border-[#A6281D]'
+                                  ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                                  : 'border-[var(--card-border)] text-[var(--text-muted)] hover:border-[var(--accent)]'
                               }`}
                             >
                               {m}×
@@ -881,23 +907,23 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                       </div>
                     </div>
 
-                    <div className="border-y border-[#D8C6A8] overflow-x-auto">
+                    <div className="border-y border-[var(--card-border)] overflow-x-auto">
                       <table className="w-full text-left text-xs sm:text-sm border-collapse">
                         <thead>
-                          <tr className="border-b border-[#D8C6A8] text-[11px] font-serif text-[#8A7662]">
+                          <tr className="border-b border-[var(--card-border)] text-[11px] font-serif text-[var(--text-subtle)]">
                             <th className="py-2 font-medium">药味</th>
                             <th className="py-2 font-medium">仲景原量</th>
                             <th className="py-2 font-medium text-right">现代折算克数</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E8DBC5]">
+                        <tbody className="divide-y divide-[var(--card-border-subtle)]">
                           {selectedFormula.ingredients.map((ing, idx) => {
                             const est = convertInlineDosage(ing.dosage, liangStandard, dosageScale);
                             return (
                               <tr key={idx}>
-                                <td className="py-2 font-serif font-bold text-[#2A2016]">{ing.herb}</td>
-                                <td className="py-2 text-[#6B5644] font-mono tabular-nums">{ing.dosage}</td>
-                                <td className="py-2 text-right font-mono tabular-nums font-bold text-[#A6281D]">
+                                <td className="py-2 font-serif font-bold text-[var(--text-main)]">{ing.herb}</td>
+                                <td className="py-2 text-[var(--text-muted)] font-mono tabular-nums">{ing.dosage}</td>
+                                <td className="py-2 text-right font-mono tabular-nums font-bold text-[var(--accent)]">
                                   {est ? `≈ ${est}` : '按原法'}
                                 </td>
                               </tr>
@@ -911,43 +937,43 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   {/* Indications & Pulse (Clean Editorial Sections) */}
                   <section className="space-y-4 text-sm sm:text-[15px]">
                     <div>
-                      <div className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.14em] mb-2">
+                      <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-[0.14em] mb-2">
                         【主要主治条文】
                       </div>
-                      <p className="text-[#2A2016] font-serif">{selectedFormula.indications}</p>
+                      <p className="text-[var(--text-main)] font-serif">{selectedFormula.indications}</p>
                     </div>
-                    <div className="pt-3.5 border-t border-[#E8DBC5] flex flex-wrap items-baseline gap-2">
-                      <span className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.12em] shrink-0">【脉象指针】</span>
-                      <span className="text-[#2A2016] font-serif leading-[1.85] tracking-[0.03em]">{selectedFormula.pulse}</span>
+                    <div className="pt-3.5 border-t border-[var(--card-border-subtle)] flex flex-wrap items-baseline gap-2">
+                      <span className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-[0.12em] shrink-0">【脉象指针】</span>
+                      <span className="text-[var(--text-main)] font-serif leading-[1.85] tracking-[0.03em]">{selectedFormula.pulse}</span>
                     </div>
                   </section>
 
                   {/* Ni Haisha Insights as Vermilion Marginalia */}
                   <section className="song-marginalia-note">
-                    <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+                    <div className="text-xs font-bold text-[var(--accent)] flex items-center gap-2 font-serif tracking-[0.14em]">
                       <span className="song-kicker-mark" aria-hidden="true" />
                       <span>倪海厦经方临证辨析与深意</span>
                     </div>
-                    <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
+                    <p className="text-sm sm:text-[15px] text-[var(--text-main)] font-serif">
                       {selectedFormula.niInsights}
                     </p>
                   </section>
 
                   {/* Contraindications */}
                   {selectedFormula.contraindications && (
-                    <section className="border-l-2 border-[#A6281D] pl-4 py-1.5 text-xs sm:text-sm text-[#6B5644] flex items-start gap-2 leading-[1.82] tracking-[0.025em]">
-                      <AlertTriangle className="w-3.5 h-3.5 text-[#A6281D] shrink-0 mt-1" />
+                    <section className="border-l-2 border-[var(--accent)] pl-4 py-1.5 text-xs sm:text-sm text-[var(--text-muted)] flex items-start gap-2 leading-[1.82] tracking-[0.025em]">
+                      <AlertTriangle className="w-3.5 h-3.5 text-[var(--accent)] shrink-0 mt-1" />
                       <div>
-                        <strong className="text-[#A6281D] font-serif tracking-[0.06em]">禁忌注意：</strong>
+                        <strong className="text-[var(--accent)] font-serif tracking-[0.06em]">禁忌注意：</strong>
                         {selectedFormula.contraindications}
                       </div>
                     </section>
                   )}
 
                   {/* Embedded Live Florida Clinic Cases matching this formula */}
-                  <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5">
+                  <section className="pt-4 border-t border-[var(--card-border-subtle)] space-y-2.5">
                     <div className="flex items-center justify-between text-xs font-serif">
-                      <span className="font-bold text-[#6B5644] tracking-wider">
+                      <span className="font-bold text-[var(--text-muted)] tracking-wider">
                         【佛州汉唐同方实战医案】
                       </span>
                       {onNavigate && (
@@ -962,7 +988,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                               categoryLabel: '临证医案',
                             })
                           }
-                          className="text-[#A6281D] hover:underline inline-flex items-center gap-1"
+                          className="text-[var(--accent)] hover:underline inline-flex items-center gap-1"
                         >
                           <span>检索全部相关医案</span>
                           <ArrowRight className="w-3 h-3" />
@@ -971,13 +997,13 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     </div>
 
                     {casesLoading ? (
-                      <div className="text-xs text-[#8A7662] py-2">正在检索汉唐医案库...</div>
+                      <div className="text-xs text-[var(--text-subtle)] py-2">正在检索汉唐医案库...</div>
                     ) : matchingCases.length === 0 ? (
-                      <div className="text-xs text-[#8A7662] py-1">
+                      <div className="text-xs text-[var(--text-subtle)] py-1">
                         医案库中暂无直接以「{selectedFormula.name}」命名的独立条文，可点击右上角检索更多加减化裁案。
                       </div>
                     ) : (
-                      <div className="border-y border-[#E8DBC5] divide-y divide-[#E8DBC5]">
+                      <div className="border-y border-[var(--card-border-subtle)] divide-y divide-[var(--card-border-subtle)]">
                         {matchingCases.map(c => (
                           <button
                             key={c.id}
@@ -992,20 +1018,20 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                                 categoryLabel: '临证医案',
                               })
                             }
-                            className="w-full text-left py-2.5 hover:text-[#A6281D] transition-colors flex items-baseline justify-between gap-3 group"
+                            className="w-full text-left py-2.5 hover:text-[var(--accent)] transition-colors flex items-baseline justify-between gap-3 group"
                           >
                             <div className="min-w-0">
-                              <span className="font-mono text-[11px] text-[#A6281D] mr-2">#{c.id}</span>
-                              <span className="font-serif text-xs sm:text-sm font-medium text-[#2A2016] group-hover:text-[#A6281D]">
+                              <span className="font-mono text-[11px] text-[var(--accent)] mr-2">#{c.id}</span>
+                              <span className="font-serif text-xs sm:text-sm font-medium text-[var(--text-main)] group-hover:text-[var(--accent)]">
                                 {c.diagnosis || '临床辨证施治案'}
                               </span>
                               {c.outcome && (
-                                <p className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                                <p className="text-[11px] text-[var(--text-muted)] line-clamp-1 mt-0.5">
                                   转归：{c.outcome}
                                 </p>
                               )}
                             </div>
-                            <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D] shrink-0" />
+                            <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)] group-hover:text-[var(--accent)] shrink-0" />
                           </button>
                         ))}
                       </div>
@@ -1014,7 +1040,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
                   {/* Cross-Module Archival Links */}
                   {onNavigate && (
-                    <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
+                    <footer className="pt-4 border-t border-[var(--card-border-subtle)] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
                       <button
                         type="button"
                         onClick={() => {
@@ -1030,9 +1056,9 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                             categoryLabel: '典籍经阁',
                           });
                         }}
-                        className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                        className="inline-flex items-center gap-1 text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
                       >
-                        <BookOpen className="w-3.5 h-3.5 text-[#A6281D]" />
+                        <BookOpen className="w-3.5 h-3.5 text-[var(--accent)]" />
                         <span>
                           {selectedFormula.meridian.includes('杂病') || selectedFormula.meridian.includes('水气')
                             ? '精读《金匮要略》'
@@ -1051,7 +1077,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                             categoryLabel: '剂量配伍',
                           })
                         }
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#A6281D]/55 bg-[#FBF6EB] text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] font-bold transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[var(--accent-border)] bg-[var(--card-bg)] text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] font-bold transition-colors"
                       >
                         <span>载入合方配伍台</span>
                         <ArrowRight className="w-3 h-3" />
@@ -1070,7 +1096,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                               categoryLabel: '汉唐方剂',
                             })
                           }
-                          className="inline-flex items-center gap-1 text-[#A6281D] hover:underline"
+                          className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
                         >
                           <span className="font-mono">{ht.code}</span>
                           <span>{ht.name}</span>
@@ -1090,9 +1116,9 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
       {activeTab === 'tree' && (
         <div className="space-y-6">
           <div className="song-sheet p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-4">
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
-                <GitBranch className="w-4 h-4 text-[#A6281D]" />
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--card-border)] pb-4">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug flex items-center gap-2">
+                <GitBranch className="w-4 h-4 text-[var(--accent)]" />
                 <span>六经八纲推导问诊案（支持单经与多经并病推导）</span>
               </h3>
               {(step1Biao || step2Li || step3Shaoyang || step4SanYin) && (
@@ -1103,7 +1129,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     setStep3Shaoyang('');
                     setStep4SanYin('');
                   }}
-                  className="text-xs font-serif text-[#A6281D] hover:underline"
+                  className="text-xs font-serif text-[var(--accent)] hover:underline"
                 >
                   重置问诊条件
                 </button>
@@ -1112,7 +1138,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
             {/* Step 1: 表证与发热恶寒 */}
             <div className="space-y-2.5">
-              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+              <label className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider block">
                 壹 · 表证与寒热发汗判定（太阳篇）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1126,8 +1152,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     onClick={() => setStep1Biao(step1Biao === opt.id ? '' : opt.id)}
                     className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step1Biao === opt.id
-                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
-                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
+                        ? 'border-[var(--accent)] border-l-2 bg-[var(--accent-light)] text-[var(--accent)] font-bold'
+                        : 'border-[var(--card-border)] text-[var(--text-main)] hover:border-[var(--accent)]'
                     }`}
                   >
                     {opt.label}
@@ -1137,8 +1163,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
             </div>
 
             {/* Step 2: 半表半里枢机 */}
-            <div className="space-y-2.5 pt-2 border-t border-[#E8DBC5]">
-              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+            <div className="space-y-2.5 pt-2 border-t border-[var(--card-border-subtle)]">
+              <label className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider block">
                 贰 · 半表半里少阳枢机判定（少阳篇）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1151,8 +1177,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     onClick={() => setStep3Shaoyang(step3Shaoyang === opt.id ? '' : opt.id)}
                     className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step3Shaoyang === opt.id
-                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
-                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
+                        ? 'border-[var(--accent)] border-l-2 bg-[var(--accent-light)] text-[var(--accent)] font-bold'
+                        : 'border-[var(--card-border)] text-[var(--text-main)] hover:border-[var(--accent)]'
                     }`}
                   >
                     {opt.label}
@@ -1162,8 +1188,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
             </div>
 
             {/* Step 3: 阳明里热与二便 */}
-            <div className="space-y-2.5 pt-2 border-t border-[#E8DBC5]">
-              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+            <div className="space-y-2.5 pt-2 border-t border-[var(--card-border-subtle)]">
+              <label className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider block">
                 叁 · 阳明经热与腑实判定（阳明篇）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1176,8 +1202,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     onClick={() => setStep2Li(step2Li === opt.id ? '' : opt.id)}
                     className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step2Li === opt.id
-                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
-                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
+                        ? 'border-[var(--accent)] border-l-2 bg-[var(--accent-light)] text-[var(--accent)] font-bold'
+                        : 'border-[var(--card-border)] text-[var(--text-main)] hover:border-[var(--accent)]'
                     }`}
                   >
                     {opt.label}
@@ -1187,8 +1213,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
             </div>
 
             {/* Step 4: 三阴虚寒与厥阴 */}
-            <div className="space-y-2.5 pt-2 border-t border-[#E8DBC5]">
-              <label className="text-xs font-serif font-bold text-[#6B5644] tracking-wider block">
+            <div className="space-y-2.5 pt-2 border-t border-[var(--card-border-subtle)]">
+              <label className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider block">
                 肆 · 三阴脏腑虚寒与阴阳厥逆（太阴 / 少阴 / 厥阴）
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1202,8 +1228,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     onClick={() => setStep4SanYin(step4SanYin === opt.id ? '' : opt.id)}
                     className={`p-3.5 border text-left text-xs sm:text-sm font-serif transition-colors ${
                       step4SanYin === opt.id
-                        ? 'border-[#A6281D] border-l-2 bg-[#A6281D]/[0.05] text-[#A6281D] font-bold'
-                        : 'border-[#D8C6A8] text-[#4A3B2C] hover:border-[#A6281D]'
+                        ? 'border-[var(--accent)] border-l-2 bg-[var(--accent-light)] text-[var(--accent)] font-bold'
+                        : 'border-[var(--card-border)] text-[var(--text-main)] hover:border-[var(--accent)]'
                     }`}
                   >
                     {opt.label}
@@ -1216,44 +1242,44 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
           {/* Deduction Result Output */}
           {treeDiagnosis ? (
             <div className="song-sheet p-6 sm:p-8 space-y-5">
-              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-3">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--card-border)] pb-3">
                 <span className="vermilion-stamp">六经辨证决策推导结论</span>
-                <span className="text-xs font-serif text-[#6B5644]">
+                <span className="text-xs font-serif text-[var(--text-muted)]">
                   遵循仲景《伤寒杂病论》与倪海厦人纪体系
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[#E8DBC5]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 divide-y md:divide-y-0 md:divide-x divide-[var(--card-border-subtle)]">
                 <div className="pt-2 md:pt-0">
-                  <span className="text-[11px] font-serif text-[#8A7662]">推导六经病位</span>
-                  <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug mt-1">{treeDiagnosis.meridian}</h4>
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)]">推导六经病位</span>
+                  <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug mt-1">{treeDiagnosis.meridian}</h4>
                 </div>
                 <div className="pt-3 md:pt-0 md:pl-6 flex flex-col justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-serif text-[#8A7662]">首选对证经方</span>
-                    <h4 className="font-serif font-bold text-lg sm:text-xl text-[#A6281D] tracking-tight leading-snug mt-1">{treeDiagnosis.mainFormula}</h4>
+                    <span className="text-[11px] font-serif text-[var(--text-subtle)]">首选对证经方</span>
+                    <h4 className="font-serif font-bold text-lg sm:text-xl text-[var(--accent)] tracking-tight leading-snug mt-1">{treeDiagnosis.mainFormula}</h4>
                   </div>
                   <button
                     type="button"
                     onClick={() => jumpToFormulaByName(treeDiagnosis.mainFormula)}
-                    className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[#A6281D] hover:underline self-start"
+                    className="inline-flex items-center gap-1 text-xs font-serif font-bold text-[var(--accent)] hover:underline self-start"
                   >
                     <span>打开处方笺与克数换算</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
                 <div className="pt-3 md:pt-0 md:pl-6">
-                  <span className="text-[11px] font-serif text-[#8A7662]">核心病机透视</span>
-                  <p className="text-xs sm:text-sm text-[#2A2016] mt-1 leading-relaxed">{treeDiagnosis.pathogenesis}</p>
+                  <span className="text-[11px] font-serif text-[var(--text-subtle)]">核心病机透视</span>
+                  <p className="text-xs sm:text-sm text-[var(--text-main)] mt-1 leading-relaxed">{treeDiagnosis.pathogenesis}</p>
                 </div>
               </div>
 
-              <div className="song-marginalia-note text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed">
-                <strong className="text-[#A6281D]">【倪师临证心法医嘱】</strong>{treeDiagnosis.advice}
+              <div className="song-marginalia-note text-xs sm:text-sm text-[var(--text-main)] font-serif leading-relaxed">
+                <strong className="text-[var(--accent)]">【倪师临证心法医嘱】</strong>{treeDiagnosis.advice}
               </div>
             </div>
           ) : (
-            <div className="py-10 text-center border-y border-[#D8C6A8] text-sm font-serif text-[#6B5644]">
+            <div className="py-10 text-center border-y border-[var(--card-border)] text-sm font-serif text-[var(--text-muted)]">
               请在上方向导中选择一个或多个症状特征（支持多经同时选择），系统将自动推导六经合病证型与对证经方。
             </div>
           )}
@@ -1263,17 +1289,17 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
       {/* Tab 3: Differential Diagnosis Pairs */}
       {activeTab === 'differential' && (
         <div className="space-y-6">
-          <div className="flex items-center gap-3 border-b border-[#D8C6A8] pb-3">
-            <Search className="w-4 h-4 text-[#8A7662]" />
+          <div className="flex items-center gap-3 border-b border-[var(--card-border)] pb-3">
+            <Search className="w-4 h-4 text-[var(--text-subtle)]" />
             <input
               type="text"
               placeholder="搜索类证鉴别方名或辨证关键词 (如: 青龙、柴胡、承气、虚寒)..."
               value={diffFilter}
               onChange={e => setDiffFilter(e.target.value)}
-              className="w-full text-xs sm:text-sm bg-transparent focus:outline-none text-[#2A2016]"
+              className="w-full text-xs sm:text-sm bg-transparent focus:outline-none text-[var(--text-main)]"
             />
             {diffFilter && (
-              <button onClick={() => setDiffFilter('')} className="p-1 text-[#6B5644] hover:text-[#A6281D]">
+              <button onClick={() => setDiffFilter('')} className="p-1 text-[var(--text-muted)] hover:text-[var(--accent)]">
                 <X className="w-4 h-4" />
               </button>
             )}
@@ -1282,49 +1308,49 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {filteredDiffPairs.map((pair, idx) => (
               <article key={idx} className="song-sheet p-6 space-y-4">
-                <div className="flex items-baseline justify-between gap-2 border-b border-[#E8DBC5] pb-2.5 flex-wrap">
+                <div className="flex items-baseline justify-between gap-2 border-b border-[var(--card-border-subtle)] pb-2.5 flex-wrap">
                   <div className="flex items-baseline gap-2 min-w-0">
-                    <span className="font-mono tabular-nums text-xs font-bold text-[#A6281D]">
+                    <span className="font-mono tabular-nums text-xs font-bold text-[var(--accent)]">
                       {String(idx + 1).padStart(2, '0')}.
                     </span>
-                    <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug">{pair.title}</h4>
+                    <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug">{pair.title}</h4>
                   </div>
                   <button
                     type="button"
                     onClick={() => openCompareByNames(pair.formulaA.name, pair.formulaB.name)}
-                    className="text-[11px] font-serif text-[#A6281D] hover:underline inline-flex items-center gap-1 shrink-0"
+                    className="text-[11px] font-serif text-[var(--accent)] hover:underline inline-flex items-center gap-1 shrink-0"
                   >
                     <Columns2 className="w-3 h-3" />
                     <span>并排比药味</span>
                   </button>
                 </div>
 
-                <div className="song-marginalia-note text-xs text-[#2A2016] font-serif leading-relaxed">
-                  <strong className="text-[#A6281D]">辨证眼：</strong>{pair.keyPoint}
+                <div className="song-marginalia-note text-xs text-[var(--text-main)] font-serif leading-relaxed">
+                  <strong className="text-[var(--accent)]">辨证眼：</strong>{pair.keyPoint}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-[#E8DBC5]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 border-t border-[var(--card-border-subtle)]">
                   <button
                     type="button"
                     onClick={() => jumpToFormulaByName(pair.formulaA.name)}
                     className="text-left pt-2 space-y-1 group"
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-sm text-[#A6281D] font-serif group-hover:underline">{pair.formulaA.name}</strong>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D]" />
+                      <strong className="text-sm text-[var(--accent)] font-serif group-hover:underline">{pair.formulaA.name}</strong>
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)] group-hover:text-[var(--accent)]" />
                     </div>
-                    <p className="text-xs text-[#6B5644] leading-relaxed">{pair.formulaA.cue}</p>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">{pair.formulaA.cue}</p>
                   </button>
                   <button
                     type="button"
                     onClick={() => jumpToFormulaByName(pair.formulaB.name)}
-                    className="text-left pt-2 sm:border-l sm:border-[#E8DBC5] sm:pl-4 space-y-1 group"
+                    className="text-left pt-2 sm:border-l sm:border-[var(--card-border-subtle)] sm:pl-4 space-y-1 group"
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-sm text-[#2C6A4F] font-serif group-hover:underline">{pair.formulaB.name}</strong>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#2C6A4F]" />
+                      <strong className="text-sm text-[var(--jade)] font-serif group-hover:underline">{pair.formulaB.name}</strong>
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)] group-hover:text-[var(--jade)]" />
                     </div>
-                    <p className="text-xs text-[#6B5644] leading-relaxed">{pair.formulaB.cue}</p>
+                    <p className="text-xs text-[var(--text-muted)] leading-relaxed">{pair.formulaB.cue}</p>
                   </button>
                 </div>
               </article>
@@ -1338,21 +1364,21 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
         <div className="space-y-6">
           {/* Classic Pair Presets & Dual Selectors */}
           <section className="song-sheet p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-3">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[var(--card-border-subtle)] pb-3">
               <div className="flex items-center gap-2">
                 <span className="vermilion-stamp">双方案头</span>
-                <span className="font-serif font-bold text-sm sm:text-base text-[#2A2016]">
+                <span className="font-serif font-bold text-sm sm:text-base text-[var(--text-main)]">
                   仲景类方药味加减与脉证并排对照台
                 </span>
               </div>
               <div className="flex items-center gap-2 text-[11px]">
-                <span className="font-serif text-[#8A7662]">折算标准：</span>
-                <div className="inline-flex border border-[#D8C6A8]">
+                <span className="font-serif text-[var(--text-subtle)]">折算标准：</span>
+                <div className="inline-flex border border-[var(--card-border)]">
                   <button
                     type="button"
                     onClick={() => setLiangStandard(3)}
                     className={`px-2 py-0.5 transition-colors ${
-                      liangStandard === 3 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                      liangStandard === 3 ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     1两=3g
@@ -1361,7 +1387,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     type="button"
                     onClick={() => setLiangStandard(15)}
                     className={`px-2 py-0.5 transition-colors ${
-                      liangStandard === 15 ? 'bg-[#A6281D] text-[#FBF6EB]' : 'text-[#6B5644] hover:text-[#2A2016]'
+                      liangStandard === 15 ? 'bg-[var(--accent-solid)] text-[var(--accent-on-solid)]' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                     }`}
                   >
                     1两=15g
@@ -1372,7 +1398,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
             {/* 6 Classic Pair Presets */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-serif text-[#8A7662] mr-1">经典对照预设：</span>
+              <span className="text-[11px] font-serif text-[var(--text-subtle)] mr-1">经典对照预设：</span>
               {CLASSIC_COMPARE_PAIRS.map(pair => {
                 const isActive =
                   (compareIdA === pair.idA && compareIdB === pair.idB) ||
@@ -1388,8 +1414,8 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     title={pair.note}
                     className={`px-2.5 py-1 border text-xs font-serif transition-colors ${
                       isActive
-                        ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                        : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#4A3B2C] hover:border-[#A6281D] hover:text-[#A6281D]'
+                        ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                        : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
                     }`}
                   >
                     {pair.label}
@@ -1401,13 +1427,13 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
             {/* Dual Formula Dropdowns + Swap */}
             <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-end pt-1">
               <div className="md:col-span-5 space-y-1">
-                <label className="text-[11px] font-serif font-bold text-[#A6281D] block">
+                <label className="text-[11px] font-serif font-bold text-[var(--accent)] block">
                   甲方（朱砂案）
                 </label>
                 <select
                   value={compareFormulaA.id}
                   onChange={e => setCompareIdA(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#FBF6EB] border border-[#A6281D]/50 text-xs sm:text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+                  className="w-full px-3 py-2 bg-[var(--card-bg)] border border-[var(--accent-border)] text-xs sm:text-sm font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
                 >
                   {formulasData.map(f => (
                     <option key={f.id} value={f.id}>
@@ -1426,20 +1452,20 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                     setCompareIdB(prevA);
                   }}
                   title="互换甲乙两方"
-                  className="px-3 py-2 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] hover:text-[#A6281D] text-[#6B5644] transition-colors inline-flex items-center justify-center"
+                  className="px-3 py-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[var(--text-muted)] transition-colors inline-flex items-center justify-center"
                 >
                   <ArrowLeftRight className="w-4 h-4" />
                 </button>
               </div>
 
               <div className="md:col-span-5 space-y-1">
-                <label className="text-[11px] font-serif font-bold text-[#2C6A4F] block">
+                <label className="text-[11px] font-serif font-bold text-[var(--jade)] block">
                   乙方（青黛案）
                 </label>
                 <select
                   value={compareFormulaB.id}
                   onChange={e => setCompareIdB(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#FBF6EB] border border-[#2C6A4F]/50 text-xs sm:text-sm font-serif font-bold text-[#2A2016] focus:outline-none focus:border-[#2C6A4F]"
+                  className="w-full px-3 py-2 bg-[var(--card-bg)] border border-[var(--jade-border)] text-xs sm:text-sm font-serif font-bold text-[var(--text-main)] focus:outline-none focus:border-[var(--jade)]"
                 >
                   {formulasData.map(f => (
                     <option key={f.id} value={f.id}>
@@ -1453,41 +1479,41 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
           {/* Herb Diff & Dosage Comparison Ledger */}
           <section className="song-sheet p-6 sm:p-8 space-y-6">
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D8C6A8] pb-3">
-              <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#A6281D]" />
+            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--card-border)] pb-3">
+              <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug flex items-center gap-2">
+                <Scale className="w-4 h-4 text-[var(--accent)]" />
                 <span>药味加减与剂量同异对照</span>
               </h3>
               <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
-                <span className="text-[#2A2016] font-bold">共有 {herbComparison.shared.length} 味</span>
-                <span className="text-[#C4B091]">·</span>
-                <span className="text-[#A6281D] font-bold">{compareFormulaA.name}独有 {herbComparison.onlyA.length} 味</span>
-                <span className="text-[#C4B091]">·</span>
-                <span className="text-[#2C6A4F] font-bold">{compareFormulaB.name}独有 {herbComparison.onlyB.length} 味</span>
+                <span className="text-[var(--text-main)] font-bold">共有 {herbComparison.shared.length} 味</span>
+                <span className="text-[var(--card-border)]">·</span>
+                <span className="text-[var(--accent)] font-bold">{compareFormulaA.name}独有 {herbComparison.onlyA.length} 味</span>
+                <span className="text-[var(--card-border)]">·</span>
+                <span className="text-[var(--jade)] font-bold">{compareFormulaB.name}独有 {herbComparison.onlyB.length} 味</span>
               </div>
             </div>
 
             {/* Shared Herbs Table */}
             <div className="space-y-2">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider">
                 一、共有药味与用量比例对照
               </div>
               {herbComparison.shared.length === 0 ? (
-                <div className="py-4 text-xs font-serif text-[#8A7662] border-y border-[#E8DBC5]">
+                <div className="py-4 text-xs font-serif text-[var(--text-subtle)] border-y border-[var(--card-border-subtle)]">
                   此二方无共有药味，立法路数迥异，可直观下方独有组成与脉证分水岭。
                 </div>
               ) : (
-                <div className="border-y border-[#D8C6A8] overflow-x-auto">
+                <div className="border-y border-[var(--card-border)] overflow-x-auto">
                   <table className="w-full text-left text-xs sm:text-sm border-collapse">
                     <thead>
-                      <tr className="border-b border-[#D8C6A8] text-[11px] font-serif text-[#8A7662]">
+                      <tr className="border-b border-[var(--card-border)] text-[11px] font-serif text-[var(--text-subtle)]">
                         <th className="py-2 font-medium">共用药味</th>
-                        <th className="py-2 font-medium text-[#A6281D]">{compareFormulaA.name}用量</th>
-                        <th className="py-2 font-medium text-[#2C6A4F]">{compareFormulaB.name}用量</th>
+                        <th className="py-2 font-medium text-[var(--accent)]">{compareFormulaA.name}用量</th>
+                        <th className="py-2 font-medium text-[var(--jade)]">{compareFormulaB.name}用量</th>
                         <th className="py-2 font-medium text-right">炮制 / 量差提示</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E8DBC5]">
+                    <tbody className="divide-y divide-[var(--card-border-subtle)]">
                       {herbComparison.shared.map(row => {
                         const gramA = convertInlineDosage(row.ingA.dosage, liangStandard, 1);
                         const gramB = convertInlineDosage(row.ingB.dosage, liangStandard, 1);
@@ -1495,30 +1521,30 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                         const sameDosage = row.ingA.dosage === row.ingB.dosage;
                         return (
                           <tr key={row.base}>
-                            <td className="py-2.5 font-serif font-bold text-[#2A2016]">
+                            <td className="py-2.5 font-serif font-bold text-[var(--text-main)]">
                               {row.base}
                             </td>
-                            <td className="py-2.5 font-mono tabular-nums text-[#2A2016]">
+                            <td className="py-2.5 font-mono tabular-nums text-[var(--text-main)]">
                               {!sameHerbName && (
-                                <span className="font-serif font-bold text-[#A6281D] mr-1">{row.ingA.herb}</span>
+                                <span className="font-serif font-bold text-[var(--accent)] mr-1">{row.ingA.herb}</span>
                               )}
                               <span>{row.ingA.dosage}</span>
-                              {gramA && <span className="text-[#A6281D] ml-1.5">≈{gramA}</span>}
+                              {gramA && <span className="text-[var(--accent)] ml-1.5">≈{gramA}</span>}
                             </td>
-                            <td className="py-2.5 font-mono tabular-nums text-[#2A2016]">
+                            <td className="py-2.5 font-mono tabular-nums text-[var(--text-main)]">
                               {!sameHerbName && (
-                                <span className="font-serif font-bold text-[#2C6A4F] mr-1">{row.ingB.herb}</span>
+                                <span className="font-serif font-bold text-[var(--jade)] mr-1">{row.ingB.herb}</span>
                               )}
                               <span>{row.ingB.dosage}</span>
-                              {gramB && <span className="text-[#2C6A4F] ml-1.5">≈{gramB}</span>}
+                              {gramB && <span className="text-[var(--jade)] ml-1.5">≈{gramB}</span>}
                             </td>
                             <td className="py-2.5 text-right text-[11px] font-serif">
                               {sameHerbName && sameDosage ? (
-                                <span className="text-[#8A7662]">药量相同</span>
+                                <span className="text-[var(--text-subtle)]">药量相同</span>
                               ) : !sameHerbName ? (
-                                <span className="text-[#B45309] font-bold">炮制/品种有别</span>
+                                <span className="text-[var(--gold)] font-bold">炮制/品种有别</span>
                               ) : (
-                                <span className="text-[#A6281D] font-bold">剂量权重变化</span>
+                                <span className="text-[var(--accent)] font-bold">剂量权重变化</span>
                               )}
                             </td>
                           </tr>
@@ -1532,29 +1558,29 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
             {/* Unique Herbs Side-by-Side */}
             <div className="space-y-2">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider">
                 二、差异加减药味（各方独有组成）
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-y border-[#D8C6A8] py-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-y border-[var(--card-border)] py-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs font-serif">
-                    <strong className="text-[#A6281D]">{compareFormulaA.name} 独有药味</strong>
-                    <span className="font-mono text-[#8A7662]">{herbComparison.onlyA.length} 味</span>
+                    <strong className="text-[var(--accent)]">{compareFormulaA.name} 独有药味</strong>
+                    <span className="font-mono text-[var(--text-subtle)]">{herbComparison.onlyA.length} 味</span>
                   </div>
                   {herbComparison.onlyA.length === 0 ? (
-                    <p className="text-xs text-[#8A7662] font-serif">
+                    <p className="text-xs text-[var(--text-subtle)] font-serif">
                       本方药味均含于「{compareFormulaB.name}」之中（为其减味母方）。
                     </p>
                   ) : (
-                    <ul className="divide-y divide-[#E8DBC5] text-xs sm:text-sm">
+                    <ul className="divide-y divide-[var(--card-border-subtle)] text-xs sm:text-sm">
                       {herbComparison.onlyA.map((ing, idx) => {
                         const g = convertInlineDosage(ing.dosage, liangStandard, 1);
                         return (
                           <li key={idx} className="py-1.5 flex items-baseline justify-between gap-2">
-                            <span className="font-serif font-bold text-[#A6281D]">+ {ing.herb}</span>
-                            <span className="font-mono tabular-nums text-[#6B5644]">
+                            <span className="font-serif font-bold text-[var(--accent)]">+ {ing.herb}</span>
+                            <span className="font-mono tabular-nums text-[var(--text-muted)]">
                               {ing.dosage}
-                              {g && <strong className="text-[#A6281D] ml-1.5">≈{g}</strong>}
+                              {g && <strong className="text-[var(--accent)] ml-1.5">≈{g}</strong>}
                             </span>
                           </li>
                         );
@@ -1563,25 +1589,25 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                   )}
                 </div>
 
-                <div className="space-y-2 md:border-l md:border-[#E8DBC5] md:pl-6">
+                <div className="space-y-2 md:border-l md:border-[var(--card-border-subtle)] md:pl-6">
                   <div className="flex items-center justify-between text-xs font-serif">
-                    <strong className="text-[#2C6A4F]">{compareFormulaB.name} 独有药味</strong>
-                    <span className="font-mono text-[#8A7662]">{herbComparison.onlyB.length} 味</span>
+                    <strong className="text-[var(--jade)]">{compareFormulaB.name} 独有药味</strong>
+                    <span className="font-mono text-[var(--text-subtle)]">{herbComparison.onlyB.length} 味</span>
                   </div>
                   {herbComparison.onlyB.length === 0 ? (
-                    <p className="text-xs text-[#8A7662] font-serif">
+                    <p className="text-xs text-[var(--text-subtle)] font-serif">
                       本方药味均含于「{compareFormulaA.name}」之中（为其减味母方）。
                     </p>
                   ) : (
-                    <ul className="divide-y divide-[#E8DBC5] text-xs sm:text-sm">
+                    <ul className="divide-y divide-[var(--card-border-subtle)] text-xs sm:text-sm">
                       {herbComparison.onlyB.map((ing, idx) => {
                         const g = convertInlineDosage(ing.dosage, liangStandard, 1);
                         return (
                           <li key={idx} className="py-1.5 flex items-baseline justify-between gap-2">
-                            <span className="font-serif font-bold text-[#2C6A4F]">+ {ing.herb}</span>
-                            <span className="font-mono tabular-nums text-[#6B5644]">
+                            <span className="font-serif font-bold text-[var(--jade)]">+ {ing.herb}</span>
+                            <span className="font-mono tabular-nums text-[var(--text-muted)]">
                               {ing.dosage}
-                              {g && <strong className="text-[#2C6A4F] ml-1.5">≈{g}</strong>}
+                              {g && <strong className="text-[var(--jade)] ml-1.5">≈{g}</strong>}
                             </span>
                           </li>
                         );
@@ -1594,7 +1620,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
             {/* Side-by-Side Syndrome Watershed & Ni Haisha Marginalia */}
             <div className="space-y-2">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider">
                 三、脉证分水岭与倪师朱批对照
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
@@ -1604,9 +1630,9 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                 ].map(({ formula, accent, tag }, idx) => (
                   <div
                     key={formula.id + idx}
-                    className={`space-y-3.5 ${idx === 1 ? 'md:border-l md:border-[#D8C6A8] md:pl-6' : ''}`}
+                    className={`space-y-3.5 ${idx === 1 ? 'md:border-l md:border-[var(--card-border)] md:pl-6' : ''}`}
                   >
-                    <div className="flex items-start justify-between gap-2 border-b border-[#E8DBC5] pb-2.5">
+                    <div className="flex items-start justify-between gap-2 border-b border-[var(--card-border-subtle)] pb-2.5">
                       <div>
                         <div className="flex items-center gap-2 text-[11px] font-serif">
                           <span
@@ -1615,9 +1641,9 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                           >
                             {tag} · {formula.meridian}
                           </span>
-                          <span className="text-[#8A7662]">{formula.category}</span>
+                          <span className="text-[var(--text-subtle)]">{formula.category}</span>
                         </div>
-                        <h4 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] tracking-tight leading-snug mt-1.5">
+                        <h4 className="font-serif font-bold text-lg sm:text-xl text-[var(--text-main)] tracking-tight leading-snug mt-1.5">
                           {formula.name}
                         </h4>
                       </div>
@@ -1626,7 +1652,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenReference({ type: 'formula', id: formula.id })}
-                            className="px-2 py-1 border border-[#D8C6A8] hover:border-[#A6281D] text-[11px] font-serif text-[#A6281D] transition-colors"
+                            className="px-2 py-1 border border-[var(--card-border)] hover:border-[var(--accent)] text-[11px] font-serif text-[var(--accent)] transition-colors"
                           >
                             朱批浮笺
                           </button>
@@ -1634,7 +1660,7 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
                         <button
                           type="button"
                           onClick={() => selectFormulaAndTrack(formula)}
-                          className="px-2 py-1 border border-[#D8C6A8] hover:border-[#2A2016] text-[11px] font-serif text-[#6B5644] hover:text-[#2A2016] transition-colors"
+                          className="px-2 py-1 border border-[var(--card-border)] hover:border-[var(--text-main)] text-[11px] font-serif text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
                         >
                           单方详笺
                         </button>
@@ -1643,22 +1669,22 @@ export const FormulaMatcher: React.FC<FormulaMatcherProps> = ({
 
                     <div className="text-xs sm:text-sm space-y-2.5">
                       <div>
-                        <span className="font-serif font-bold text-[#6B5644]">【脉象指针】</span>
-                        <span className="text-[#2A2016] font-serif ml-1">{formula.pulse}</span>
+                        <span className="font-serif font-bold text-[var(--text-muted)]">【脉象指针】</span>
+                        <span className="text-[var(--text-main)] font-serif ml-1">{formula.pulse}</span>
                       </div>
                       <div>
-                        <div className="font-serif font-bold text-[#6B5644] mb-0.5">【主治条文】</div>
-                        <p className="text-[#2A2016] leading-relaxed">{formula.indications}</p>
+                        <div className="font-serif font-bold text-[var(--text-muted)] mb-0.5">【主治条文】</div>
+                        <p className="text-[var(--text-main)] leading-relaxed">{formula.indications}</p>
                       </div>
                       <div className="song-marginalia-note space-y-1">
-                        <div className="text-[11px] font-serif font-bold text-[#A6281D]">倪师临证朱批</div>
-                        <p className="text-xs sm:text-sm text-[#2A2016] font-serif leading-relaxed">
+                        <div className="text-[11px] font-serif font-bold text-[var(--accent)]">倪师临证朱批</div>
+                        <p className="text-xs sm:text-sm text-[var(--text-main)] font-serif leading-relaxed">
                           {formula.niInsights}
                         </p>
                       </div>
                       {formula.contraindications && (
-                        <div className="text-xs text-[#6B5644] border-l-2 border-[#A6281D] pl-3 py-0.5">
-                          <strong className="font-serif text-[#A6281D]">禁忌：</strong>
+                        <div className="text-xs text-[var(--text-muted)] border-l-2 border-[var(--accent)] pl-3 py-0.5">
+                          <strong className="font-serif text-[var(--accent)]">禁忌：</strong>
                           {formula.contraindications}
                         </div>
                       )}

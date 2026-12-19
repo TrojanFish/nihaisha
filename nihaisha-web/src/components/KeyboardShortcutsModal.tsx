@@ -88,16 +88,16 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Song double rule header */}
-        <div className="px-6 py-4 border-b border-[#D8C6A8] bg-[#F4EBD9] flex items-center justify-between gap-4">
+        <div className="px-6 py-4 border-b border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="vermilion-stamp w-8 h-8 flex items-center justify-center shrink-0">
               <Keyboard className="w-4 h-4" />
             </span>
             <div>
-              <h2 className="font-serif text-base font-bold tracking-[0.14em] text-[#2A2016]">
+              <h2 className="font-serif text-base font-bold tracking-[0.14em] text-[var(--text-main)]">
                 书房键位指要
               </h2>
-              <p className="text-[11px] font-mono tracking-[0.16em] text-[#6B5644] uppercase">
+              <p className="text-[11px] font-mono tracking-[0.16em] text-[var(--text-muted)] uppercase">
                 KEYBOARD SHORTCUTS · 按 ? 随时唤出
               </p>
             </div>
@@ -106,7 +106,7 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="关闭快捷键指南"
-            className="p-1.5 border border-[#D8C6A8] text-[#6B5644] hover:text-[#A6281D] hover:border-[#A6281D] transition-colors"
+            className="p-1.5 border border-[var(--card-border)] text-[var(--text-muted)] hover:text-[var(--accent)] hover:border-[var(--accent)] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -116,12 +116,12 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-6">
           {SHORTCUT_GROUPS.map((group) => (
             <section key={group.title} className="space-y-2.5">
-              <div className="flex items-baseline justify-between border-b border-[#D8C6A8] pb-1.5">
-                <h3 className="font-serif text-sm font-bold tracking-[0.08em] text-[#2A2016]">
-                  <span className="text-[#A6281D] mr-1.5">▪</span>
+              <div className="flex items-baseline justify-between border-b border-[var(--card-border)] pb-1.5">
+                <h3 className="font-serif text-sm font-bold tracking-[0.08em] text-[var(--text-main)]">
+                  <span className="text-[var(--accent)] mr-1.5">▪</span>
                   {group.title}
                 </h3>
-                <span className="text-[10px] font-mono tracking-[0.18em] text-[#8A7662]">
+                <span className="text-[10px] font-mono tracking-[0.18em] text-[var(--text-subtle)]">
                   {group.subtitle}
                 </span>
               </div>
@@ -129,20 +129,20 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                 {group.items.map((item) => (
                   <div
                     key={item.label}
-                    className="flex items-center justify-between gap-3 py-1 border-b border-dashed border-[#D8C6A8]/80"
+                    className="flex items-center justify-between gap-3 py-1 border-b border-dashed border-[var(--card-border)]"
                   >
-                    <span className="text-xs font-serif text-[#5C4938] leading-relaxed">
+                    <span className="text-xs font-serif text-[var(--text-muted)] leading-relaxed">
                       {item.label}
                     </span>
                     <span className="inline-flex items-center gap-1 shrink-0">
                       {item.keys.map((k, idx) => (
                         <React.Fragment key={k}>
                           {idx > 0 && (
-                            <span className="text-[10px] text-[#8A7662] font-mono">
+                            <span className="text-[10px] text-[var(--text-subtle)] font-mono">
                               +
                             </span>
                           )}
-                          <kbd className="min-w-[24px] px-1.5 py-0.5 text-center font-mono text-[11px] font-semibold bg-[#F4EBD9] border border-[#D8C6A8] text-[#2A2016]">
+                          <kbd className="min-w-[24px] px-1.5 py-0.5 text-center font-mono text-[11px] font-semibold bg-[var(--bg-surface-soft)] border border-[var(--card-border)] text-[var(--text-main)]">
                             {k}
                           </kbd>
                         </React.Fragment>
@@ -156,11 +156,11 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
         </div>
 
         {/* Footer note */}
-        <div className="px-6 py-3 border-t border-[#D8C6A8] bg-[#F4EBD9] flex items-center justify-between text-[11px] text-[#6B5644]">
+        <div className="px-6 py-3 border-t border-[var(--card-border)] bg-[var(--bg-surface-soft)] flex items-center justify-between text-[11px] text-[var(--text-muted)]">
           <span className="font-serif tracking-[0.06em]">
             输入框聚焦时自动屏蔽单键与双键快捷键，以免误触。
           </span>
-          <span className="font-mono tracking-[0.14em] text-[#A6281D] font-bold">
+          <span className="font-mono tracking-[0.14em] text-[var(--accent)] font-bold">
             ESC 关闭
           </span>
         </div>

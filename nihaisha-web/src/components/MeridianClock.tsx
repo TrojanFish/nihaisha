@@ -290,11 +290,11 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
       />
 
       {/* Hairlined Solar Time & Custom Date Calibration Bar */}
-      <div className="pb-4 mb-6 border-b border-[#D8C6A8] flex items-center justify-between flex-wrap gap-4 text-xs">
+      <div className="pb-4 mb-6 border-b border-[var(--card-border)] flex items-center justify-between flex-wrap gap-4 text-xs">
         <div className="flex items-center gap-2 flex-wrap">
-          <MapPin className="w-3.5 h-3.5 text-[#A6281D]" />
-          <span className="font-serif font-bold text-[#2A2016]">真太阳时与干支校准：</span>
-          <span className="text-[#6B5644]">
+          <MapPin className="w-3.5 h-3.5 text-[var(--accent)]" />
+          <span className="font-serif font-bold text-[var(--text-main)]">真太阳时与干支校准：</span>
+          <span className="text-[var(--text-muted)]">
             {useSolarTime
               ? `东经 ${longitude}°（时差约 ${(longitude - 120) * 4} 分钟）`
               : '标准北京时间（东经 120°）'}
@@ -302,12 +302,12 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <label className="flex items-center gap-1.5 text-[#6B5644] cursor-pointer font-serif">
+          <label className="flex items-center gap-1.5 text-[var(--text-muted)] cursor-pointer font-serif">
             <input
               type="checkbox"
               checked={useSolarTime}
               onChange={e => setUseSolarTime(e.target.checked)}
-              className="border-[#D8C6A8] text-[#A6281D] focus:ring-[#A6281D]"
+              className="border-[var(--card-border)] text-[var(--accent)] focus:ring-[var(--accent)]"
             />
             <span>真太阳时</span>
           </label>
@@ -320,14 +320,14 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                 max="140"
                 value={longitude}
                 onChange={e => setLongitude(parseFloat(e.target.value) || 120)}
-                className="w-16 px-2 py-1 bg-[#FBF6EB] border border-[#D8C6A8] text-xs font-mono font-bold text-[#2A2016]"
+                className="w-16 px-2 py-1 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs font-mono font-bold text-[var(--text-main)]"
               />
-              <span className="text-[#6B5644]">°E</span>
+              <span className="text-[var(--text-muted)]">°E</span>
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 border-l border-[#D8C6A8] pl-3">
-            <Calendar className="w-3.5 h-3.5 text-[#8A7662]" />
+          <div className="flex items-center gap-1.5 border-l border-[var(--card-border)] pl-3">
+            <Calendar className="w-3.5 h-3.5 text-[var(--text-subtle)]" />
             <input
               type="date"
               aria-label="试算日期"
@@ -336,7 +336,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                 `${targetDateParts.year}-${String(targetDateParts.month).padStart(2, '0')}-${String(targetDateParts.day).padStart(2, '0')}`
               }
               onChange={e => setCustomDateStr(e.target.value)}
-              className="px-2 py-1 bg-[#FBF6EB] border border-[#D8C6A8] text-xs font-mono text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              className="px-2 py-1 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs font-mono text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
             />
             {targetDateParts.isCustom && (
               <button
@@ -345,7 +345,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                   setCustomDateStr('');
                   setSelectedIdx(currentIdx);
                 }}
-                className="px-2 py-1 border border-[#D8C6A8] text-[11px] font-serif text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors inline-flex items-center gap-1"
+                className="px-2 py-1 border border-[var(--card-border)] text-[11px] font-serif text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] transition-colors inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>回此刻</span>
@@ -356,7 +356,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
       </div>
 
       {/* Hairlined 12-Shichen Ribbon */}
-      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 border-t border-l border-[#D8C6A8] mb-6">
+      <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 border-t border-l border-[var(--card-border)] mb-6">
         {meridianData.map((m, idx) => {
           const isCurrent = !targetDateParts.isCustom && idx === currentIdx;
           const isSelected = idx === selectedIdx;
@@ -366,26 +366,26 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
               key={idx}
               type="button"
               onClick={() => setSelectedIdx(idx)}
-              className={`py-2.5 px-1.5 border-r border-b border-[#D8C6A8] text-center transition-colors relative flex flex-col items-center justify-center ${
+              className={`py-2.5 px-1.5 border-r border-b border-[var(--card-border)] text-center transition-colors relative flex flex-col items-center justify-center ${
                 isSelected
-                  ? 'bg-[#A6281D]/[0.08] text-[#A6281D]'
-                  : 'bg-[#FBF6EB]/55 hover:bg-[#FBF6EB] text-[#2A2016]'
+                  ? 'bg-[var(--accent-solid)]/[0.08] text-[var(--accent)]'
+                  : 'bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-main)]'
               }`}
             >
               {isCurrent && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#A6281D] absolute top-1.5 right-1.5" title="当前当令" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-solid)] absolute top-1.5 right-1.5" title="当前当令" />
               )}
-              <span className={`text-xs font-serif ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+              <span className={`text-xs font-serif ${isSelected ? 'font-bold text-[var(--accent)]' : 'font-bold text-[var(--text-main)]'}`}>
                 {m.shichen}
               </span>
-              <span className="text-[10px] text-[#8A7662] font-mono tabular-nums mt-0.5">
+              <span className="text-[10px] text-[var(--text-subtle)] font-mono tabular-nums mt-0.5">
                 {slot.hourGanZhi}时
               </span>
-              <span className="text-[11px] font-serif text-[#6B5644] mt-0.5">
+              <span className="text-[11px] font-serif text-[var(--text-muted)] mt-0.5">
                 {m.organ}
               </span>
               {slot.najia.isOpen && (
-                <span className="text-[10px] font-serif text-[#2C6A4F] mt-0.5 truncate max-w-full">
+                <span className="text-[10px] font-serif text-[var(--jade)] mt-0.5 truncate max-w-full">
                   {slot.najia.primaryPoint}
                 </span>
               )}
@@ -396,23 +396,23 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
 
       {/* Real-Time Timed Opening Panel: 子午流注纳甲法 + 灵龟八法 */}
       <section className="song-sheet p-5 sm:p-6 mb-8 space-y-5">
-        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[#D8C6A8] pb-3.5">
+        <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[var(--card-border)] pb-3.5">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">按时开穴</span>
-            <h3 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+            <h3 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)]">
               子午流注纳甲法 · 灵龟八法双轨实时开穴台
             </h3>
           </div>
-          <div className="flex items-center gap-2 text-xs font-serif text-[#6B5644] flex-wrap">
-            <span className="font-mono text-[#2A2016] font-bold">
+          <div className="flex items-center gap-2 text-xs font-serif text-[var(--text-muted)] flex-wrap">
+            <span className="font-mono text-[var(--text-main)] font-bold">
               {targetDateParts.year}-{String(targetDateParts.month).padStart(2, '0')}-{String(targetDateParts.day).padStart(2, '0')}
             </span>
-            <span className="text-[#D8C6A8]">|</span>
+            <span className="text-[var(--text-subtle)]">|</span>
             <span>
-              <strong className="text-[#2A2016]">{timedOpen.pillars.year}</strong>年{' '}
-              <strong className="text-[#2A2016]">{timedOpen.pillars.month}</strong>月{' '}
-              <strong className="text-[#A6281D]">{timedOpen.pillars.day}</strong>日{' '}
-              <strong className="text-[#A6281D]">{timedOpen.pillars.hour}</strong>时
+              <strong className="text-[var(--text-main)]">{timedOpen.pillars.year}</strong>年{' '}
+              <strong className="text-[var(--text-main)]">{timedOpen.pillars.month}</strong>月{' '}
+              <strong className="text-[var(--accent)]">{timedOpen.pillars.day}</strong>日{' '}
+              <strong className="text-[var(--accent)]">{timedOpen.pillars.hour}</strong>时
             </span>
             <span className="archival-tag">
               {timedOpen.linggui.isYangDay ? '阳日（除九）' : '阴日（除六）'}
@@ -422,21 +422,21 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
           {/* Left: 子午流注纳甲法 */}
-          <div className="space-y-3 lg:border-r lg:border-[#E8DBC5] lg:pr-6">
+          <div className="space-y-3 lg:border-r lg:border-[var(--card-border-subtle)] lg:pr-6">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider">
                 一、徐氏子午流注纳甲法（按日干六十六穴）
               </div>
               {timedOpen.najia.isOpen ? (
-                <span className="text-[11px] font-serif font-bold text-[#2C6A4F] border border-[#2C6A4F]/40 bg-[#2C6A4F]/[0.06] px-2 py-0.5">
+                <span className="text-[11px] font-serif font-bold text-[var(--jade)] border border-[var(--jade-border)] bg-[var(--jade-solid)]/[0.06] px-2 py-0.5">
                   正开穴 · {timedOpen.najia.originDayStem}
                 </span>
               ) : timedOpen.najia.isHeRiFallback ? (
-                <span className="text-[11px] font-serif font-bold text-[#B45309] border border-[#B45309]/40 bg-[#B45309]/[0.06] px-2 py-0.5">
+                <span className="text-[11px] font-serif font-bold text-[var(--gold)] border border-[var(--gold-border)] bg-[var(--gold-solid)]/[0.06] px-2 py-0.5">
                   闭穴 · {timedOpen.najia.heRiSourceStem}
                 </span>
               ) : (
-                <span className="text-[11px] font-serif text-[#8A7662] border border-[#D8C6A8] px-2 py-0.5">
+                <span className="text-[11px] font-serif text-[var(--text-subtle)] border border-[var(--card-border)] px-2 py-0.5">
                   闭穴时 · 宜转灵龟八法
                 </span>
               )}
@@ -449,13 +449,13 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                     type="button"
                     onClick={() => openPointDrawer(timedOpen.najia.primaryPoint!)}
                     className={`font-serif font-bold text-2xl sm:text-3xl inline-flex items-center gap-1 hover:underline ${
-                      timedOpen.najia.isOpen ? 'text-[#A6281D]' : 'text-[#B45309]'
+                      timedOpen.najia.isOpen ? 'text-[var(--accent)]' : 'text-[var(--gold)]'
                     }`}
                   >
                     <span>{timedOpen.najia.primaryPoint}</span>
                     <ArrowUpRight className="w-4 h-4 shrink-0" />
                   </button>
-                  <span className="text-xs font-serif text-[#2A2016]">
+                  <span className="text-xs font-serif text-[var(--text-main)]">
                     {timedOpen.najia.primaryMeridian} · <strong>{timedOpen.najia.primaryCategory}</strong>
                   </span>
                 </div>
@@ -464,7 +464,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                   <button
                     type="button"
                     onClick={() => openPointDrawer(timedOpen.najia.secondaryPoint!)}
-                    className="px-2.5 py-1 border border-[#2C6A4F]/40 text-xs font-serif font-bold text-[#2C6A4F] hover:bg-[#2C6A4F] hover:text-[#FBF6EB] transition-colors inline-flex items-center gap-1"
+                    className="px-2.5 py-1 border border-[var(--jade-border)] text-xs font-serif font-bold text-[var(--jade)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] transition-colors inline-flex items-center gap-1"
                   >
                     <span>同开：{timedOpen.najia.secondaryPoint}</span>
                     <span className="font-normal opacity-85">({timedOpen.najia.secondaryNote})</span>
@@ -473,12 +473,12 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                 )}
               </div>
             ) : (
-              <div className="py-1 font-serif text-lg font-bold text-[#8A7662]">
+              <div className="py-1 font-serif text-lg font-bold text-[var(--text-subtle)]">
                 本时辰纳甲闭穴（无正开经穴）
               </div>
             )}
 
-            <p className="text-xs text-[#6B5644] leading-relaxed font-serif border-l-2 border-[#D8C6A8] pl-3">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed font-serif border-l-2 border-[var(--card-border)] pl-3">
               {timedOpen.najia.verseNote}
             </p>
           </div>
@@ -486,10 +486,10 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
           {/* Right: 灵龟八法 */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-wider">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-wider">
                 二、灵龟八法实时开穴（奇经八脉交会穴）
               </div>
-              <span className="text-[11px] font-serif font-bold text-[#A6281D] border border-[#A6281D]/40 bg-[#A6281D]/[0.06] px-2 py-0.5">
+              <span className="text-[11px] font-serif font-bold text-[var(--accent)] border border-[var(--accent-border)] bg-[var(--accent-solid)]/[0.06] px-2 py-0.5">
                 {timedOpen.linggui.trigramNum} · {timedOpen.linggui.trigram}
               </span>
             </div>
@@ -499,12 +499,12 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                 <button
                   type="button"
                   onClick={() => openPointDrawer(timedOpen.linggui.primaryPoint)}
-                  className="font-serif font-bold text-2xl sm:text-3xl text-[#2C6A4F] hover:text-[#A6281D] hover:underline inline-flex items-center gap-1"
+                  className="font-serif font-bold text-2xl sm:text-3xl text-[var(--jade)] hover:text-[var(--accent)] hover:underline inline-flex items-center gap-1"
                 >
                   <span>{timedOpen.linggui.primaryPoint}</span>
                   <ArrowUpRight className="w-4 h-4 shrink-0" />
                 </button>
-                <span className="text-xs font-serif text-[#2A2016]">
+                <span className="text-xs font-serif text-[var(--text-main)]">
                   {timedOpen.linggui.meridian} · <strong>{timedOpen.linggui.extraVessel}</strong>
                 </span>
               </div>
@@ -512,35 +512,35 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
               <button
                 type="button"
                 onClick={() => openPointDrawer(timedOpen.linggui.pairedPoint)}
-                className="px-2.5 py-1 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-xs font-serif font-bold text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors inline-flex items-center gap-1"
+                className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif font-bold text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1"
               >
                 <span>客穴配伍：{timedOpen.linggui.pairedPoint}（{timedOpen.linggui.pairedVessel}）</span>
                 <ArrowUpRight className="w-3 h-3 shrink-0" />
               </button>
             </div>
 
-            <div className="text-[11px] font-mono text-[#6B5644] bg-[#F4EBD9]/65 border border-[#E8DBC5] px-3 py-1.5 flex items-center justify-between flex-wrap gap-2">
+            <div className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-surface-soft)] border border-[var(--card-border-subtle)] px-3 py-1.5 flex items-center justify-between flex-wrap gap-2">
               <span>
-                日干({timedOpen.linggui.dayStemNum}) + 日支({timedOpen.linggui.dayBranchNum}) + 时干({timedOpen.linggui.hourStemNum}) + 时支({timedOpen.linggui.hourBranchNum}) = <strong className="text-[#2A2016]">{timedOpen.linggui.totalSum}</strong>
+                日干({timedOpen.linggui.dayStemNum}) + 日支({timedOpen.linggui.dayBranchNum}) + 时干({timedOpen.linggui.hourStemNum}) + 时支({timedOpen.linggui.hourBranchNum}) = <strong className="text-[var(--text-main)]">{timedOpen.linggui.totalSum}</strong>
               </span>
               <span>
-                ÷ {timedOpen.linggui.divisor} 余 <strong className="text-[#A6281D]">{timedOpen.linggui.remainder}</strong>
+                ÷ {timedOpen.linggui.divisor} 余 <strong className="text-[var(--accent)]">{timedOpen.linggui.remainder}</strong>
               </span>
             </div>
 
-            <p className="text-xs text-[#6B5644] leading-relaxed font-serif">
-              <strong className="text-[#2A2016]">主治合参：</strong>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed font-serif">
+              <strong className="text-[var(--text-main)]">主治合参：</strong>
               {timedOpen.linggui.indication}
               {timedOpen.linggui.fiveNote && (
-                <span className="block mt-1 text-[#B45309]">{timedOpen.linggui.fiveNote}</span>
+                <span className="block mt-1 text-[var(--gold)]">{timedOpen.linggui.fiveNote}</span>
               )}
             </p>
           </div>
         </div>
 
         {/* Today's Open Hours Quick Jump Strip */}
-        <div className="pt-3 border-t border-[#E8DBC5] flex items-center gap-2 flex-wrap text-xs">
-          <span className="font-serif font-bold text-[#6B5644] shrink-0">
+        <div className="pt-3 border-t border-[var(--card-border-subtle)] flex items-center gap-2 flex-wrap text-xs">
+          <span className="font-serif font-bold text-[var(--text-muted)] shrink-0">
             {timedOpen.pillars.day}日纳甲正开时刻：
           </span>
           {timedOpen.daySchedule
@@ -552,8 +552,8 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                 onClick={() => setSelectedIdx(slot.branchIdx)}
                 className={`px-2 py-0.5 border text-[11px] font-serif transition-colors ${
                   selectedIdx === slot.branchIdx
-                    ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB] font-bold'
-                    : 'border-[#D8C6A8] bg-[#F4EBD9]/60 text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D]'
+                    ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)] font-bold'
+                    : 'border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
                 }`}
               >
                 {slot.hourGanZhi}（{slot.branchName}）· {slot.najia.primaryPoint}
@@ -566,9 +566,9 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Interactive SVG ShichenDial (5 cols) */}
-        <aside className="lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 flex flex-col items-center space-y-5">
-          <div className="w-full text-center border-b border-[#E8DBC5] pb-2">
-            <span className="text-[11px] font-serif text-[#8A7662] tracking-[0.2em]">
+        <aside className="lg:col-span-5 lg:border-r lg:border-[var(--card-border)] lg:pr-6 flex flex-col items-center space-y-5">
+          <div className="w-full text-center border-b border-[var(--card-border-subtle)] pb-2">
+            <span className="text-[11px] font-serif text-[var(--text-subtle)] tracking-[0.2em]">
               十二时辰天时流注罗盘 · 点击地支切换
             </span>
           </div>
@@ -586,7 +586,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             <button
               type="button"
               onClick={() => setSelectedIdx(currentIdx)}
-              className="text-xs font-serif text-[#A6281D] hover:underline"
+              className="text-xs font-serif text-[var(--accent)] hover:underline"
             >
               回归此刻当令（{meridianData[currentIdx].shichen} · {meridianData[currentIdx].organ}经）
             </button>
@@ -598,20 +598,20 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
           <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               子午流注开穴考 · {activeItem.shichen}
             </div>
 
-            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
+            <header className="border-b border-[var(--card-border)] pb-4 flex items-start justify-between flex-wrap gap-3">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="vermilion-stamp">{activeItem.shichen}当令</span>
-                  <span className="text-xs font-mono tabular-nums text-[#6B5644]">
+                  <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                     {activeItem.timeRange}
                   </span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] mt-2 tracking-tight leading-snug">
                   {activeItem.meridian}
                 </h3>
               </div>
@@ -621,7 +621,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigate('acupuncture', `meridian:${activeItem.meridian}`)}
-                    className="px-3 py-1.5 bg-[#2C6A4F] hover:opacity-90 text-[#FBF6EB] text-xs font-serif font-bold transition-opacity flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-[var(--jade-solid)] hover:opacity-90 text-[var(--accent-on-solid)] text-xs font-serif font-bold transition-opacity flex items-center gap-1.5"
                   >
                     <Compass className="w-3.5 h-3.5" />
                     <span>铜人演练本经流注</span>
@@ -634,7 +634,7 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                       ? onOpenReference({ type: 'acupoint', id: primaryKeyPoint })
                       : onNavigate && onNavigate('acupuncture', primaryKeyPoint)
                   }
-                  className="px-3 py-1.5 border border-[#A6281D]/40 text-xs font-serif font-bold text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB] transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 border border-[var(--accent-border)] text-xs font-serif font-bold text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] transition-colors flex items-center gap-1.5"
                 >
                   <Activity className="w-3.5 h-3.5" />
                   <span>要穴浮笺：{primaryKeyPoint}</span>
@@ -643,28 +643,28 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             </header>
 
             {/* 3-Column Hairline Attribute Strip */}
-            <dl className="grid grid-cols-3 border-b border-[#E8DBC5] pb-4 text-center">
+            <dl className="grid grid-cols-3 border-b border-[var(--card-border-subtle)] pb-4 text-center">
               <div>
-                <dt className="text-[11px] font-serif text-[#8A7662]">脏腑归属</dt>
-                <dd className="text-base font-serif font-bold text-[#2A2016] mt-0.5">{activeItem.organ}</dd>
+                <dt className="text-[11px] font-serif text-[var(--text-subtle)]">脏腑归属</dt>
+                <dd className="text-base font-serif font-bold text-[var(--text-main)] mt-0.5">{activeItem.organ}</dd>
               </div>
-              <div className="border-x border-[#E8DBC5]">
-                <dt className="text-[11px] font-serif text-[#8A7662]">阴阳属性</dt>
-                <dd className="text-base font-serif font-bold text-[#2A2016] mt-0.5">{activeItem.yinYang}</dd>
+              <div className="border-x border-[var(--card-border-subtle)]">
+                <dt className="text-[11px] font-serif text-[var(--text-subtle)]">阴阳属性</dt>
+                <dd className="text-base font-serif font-bold text-[var(--text-main)] mt-0.5">{activeItem.yinYang}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-serif text-[#8A7662]">五行定位</dt>
-                <dd className="text-base font-serif font-bold text-[#A6281D] mt-0.5">{activeItem.element}</dd>
+                <dt className="text-[11px] font-serif text-[var(--text-subtle)]">五行定位</dt>
+                <dd className="text-base font-serif font-bold text-[var(--accent)] mt-0.5">{activeItem.element}</dd>
               </div>
             </dl>
 
             {/* Ni Health Tips Marginalia */}
             <section className="song-marginalia-note">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 font-serif tracking-[0.14em]">
+              <div className="text-xs font-bold text-[var(--accent)] flex items-center gap-2 font-serif tracking-[0.14em]">
                 <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪师时辰脏腑病机心悟</span>
               </div>
-              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">
+              <p className="text-sm sm:text-[15px] text-[var(--text-main)] font-serif">
                 {activeItem.niHealthTips}
               </p>
             </section>
@@ -672,21 +672,21 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
             {/* Wushu Points Precision Table (clickable acupoints open ReferenceDrawer) */}
             <section className="space-y-2.5">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <h4 className="font-serif font-bold text-sm text-[#2A2016] flex items-center gap-1.5 tracking-wider">
-                  <Compass className="w-4 h-4 text-[#A6281D]" />
+                <h4 className="font-serif font-bold text-sm text-[var(--text-main)] flex items-center gap-1.5 tracking-wider">
+                  <Compass className="w-4 h-4 text-[var(--accent)]" />
                   <span>{activeItem.meridian} · 五输穴全表（井荥俞经合原）</span>
                 </h4>
-                <span className="text-[11px] font-serif text-[#8A7662]">带「↗」者可直开朱批浮笺</span>
+                <span className="text-[11px] font-serif text-[var(--text-subtle)]">带「↗」者可直开朱批浮笺</span>
               </div>
-              <div className="border-y border-[#D8C6A8]">
+              <div className="border-y border-[var(--card-border)]">
                 <table className="w-full text-left text-xs sm:text-sm border-collapse">
-                  <tbody className="divide-y divide-[#E8DBC5]">
+                  <tbody className="divide-y divide-[var(--card-border-subtle)]">
                     {wushuRows.map((row) => {
                       const matchedName = resolveLibraryAcupointName(row.value);
                       return (
                         <tr key={row.type}>
-                          <td className="py-2 font-serif font-bold text-[#6B5644] w-16">{row.type}</td>
-                          <td className="py-2 text-xs text-[#8A7662]">{row.meaning}</td>
+                          <td className="py-2 font-serif font-bold text-[var(--text-muted)] w-16">{row.type}</td>
+                          <td className="py-2 text-xs text-[var(--text-subtle)]">{row.meaning}</td>
                           <td className="py-2 text-right font-serif font-bold">
                             {matchedName && (onOpenReference || onNavigate) ? (
                               <button
@@ -697,14 +697,14 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                                     : onNavigate?.('acupuncture', matchedName)
                                 }
                                 className={`inline-flex items-center gap-1 hover:underline transition-colors ${
-                                  row.highlight ? 'text-[#A6281D]' : 'text-[#2C6A4F] hover:text-[#A6281D]'
+                                  row.highlight ? 'text-[var(--accent)]' : 'text-[var(--jade)] hover:text-[var(--accent)]'
                                 }`}
                               >
                                 <span>{row.value}</span>
                                 <ArrowUpRight className="w-3 h-3 shrink-0" />
                               </button>
                             ) : (
-                              <span className={row.highlight ? 'text-[#A6281D]' : 'text-[#2A2016]'}>
+                              <span className={row.highlight ? 'text-[var(--accent)]' : 'text-[var(--text-main)]'}>
                                 {row.value}
                               </span>
                             )}
@@ -719,8 +719,8 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
 
             {/* Mother-Child Tonification / Sedation */}
             <section className="space-y-3 pt-2">
-              <h4 className="font-serif font-bold text-sm text-[#2A2016] flex items-center gap-1.5 tracking-wider">
-                <Shield className="w-4 h-4 text-[#A6281D]" />
+              <h4 className="font-serif font-bold text-sm text-[var(--text-main)] flex items-center gap-1.5 tracking-wider">
+                <Shield className="w-4 h-4 text-[var(--accent)]" />
                 <span>《难经》子母补泻取穴法则（虚则补其母 · 实则泻其子）</span>
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -729,9 +729,9 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                   const childName = resolveLibraryAcupointName(activeItem.motherChild.child);
                   return (
                     <>
-                      <div className="border-l-2 border-[#2C6A4F] pl-3.5 py-1 space-y-1">
-                        <span className="text-[11px] font-serif font-bold text-[#2C6A4F]">【本经补穴 · 虚证用】</span>
-                        <div className="text-sm sm:text-base font-serif font-bold text-[#2A2016]">
+                      <div className="border-l-2 border-[var(--jade)] pl-3.5 py-1 space-y-1">
+                        <span className="text-[11px] font-serif font-bold text-[var(--jade)]">【本经补穴 · 虚证用】</span>
+                        <div className="text-sm sm:text-base font-serif font-bold text-[var(--text-main)]">
                           {motherName && (onOpenReference || onNavigate) ? (
                             <button
                               type="button"
@@ -740,20 +740,20 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                                   ? onOpenReference({ type: 'acupoint', id: motherName })
                                   : onNavigate?.('acupuncture', motherName)
                               }
-                              className="text-left hover:text-[#2C6A4F] hover:underline inline-flex items-center gap-1"
+                              className="text-left hover:text-[var(--jade)] hover:underline inline-flex items-center gap-1"
                             >
                               <span>{activeItem.motherChild.mother}</span>
-                              <ArrowUpRight className="w-3.5 h-3.5 text-[#2C6A4F] shrink-0" />
+                              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--jade)] shrink-0" />
                             </button>
                           ) : (
                             activeItem.motherChild.mother
                           )}
                         </div>
-                        <p className="text-xs text-[#6B5644]">久病体虚、经气不足之虚证，顺经补之。</p>
+                        <p className="text-xs text-[var(--text-muted)]">久病体虚、经气不足之虚证，顺经补之。</p>
                       </div>
-                      <div className="border-l-2 border-[#A6281D] pl-3.5 py-1 space-y-1">
-                        <span className="text-[11px] font-serif font-bold text-[#A6281D]">【本经泻穴 · 实证用】</span>
-                        <div className="text-sm sm:text-base font-serif font-bold text-[#2A2016]">
+                      <div className="border-l-2 border-[var(--accent)] pl-3.5 py-1 space-y-1">
+                        <span className="text-[11px] font-serif font-bold text-[var(--accent)]">【本经泻穴 · 实证用】</span>
+                        <div className="text-sm sm:text-base font-serif font-bold text-[var(--text-main)]">
                           {childName && (onOpenReference || onNavigate) ? (
                             <button
                               type="button"
@@ -762,16 +762,16 @@ export const MeridianClock: React.FC<MeridianClockProps> = ({
                                   ? onOpenReference({ type: 'acupoint', id: childName })
                                   : onNavigate?.('acupuncture', childName)
                               }
-                              className="text-left hover:text-[#A6281D] hover:underline inline-flex items-center gap-1"
+                              className="text-left hover:text-[var(--accent)] hover:underline inline-flex items-center gap-1"
                             >
                               <span>{activeItem.motherChild.child}</span>
-                              <ArrowUpRight className="w-3.5 h-3.5 text-[#A6281D] shrink-0" />
+                              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
                             </button>
                           ) : (
                             activeItem.motherChild.child
                           )}
                         </div>
-                        <p className="text-xs text-[#6B5644]">初病暴痛、红肿热痛之实证，逆经泻之。</p>
+                        <p className="text-xs text-[var(--text-muted)]">初病暴痛、红肿热痛之实证，逆经泻之。</p>
                       </div>
                     </>
                   );

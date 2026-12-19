@@ -9,6 +9,7 @@ import { ExportCardModal } from './ExportCardModal';
 import { ReferenceTarget } from './ReferenceDrawer';
 import { matchPinyinQuery } from '../utils/pinyin';
 import { TabId, RecentStudyItem, recordRecentStudyItem } from '../utils/navigation';
+import { pinFormulaToCase } from '../utils/clinicalCaseSession';
 import { 
   Pill, 
   Search, 
@@ -18,6 +19,7 @@ import {
   ArrowRight,
   Printer,
   FileText,
+  ClipboardPlus,
 } from 'lucide-react';
 
 const HANTANG_CATEGORIES = [
@@ -52,6 +54,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
   const [query, setQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
   const [copied, setCopied] = useState(false);
+  const [pinnedCode, setPinnedCode] = useState<string | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [allCases, setAllCases] = useState<MergedCase[]>([]);
   const [mobilePane, setMobilePane] = useState<'list' | 'detail'>(() =>
@@ -172,15 +175,15 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
       />
 
       {/* Hairlined Categories Bar */}
-      <div className={`${mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'} items-center gap-5 mb-6 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar`}>
+      <div className={`${mobilePane === 'detail' ? 'hidden lg:flex' : 'flex'} items-center gap-5 mb-6 border-b border-[var(--card-border)] overflow-x-auto no-scrollbar`}>
         {HANTANG_CATEGORIES.map(c => (
           <button
             key={c.id}
             onClick={() => setActiveCategory(c.id)}
             className={`py-2.5 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors border-b-2 -mb-[1px] ${
               activeCategory === c.id
-                ? 'border-[#A6281D] text-[#A6281D] font-bold'
-                : 'border-transparent text-[#6B5644] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold'
+                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-main)]'
             }`}
           >
             {c.label}
@@ -201,26 +204,26 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left: Hairlined Ledger (5 cols) */}
-        <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-3`}>
+        <aside className={`${mobilePane === 'detail' ? 'hidden lg:block' : 'block'} lg:col-span-5 lg:border-r lg:border-[var(--card-border)] lg:pr-6 space-y-3`}>
           <div className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#8A7662]" />
+            <Search className="w-4 h-4 absolute left-3 top-2.5 text-[var(--text-subtle)]" />
             <input
               type="text"
               placeholder="搜索编号/首字母 (如: HT-1、HT48、NLW、脑瘤)..."
               value={query}
               onChange={e => setQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-[#FBF6EB] border border-[#D8C6A8] text-xs sm:text-sm text-[#2A2016] focus:outline-none focus:border-[#A6281D]"
+              className="w-full pl-9 pr-4 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs sm:text-sm text-[var(--text-main)] focus:outline-none focus:border-[var(--accent)]"
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-serif text-[#8A7662] tracking-widest">
+          <div className="flex items-center justify-between text-[11px] font-serif text-[var(--text-subtle)] tracking-widest">
             <span>汉唐方目</span>
             <span className="font-mono tabular-nums">共 {filtered.length} 方</span>
           </div>
 
-          <div className="border-y border-[#D8C6A8] divide-y divide-[#E8DBC5] lg:max-h-[600px] lg:overflow-y-auto custom-scrollbar">
+          <div className="border-y border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)] lg:max-h-[600px] lg:overflow-y-auto custom-scrollbar">
             {filtered.length === 0 ? (
-              <div className="py-10 text-center text-xs font-serif text-[#6B5644]">
+              <div className="py-10 text-center text-xs font-serif text-[var(--text-muted)]">
                 该分类下未检索到匹配的方剂
               </div>
             ) : (
@@ -233,27 +236,27 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
                     onClick={() => selectItemAndTrack(f)}
                     className={`w-full text-left py-3 pr-2 transition-colors block ${
                       isSelected
-                        ? 'border-l-2 border-[#A6281D] pl-3 bg-[#FBF6EB]'
-                        : 'border-l-2 border-transparent pl-2.5 hover:bg-[#FBF6EB]/70'
+                        ? 'border-l-2 border-[var(--accent)] pl-3 bg-[var(--card-bg)]'
+                        : 'border-l-2 border-transparent pl-2.5 hover:bg-[var(--bg-surface-hover)]'
                     }`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <div className="flex items-baseline gap-2 min-w-0">
-                        <span className="font-mono tabular-nums text-[11px] font-bold text-[#A6281D] shrink-0">
+                        <span className="font-mono tabular-nums text-[11px] font-bold text-[var(--accent)] shrink-0">
                           {f.code}
                         </span>
-                        <span className={`font-serif text-base truncate ${isSelected ? 'font-bold text-[#A6281D]' : 'font-bold text-[#2A2016]'}`}>
+                        <span className={`font-serif text-base truncate ${isSelected ? 'font-bold text-[var(--accent)]' : 'font-bold text-[var(--text-main)]'}`}>
                           {f.name}
                         </span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <span className="text-[11px] text-[#8A7662] font-serif truncate max-w-[110px]">
+                        <span className="text-[11px] text-[var(--text-subtle)] font-serif truncate max-w-[110px]">
                           《{f.prototype}》
                         </span>
-                        <ChevronRight className="w-3.5 h-3.5 text-[#8A7662] lg:hidden" />
+                        <ChevronRight className="w-3.5 h-3.5 text-[var(--text-subtle)] lg:hidden" />
                       </div>
                     </div>
-                    <p className="text-xs text-[#6B5644] mt-1 line-clamp-1">{f.indications}</p>
+                    <p className="text-xs text-[var(--text-muted)] mt-1 line-clamp-1">{f.indications}</p>
                   </button>
                 );
               })
@@ -266,28 +269,51 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
           <article className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               汉唐方剂典藏 · {selectedFormula.code}
             </div>
 
-            <header className="border-b border-[#D8C6A8] pb-4 flex items-start justify-between flex-wrap gap-3">
+            <header className="border-b border-[var(--card-border)] pb-4 flex items-start justify-between flex-wrap gap-3">
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className="vermilion-stamp font-mono">{selectedFormula.code}</span>
-                  <span className="text-xs text-[#6B5644] font-serif">{selectedFormula.category}</span>
+                  <span className="text-xs text-[var(--text-muted)] font-serif">{selectedFormula.category}</span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] mt-2 tracking-tight leading-snug">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] mt-2 tracking-tight leading-snug">
                   {selectedFormula.name}
                 </h3>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    pinFormulaToCase(selectedFormula.code, 'hantang');
+                    setPinnedCode(selectedFormula.code);
+                    setTimeout(() => {
+                      setPinnedCode(prev => (prev === selectedFormula.code ? null : prev));
+                    }, 1800);
+                  }}
+                  className="px-2.5 py-1.5 border border-[var(--accent-border)] bg-[var(--accent-light)] hover:bg-[var(--accent-solid)] text-xs font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                >
+                  {pinnedCode === selectedFormula.code ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>已入案笺</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPlus className="w-3.5 h-3.5" />
+                      <span>加入案笺</span>
+                    </>
+                  )}
+                </button>
                 {onOpenReference && (
                   <button
                     type="button"
                     onClick={() => onOpenReference({ type: 'hantang', id: selectedFormula.code })}
-                    className="px-2.5 py-1.5 border border-[#D8C6A8] hover:border-[#A6281D] text-xs font-serif font-medium text-[#A6281D] transition-colors whitespace-nowrap"
+                    className="px-2.5 py-1.5 border border-[var(--card-border)] hover:border-[var(--accent)] text-xs font-serif font-medium text-[var(--accent)] transition-colors whitespace-nowrap"
                   >
                     朱批浮笺
                   </button>
@@ -302,19 +328,19 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
                 <button
                   type="button"
                   onClick={() => setExportOpen(true)}
-                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1.5 border border-[var(--card-border)] text-xs font-serif font-medium text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>宣纸笺</span>
                 </button>
                 <button
                   onClick={handleCopyFormula}
-                  className="px-2.5 py-1.5 border border-[#D8C6A8] text-xs font-serif font-medium text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  className="px-2.5 py-1.5 border border-[var(--card-border)] text-xs font-serif font-medium text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
-                      <span className="text-[#2C6A4F]">已复制</span>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)]">已复制</span>
                     </>
                   ) : (
                     <>
@@ -327,41 +353,41 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
             </header>
 
             {/* Hairlined 2-column Metadata Row */}
-            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-b border-[#E8DBC5] text-xs sm:text-sm">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3 border-b border-[var(--card-border-subtle)] text-xs sm:text-sm">
               <div>
-                <dt className="text-[11px] font-serif text-[#8A7662] mb-1">经方原型</dt>
-                <dd className="font-serif font-bold text-[#2A2016]">《{selectedFormula.prototype}》</dd>
+                <dt className="text-[11px] font-serif text-[var(--text-subtle)] mb-1">经方原型</dt>
+                <dd className="font-serif font-bold text-[var(--text-main)]">《{selectedFormula.prototype}》</dd>
               </div>
-              <div className="sm:border-l sm:border-[#E8DBC5] sm:pl-4">
-                <dt className="text-[11px] font-serif text-[#8A7662] mb-1">所属专科</dt>
-                <dd className="font-serif text-[#2A2016]">{selectedFormula.category}</dd>
+              <div className="sm:border-l sm:border-[var(--card-border-subtle)] sm:pl-4">
+                <dt className="text-[11px] font-serif text-[var(--text-subtle)] mb-1">所属专科</dt>
+                <dd className="font-serif text-[var(--text-main)]">{selectedFormula.category}</dd>
               </div>
             </dl>
 
             <section className="space-y-2">
-              <div className="text-xs font-bold text-[#A6281D] font-serif tracking-[0.14em]">
+              <div className="text-xs font-bold text-[var(--accent)] font-serif tracking-[0.14em]">
                 【方剂主治证候与临床运用】
               </div>
-              <p className="text-sm sm:text-[15px] text-[#2A2016] font-serif">{selectedFormula.indications}</p>
+              <p className="text-sm sm:text-[15px] text-[var(--text-main)] font-serif">{selectedFormula.indications}</p>
             </section>
 
-            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E8DBC5] text-xs sm:text-sm">
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[var(--card-border-subtle)] text-xs sm:text-sm">
               <div className="space-y-1.5">
-                <span className="text-xs text-[#6B5644] font-serif font-bold tracking-[0.1em] block">【经方渊源】</span>
-                <p className="text-[#2A2016] font-serif">
+                <span className="text-xs text-[var(--text-muted)] font-serif font-bold tracking-[0.1em] block">【经方渊源】</span>
+                <p className="text-[var(--text-main)] font-serif">
                   化裁自东汉张仲景《伤寒杂病论》或《金匮要略》之经典名方《{selectedFormula.prototype}》。
                 </p>
               </div>
-              <div className="sm:border-l sm:border-[#E8DBC5] sm:pl-5 space-y-1.5">
-                <span className="text-xs text-[#6B5644] font-serif font-bold tracking-[0.1em] block">【煎服与剂型】</span>
-                <p className="text-[#2A2016] font-serif">
+              <div className="sm:border-l sm:border-[var(--card-border-subtle)] sm:pl-5 space-y-1.5">
+                <span className="text-xs text-[var(--text-muted)] font-serif font-bold tracking-[0.1em] block">【煎服与剂型】</span>
+                <p className="text-[var(--text-main)] font-serif">
                   汉唐原装多为生药真空炼蜜为丸或粉剂胶囊，温开水送服，重症患者常配合汤剂急煎连服。
                 </p>
               </div>
             </section>
 
-            <section className="song-marginalia-note text-sm sm:text-[15px] text-[#2A2016] font-serif">
-              <div className="text-xs font-bold text-[#A6281D] flex items-center gap-2 tracking-[0.14em]">
+            <section className="song-marginalia-note text-sm sm:text-[15px] text-[var(--text-main)] font-serif">
+              <div className="text-xs font-bold text-[var(--accent)] flex items-center gap-2 tracking-[0.14em]">
                 <span className="song-kicker-mark" aria-hidden="true" />
                 <span>倪师配方心法</span>
               </div>
@@ -372,21 +398,21 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
 
             {/* Live Reverse Lookup in 1,257 Clinical Cases */}
             {relatedCases.items.length > 0 && (
-              <section className="pt-4 border-t border-[#E8DBC5] space-y-2.5">
+              <section className="pt-4 border-t border-[var(--card-border-subtle)] space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <div className="text-xs font-serif font-bold text-[var(--text-main)] flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-[var(--accent)]" />
                     <span>
                       {relatedCases.mode === 'direct'
                         ? `1,257 医案实证反查 · 含「${selectedFormula.code} / ${selectedFormula.name}」`
                         : `1,257 医案原方对照 · 含原型《${selectedFormula.prototype}》`}
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono text-[#8A7662]">
+                  <span className="text-[11px] font-mono text-[var(--text-subtle)]">
                     精选 {relatedCases.items.length} 例
                   </span>
                 </div>
-                <div className="divide-y divide-[#E8DBC5] border-y border-[#E8DBC5]">
+                <div className="divide-y divide-[var(--card-border-subtle)] border-y border-[var(--card-border-subtle)]">
                   {relatedCases.items.map(c => (
                     <button
                       key={c.id}
@@ -400,20 +426,20 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
                           categoryLabel: '1257医案',
                         })
                       }
-                      className="w-full text-left py-2.5 flex items-center justify-between gap-3 hover:bg-[#F4EBD9]/55 px-1.5 transition-colors group"
+                      className="w-full text-left py-2.5 flex items-center justify-between gap-3 hover:bg-[var(--bg-surface-hover)] px-1.5 transition-colors group"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 text-xs">
-                          <span className="font-mono text-[#8A7662]">#{c.id}</span>
-                          <span className="font-serif font-bold text-[#2A2016] group-hover:text-[#A6281D] truncate">
+                          <span className="font-mono text-[var(--text-subtle)]">#{c.id}</span>
+                          <span className="font-serif font-bold text-[var(--text-main)] group-hover:text-[var(--accent)] truncate">
                             {c.diagnosis || '临证辨证医案'}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                        <p className="text-[11px] text-[var(--text-muted)] line-clamp-1 mt-0.5">
                           {c.formula || c.pathology}
                         </p>
                       </div>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8A7662] group-hover:text-[#A6281D] shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[var(--text-subtle)] group-hover:text-[var(--accent)] shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -422,7 +448,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
 
             {/* Cross-Module Knowledge Links */}
             {(onNavigate || onOpenReference) && (
-              <footer className="pt-4 border-t border-[#E8DBC5] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
+              <footer className="pt-4 border-t border-[var(--card-border-subtle)] flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-serif">
                 {matchedPrototypeFormulas.map(f => (
                   <button
                     key={f.id}
@@ -439,7 +465,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
                             categoryLabel: '经方辨证',
                           })
                     }
-                    className="inline-flex items-center gap-1 text-[#A6281D] font-bold hover:underline"
+                    className="inline-flex items-center gap-1 text-[var(--accent)] font-bold hover:underline"
                   >
                     <span>浮笺查原方：{f.name}</span>
                     <ArrowRight className="w-3 h-3" />
@@ -459,7 +485,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
                           categoryLabel: '临证医案',
                         })
                       }
-                      className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                      className="inline-flex items-center gap-1 text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
                     >
                       <span>查阅关联实战医案</span>
                       <ArrowRight className="w-3 h-3" />
@@ -476,7 +502,7 @@ export const HanTangCatalog: React.FC<HanTangCatalogProps> = ({
                           categoryLabel: '典籍经阁',
                         })
                       }
-                      className="inline-flex items-center gap-1 text-[#2A2016] hover:text-[#A6281D] transition-colors"
+                      className="inline-flex items-center gap-1 text-[var(--text-main)] hover:text-[var(--accent)] transition-colors"
                     >
                       <span>精读《汉唐方剂讲解》</span>
                       <ArrowRight className="w-3 h-3" />

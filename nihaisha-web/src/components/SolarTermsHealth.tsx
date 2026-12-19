@@ -416,10 +416,10 @@ const SOVEREIGN_HEXAGRAMS_12 = [
 ];
 
 const SEASON_TEXT_TONE: Record<SolarTerm['season'], string> = {
-  春: 'text-[#2C6A4F]',
-  夏: 'text-[#A6281D]',
-  秋: 'text-[#B45309]',
-  冬: 'text-[#6B5644]',
+  春: 'text-[var(--jade)]',
+  夏: 'text-[var(--accent)]',
+  秋: 'text-[var(--gold)]',
+  冬: 'text-[var(--text-muted)]',
 };
 
 function detectLiveSolarTerm(now: Date): {
@@ -522,7 +522,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
                   setSelectedTerm(live);
                 }
               }}
-              className="px-3 py-1.5 border border-[#A6281D]/60 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#A6281D] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="px-3 py-1.5 border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               <Clock className="w-3.5 h-3.5" />
               <span>回今日当令「{liveInfo.currentName}」</span>
@@ -535,10 +535,10 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
       <div className="song-sheet px-5 py-3.5 mb-8 flex items-center justify-between flex-wrap gap-3 text-xs font-serif">
         <div className="flex items-center gap-2.5 flex-wrap">
           <span className="vermilion-stamp px-1.5 py-0.5 text-[10px]">今日当令</span>
-          <span className="text-[#2A2016] font-bold text-sm">{liveInfo.currentName}</span>
-          <span className="text-[#6B5644]">（公历 {liveInfo.currentDateLabel}）</span>
+          <span className="text-[var(--text-main)] font-bold text-sm">{liveInfo.currentName}</span>
+          <span className="text-[var(--text-muted)]">（公历 {liveInfo.currentDateLabel}）</span>
         </div>
-        <div className="text-[#2C6A4F] font-bold">
+        <div className="text-[var(--jade)] font-bold">
           距下一节气「{liveInfo.nextName}」尚余 {liveInfo.daysUntilNext} 日
         </div>
       </div>
@@ -547,15 +547,15 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start mb-8">
         {/* Left: Song-Edition Astronomical Taiji Wheel SVG (5 cols) */}
         <section className="lg:col-span-5 song-sheet p-5 sm:p-6 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#E8DBC5] pb-2.5 text-xs font-serif">
-            <span className="font-bold text-[#2A2016] flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-[#A6281D]" />
+          <div className="flex items-center justify-between border-b border-[var(--card-border-subtle)] pb-2.5 text-xs font-serif">
+            <span className="font-bold text-[var(--text-main)] flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>二十四节气 · 十二消息卦太极圆轮</span>
             </span>
-            <span className="text-[11px] text-[#8A7662]">南上夏至 · 北下冬至</span>
+            <span className="text-[11px] text-[var(--text-subtle)]">南上夏至 · 北下冬至</span>
           </div>
 
-          <div className="bronze-plate border border-[#D8C6A8] p-2 sm:p-3">
+          <div className="bronze-plate border border-[var(--card-border)] p-2 sm:p-3">
             <svg
               viewBox="0 0 360 360"
               role="img"
@@ -746,9 +746,9 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
             </svg>
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-serif text-[#6B5644]">
+          <div className="flex items-center justify-between text-[11px] font-serif text-[var(--text-muted)]">
             <span>外圈点选 24 节气 · 中圈点击消息卦直开易经浮笺</span>
-            <span className="text-[#2C6A4F] font-bold">● 绿点为今日</span>
+            <span className="text-[var(--jade)] font-bold">● 绿点为今日</span>
           </div>
         </section>
 
@@ -756,28 +756,28 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
         <section className="lg:col-span-7 song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-5">
           <div
             aria-hidden="true"
-            className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 pointer-events-none"
+            className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 pointer-events-none"
           >
             二十四节气调摄笺
           </div>
 
-          <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-4">
+          <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[var(--card-border-subtle)] pb-4">
             <div className="flex items-center gap-3.5">
               <span className="vermilion-stamp w-11 h-11 text-base shrink-0">
                 {selectedTerm.name}
               </span>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+                  <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
                     {selectedTerm.name} · 四时调摄要诀
                   </h3>
                   {selectedTerm.name === liveInfo.currentName && (
-                    <span className="px-1.5 py-0.5 border border-[#2C6A4F]/50 bg-[#F4EBD9] text-[10px] font-serif font-bold text-[#2C6A4F]">
+                    <span className="px-1.5 py-0.5 border border-[var(--jade-border)] bg-[var(--bg-surface-soft)] text-[10px] font-serif font-bold text-[var(--jade)]">
                       今日当令
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-[#6B5644] font-mono tabular-nums mt-0.5">
+                <div className="text-xs text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
                   公历约 {selectedTerm.dateRange} · {selectedTerm.season}令 · 主脏：{selectedTerm.organ}
                 </div>
               </div>
@@ -793,7 +793,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
                   onNavigate('hexagrams', String(selectedTerm.hexagramNum));
                 }
               }}
-              className="px-2.5 py-1.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] text-xs font-serif font-bold text-[#2A2016] hover:text-[#A6281D] inline-flex items-center gap-1.5 transition-colors"
+              className="px-2.5 py-1.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] hover:text-[var(--accent)] inline-flex items-center gap-1.5 transition-colors"
             >
               <span className="text-base leading-none">{selectedTerm.hexagramSymbol}</span>
               <span>消息卦 · {selectedTerm.hexagramName}</span>
@@ -802,46 +802,46 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
           </div>
 
           {/* 72 Hou (三候物候) Strip */}
-          <div className="grid grid-cols-3 gap-px bg-[#E8DBC5] border border-[#E8DBC5] text-center">
+          <div className="grid grid-cols-3 gap-px bg-[var(--card-border-subtle)] border border-[var(--card-border-subtle)] text-center">
             {selectedTerm.sanHou.map((hou, i) => (
-              <div key={hou} className="bg-[#F4EBD9]/55 py-2.5 px-2 space-y-0.5">
-                <div className="text-[10px] font-serif text-[#8A7662]">
+              <div key={hou} className="bg-[var(--bg-surface-soft)] py-2.5 px-2 space-y-0.5">
+                <div className="text-[10px] font-serif text-[var(--text-subtle)]">
                   {i === 0 ? '初候' : i === 1 ? '二候' : '三候'}
                 </div>
-                <div className="text-xs sm:text-sm font-serif font-bold text-[#2A2016]">{hou}</div>
+                <div className="text-xs sm:text-sm font-serif font-bold text-[var(--text-main)]">{hou}</div>
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 border border-[#E8DBC5] divide-y md:divide-y-0 md:divide-x divide-[#E8DBC5] bg-[#F4EBD9]/45">
+          <div className="grid grid-cols-1 md:grid-cols-2 border border-[var(--card-border-subtle)] divide-y md:divide-y-0 md:divide-x divide-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)]">
             <div className="p-4 sm:p-5 space-y-2">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.1em]">饮食营养调养</div>
-              <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-[0.1em]">饮食营养调养</div>
+              <p className="text-sm sm:text-[15px] font-serif text-[var(--text-main)]">
                 {selectedTerm.dietAdvice}
               </p>
             </div>
             <div className="p-4 sm:p-5 space-y-2">
-              <div className="text-xs font-serif font-bold text-[#6B5644] tracking-[0.1em]">起居动静防病</div>
-              <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
+              <div className="text-xs font-serif font-bold text-[var(--text-muted)] tracking-[0.1em]">起居动静防病</div>
+              <p className="text-sm sm:text-[15px] font-serif text-[var(--text-main)]">
                 {selectedTerm.lifestyleAdvice}
               </p>
             </div>
           </div>
 
           <div className="song-marginalia-note">
-            <div className="text-xs font-serif font-bold text-[#A6281D] flex items-center gap-2 tracking-[0.14em]">
+            <div className="text-xs font-serif font-bold text-[var(--accent)] flex items-center gap-2 tracking-[0.14em]">
               <span className="song-kicker-mark" aria-hidden="true" />
               <span>倪海厦节气病机与经方心悟</span>
             </div>
-            <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
+            <p className="text-sm sm:text-[15px] font-serif text-[var(--text-main)]">
               {selectedTerm.niInsight}
             </p>
           </div>
 
           {/* Clickable Seasonal Jingfang & Acupoints -> ReferenceDrawer */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[#E8DBC5]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--card-border-subtle)]">
             <div className="space-y-1.5">
-              <div className="text-[11px] font-serif font-bold text-[#6B5644]">
+              <div className="text-[11px] font-serif font-bold text-[var(--text-muted)]">
                 应季常备经方（点击开浮笺）
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -856,7 +856,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
                         onNavigate('matcher', f.id);
                       }
                     }}
-                    className="px-2.5 py-1 border border-[#A6281D]/45 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#A6281D] inline-flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
                   >
                     <span>{f.name.replace(/\s*\(.*?\)/g, '')}</span>
                     <ArrowUpRight className="w-3 h-3" />
@@ -866,7 +866,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-serif font-bold text-[#6B5644]">
+              <div className="text-[11px] font-serif font-bold text-[var(--text-muted)]">
                 当令推荐灸刺要穴（点击查定位）
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -881,7 +881,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
                         onNavigate('acupuncture', pt);
                       }
                     }}
-                    className="px-2.5 py-1 border border-[#2C6A4F]/45 bg-[#F4EBD9]/75 hover:bg-[#2C6A4F] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#2C6A4F] inline-flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-1 border border-[var(--jade-border)] bg-[var(--bg-surface-soft)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--jade)] inline-flex items-center gap-1 transition-colors"
                   >
                     <span>{pt}</span>
                     <ArrowUpRight className="w-3 h-3" />
@@ -894,7 +894,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
       </div>
 
       {/* Hairlined Season Tabs */}
-      <div className="flex items-center gap-6 mb-5 border-b border-[#D8C6A8] overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-6 mb-5 border-b border-[var(--card-border)] overflow-x-auto no-scrollbar">
         {[
           { id: 'all', label: '全部 24 节气' },
           { id: '春', label: '春 · 生发养肝' },
@@ -910,8 +910,8 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
               onClick={() => setSelectedSeason(s.id)}
               className={`pb-3 pt-1 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors ${
                 active
-                  ? 'text-[#A6281D] font-bold border-b-2 border-[#A6281D] -mb-[1px]'
-                  : 'text-[#6B5644] hover:text-[#2A2016]'
+                  ? 'text-[var(--accent)] font-bold border-b-2 border-[var(--accent)] -mb-[1px]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
               }`}
             >
               {s.label}
@@ -921,7 +921,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
       </div>
 
       {/* Classical Woodblock Hairline 24-Term Calendar Matrix */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-px bg-[#D8C6A8] border border-[#D8C6A8] mb-10">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-px bg-[var(--card-border)] border border-[var(--card-border)] mb-10">
         {filteredTerms.map(t => {
           const isSelected = selectedTerm.name === t.name;
           const isLive = t.name === liveInfo.currentName;
@@ -932,16 +932,16 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
               onClick={() => setSelectedTerm(t)}
               className={`text-left p-3.5 transition-colors border-t-2 ${
                 isSelected
-                  ? 'bg-[#F4EBD9] border-t-[#A6281D]'
+                  ? 'bg-[var(--bg-surface-soft)] border-t-[var(--accent)]'
                   : isLive
-                  ? 'bg-[#FBF6EB] border-t-[#2C6A4F]'
-                  : 'bg-[#FBF6EB] border-t-transparent hover:bg-[#F4EBD9]/70'
+                  ? 'bg-[var(--card-bg)] border-t-[var(--jade)]'
+                  : 'bg-[var(--card-bg)] border-t-transparent hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               <div className="flex items-baseline justify-between gap-1">
                 <span
                   className={`font-serif font-bold text-base ${
-                    isSelected ? 'text-[#A6281D]' : 'text-[#2A2016]'
+                    isSelected ? 'text-[var(--accent)]' : 'text-[var(--text-main)]'
                   }`}
                 >
                   {t.name}
@@ -950,14 +950,14 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
                   {isLive ? '当令' : t.season}
                 </span>
               </div>
-              <div className="text-[11px] text-[#8A7662] font-mono tabular-nums mt-1">
+              <div className="text-[11px] text-[var(--text-subtle)] font-mono tabular-nums mt-1">
                 {t.dateRange}
               </div>
-              <div className="text-xs text-[#6B5644] mt-1 font-serif flex items-center justify-between">
+              <div className="text-xs text-[var(--text-muted)] mt-1 font-serif flex items-center justify-between">
                 <span>
-                  养：<strong className="text-[#2A2016]">{t.organ}</strong>
+                  养：<strong className="text-[var(--text-main)]">{t.organ}</strong>
                 </span>
-                <span className="text-[11px] text-[#8A7662]">{t.hexagramSymbol}</span>
+                <span className="text-[11px] text-[var(--text-subtle)]">{t.hexagramSymbol}</span>
               </div>
             </button>
           );
@@ -966,13 +966,13 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
 
       {/* Ni Haisha Six Golden Health Standards Baseline */}
       <section className="song-sheet p-6 sm:p-8 space-y-6">
-        <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[#E8DBC5] pb-4">
+        <div className="flex items-start justify-between flex-wrap gap-3 border-b border-[var(--card-border-subtle)] pb-4">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs text-[#A6281D] font-serif font-bold">
+            <div className="flex items-center gap-2 text-xs text-[var(--accent)] font-serif font-bold">
               <span className="vermilion-stamp">上医基线</span>
               <span>终生自核 · 阴阳常态</span>
             </div>
-            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+            <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
               倪海厦判定正常人的「六大健康金标准」
             </h3>
           </div>
@@ -980,7 +980,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('health')}
-              className="px-3 py-1.5 border border-[#A6281D]/50 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-xs font-serif font-bold text-[#A6281D] inline-flex items-center gap-1 transition-colors"
+              className="px-3 py-1.5 border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-xs font-serif font-bold text-[var(--accent)] inline-flex items-center gap-1 transition-colors"
             >
               <span>进入六大金标准自测</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -988,7 +988,7 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[#E8DBC5] border border-[#E8DBC5]">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-[var(--card-border-subtle)] border border-[var(--card-border-subtle)]">
           {[
             { num: '一', title: '一觉到天亮，无失眠夜醒', desc: '心阳充足，血能归肝。夜间1~3点（肝经）或3~5点（肺经）不无故惊醒盗汗。' },
             { num: '二', title: '胃口正常，三餐知饱饿', desc: '胃气健旺。早晨知饿、中午知饱，不暴饮暴食，饭后不胃脘胀满嘈杂。' },
@@ -997,12 +997,12 @@ export const SolarTermsHealth: React.FC<SolarTermsHealthProps> = ({
             { num: '五', title: '头面额头凉，手脚常温热', desc: '心火下行小肠。额头为阳之汇宜凉，四肢末梢为阳气之所达宜温。' },
             { num: '六', title: '晨起阳反应 / 妇人经期准', desc: '男子晨起阳气生发勃然，女子月经周期28天色鲜红无黑块、经前无胀痛。' },
           ].map((item, idx) => (
-            <div key={idx} className="p-5 bg-[#FBF6EB] space-y-2">
+            <div key={idx} className="p-5 bg-[var(--card-bg)] space-y-2">
               <div className="flex items-center gap-2.5">
                 <span className="vermilion-stamp w-6 h-6 text-xs shrink-0">{item.num}</span>
-                <h5 className="font-serif font-bold text-sm text-[#2A2016]">{item.title}</h5>
+                <h5 className="font-serif font-bold text-sm text-[var(--text-main)]">{item.title}</h5>
               </div>
-              <p className="text-xs text-[#6B5644] leading-relaxed pl-8">{item.desc}</p>
+              <p className="text-xs text-[var(--text-muted)] leading-relaxed pl-8">{item.desc}</p>
             </div>
           ))}
         </div>

@@ -7,6 +7,7 @@ import type { StudyArchiveTab } from './components/StudyBackupModal';
 import type { ReferenceTarget } from './components/ReferenceDrawer';
 import { Footer } from './components/Footer';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ClinicalCaseDockButton } from './components/ClinicalCaseDrawer';
 import {
   TabId,
   RouteState,
@@ -127,6 +128,9 @@ const HerbSafetyModal = lazyWithRetry(() =>
 const KeyboardShortcutsModal = lazyWithRetry(() =>
   import('./components/KeyboardShortcutsModal').then(m => ({ default: m.KeyboardShortcutsModal }))
 );
+const ClinicalCaseDrawer = lazyWithRetry(() =>
+  import('./components/ClinicalCaseDrawer').then(m => ({ default: m.ClinicalCaseDrawer }))
+);
 
 interface RouteErrorBoundaryProps {
   onGoHome: () => void;
@@ -214,6 +218,7 @@ const AppContent: React.FC = () => {
   const [safetyModalOpen, setSafetyModalOpen] = useState(false);
   const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [caseDrawerOpen, setCaseDrawerOpen] = useState(false);
   const [archiveInitialTab, setArchiveInitialTab] = useState<StudyArchiveTab>('bookmarks');
   const [referenceTarget, setReferenceTarget] = useState<ReferenceTarget | null>(null);
   const gChordTimerRef = useRef<number | null>(null);
@@ -306,7 +311,14 @@ const AppContent: React.FC = () => {
         return;
       }
 
-      if (searchOpen || safetyModalOpen || backupModalOpen || shortcutsOpen || referenceTarget) {
+      if (
+        searchOpen ||
+        safetyModalOpen ||
+        backupModalOpen ||
+        shortcutsOpen ||
+        caseDrawerOpen ||
+        referenceTarget
+      ) {
         disarmChord();
         return;
       }
@@ -336,7 +348,7 @@ const AppContent: React.FC = () => {
       disarmChord();
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [navigate, searchOpen, safetyModalOpen, backupModalOpen, shortcutsOpen, referenceTarget]);
+  }, [navigate, searchOpen, safetyModalOpen, backupModalOpen, shortcutsOpen, caseDrawerOpen, referenceTarget]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-main)] text-[var(--text-main)] transition-colors duration-200">
@@ -356,6 +368,7 @@ const AppContent: React.FC = () => {
           <HomeMonograph
             onNavigate={(tab, itemId, meta) => navigate(tab, itemId, meta)}
             onOpenReference={setReferenceTarget}
+            onOpenCaseDrawer={() => setCaseDrawerOpen(true)}
             recentItems={recentItems}
             bookmarks={bookmarks}
             onOpenBackup={tab => openArchiveDrawer(tab ?? 'backup')}
@@ -493,6 +506,10 @@ const AppContent: React.FC = () => {
           <GlobalSearchModal
             isOpen={searchOpen}
             onClose={() => setSearchOpen(false)}
+            onOpenReference={target => {
+              setSearchOpen(false);
+              setReferenceTarget(target);
+            }}
             onNavigate={(tab, itemId, meta) => {
               navigate(tab, itemId, meta);
               setSearchOpen(false);
@@ -524,7 +541,19 @@ const AppContent: React.FC = () => {
             onClose={() => setShortcutsOpen(false)}
           />
         )}
+
+        {caseDrawerOpen && (
+          <ClinicalCaseDrawer
+            isOpen={caseDrawerOpen}
+            onClose={() => setCaseDrawerOpen(false)}
+            onNavigate={(tab, itemId) => navigate(tab, itemId)}
+            onOpenReference={setReferenceTarget}
+            onOpenSafetyModal={() => setSafetyModalOpen(true)}
+          />
+        )}
       </Suspense>
+
+      <ClinicalCaseDockButton onOpen={() => setCaseDrawerOpen(true)} />
 
       {/* Footer */}
       <Footer

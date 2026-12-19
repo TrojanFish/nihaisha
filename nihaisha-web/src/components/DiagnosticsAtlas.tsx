@@ -17,7 +17,10 @@ import {
   AlertTriangle,
   FlaskConical,
   MapPin,
+  ClipboardPlus,
+  Check,
 } from 'lucide-react';
+import { pinFindingToCase } from '../utils/clinicalCaseSession';
 
 interface DiagnosticsAtlasProps {
   initialItemId?: string;
@@ -47,6 +50,19 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
   const [selectedPulseId, setSelectedPulseId] = useState<string>(ZHONGJING_PULSES[0].id);
   const [selectedZoneId, setSelectedZoneId] = useState<string>(ABDOMINAL_ZONES[0].id);
   const [selectedTenderId, setSelectedTenderId] = useState<string>(TENDER_POINT_DIAGNOSTICS[0].id);
+  const [pinnedNoticeId, setPinnedNoticeId] = useState<string | null>(null);
+
+  const handlePinFinding = (
+    id: string,
+    category: 'pulse' | 'abdomen' | 'tender',
+    title: string,
+    summary: string,
+    diagnosticRefId: string
+  ) => {
+    pinFindingToCase({ id, category, title, summary, diagnosticRefId });
+    setPinnedNoticeId(id);
+    window.setTimeout(() => setPinnedNoticeId(prev => (prev === id ? null : prev)), 2000);
+  };
 
   useEffect(() => {
     if (!initialItemId) return;
@@ -172,7 +188,7 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
               <span
                 className={`text-[11px] font-mono px-1.5 py-0.5 border ${
                   active
-                    ? 'border-[var(--accent-on-solid)]/40 text-[var(--accent-on-solid)]'
+                    ? 'border-[var(--accent-on-solid)] text-[var(--accent-on-solid)] opacity-85'
                     : 'border-[var(--card-border)] text-[var(--text-subtle)] bg-[var(--bg-surface-soft)]'
                 }`}
               >
@@ -224,7 +240,7 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
                     className={`text-left p-4 border transition-colors flex flex-col gap-3 ${
                       isSelected
                         ? 'border-[var(--accent)] bg-[var(--bg-surface-hover)]'
-                        : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)]/60'
+                        : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent-border)]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -307,7 +323,34 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
                     {activePulse.name}
                   </h3>
                 </div>
-                <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">仲景脉法</span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handlePinFinding(
+                        `diag-pulse-${activePulse.id}`,
+                        'pulse',
+                        activePulse.name,
+                        `${activePulse.depth} · ${activePulse.meridianLink}`,
+                        `pulse:${activePulse.id}`
+                      )
+                    }
+                    className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                  >
+                    {pinnedNoticeId === `diag-pulse-${activePulse.id}` ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                        <span className="text-[var(--jade)]">已入案笺</span>
+                      </>
+                    ) : (
+                      <>
+                        <ClipboardPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                        <span>加入案笺</span>
+                      </>
+                    )}
+                  </button>
+                  <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">仲景脉法</span>
+                </div>
               </div>
 
               {/* Large Waveform with Floating / Mid / Deep Depth Labels */}
@@ -565,7 +608,34 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
                   {activeZone.name}
                 </h3>
               </div>
-              <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">腹证铁据</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handlePinFinding(
+                      `diag-abd-${activeZone.id}`,
+                      'abdomen',
+                      activeZone.name,
+                      `${activeZone.regionLabel} · ${activeZone.palpationSign}`,
+                      `abdomen:${activeZone.id}`
+                    )
+                  }
+                  className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                >
+                  {pinnedNoticeId === `diag-abd-${activeZone.id}` ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)]">已入案笺</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                      <span>加入案笺</span>
+                    </>
+                  )}
+                </button>
+                <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">腹证铁据</span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 font-serif text-sm">
@@ -655,7 +725,7 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
                   className={`w-full text-left p-4 border transition-colors ${
                     active
                       ? 'border-[var(--accent)] bg-[var(--bg-surface-hover)] border-l-4 border-l-[var(--accent)]'
-                      : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)]/60'
+                      : 'border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent-border)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -691,7 +761,34 @@ export const DiagnosticsAtlas: React.FC<DiagnosticsAtlasProps> = ({
                   解剖定位：{activeTender.location}
                 </p>
               </div>
-              <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">倪师诊法</span>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handlePinFinding(
+                      `diag-tender-${activeTender.id}`,
+                      'tender',
+                      `${activeTender.vertebraOrSite} · ${activeTender.organOrDisease}`,
+                      activeTender.inspectionMethod,
+                      `tender:${activeTender.id}`
+                    )
+                  }
+                  className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+                >
+                  {pinnedNoticeId === `diag-tender-${activeTender.id}` ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)]">已入案笺</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPlus className="w-3.5 h-3.5 text-[var(--accent)]" />
+                      <span>加入案笺</span>
+                    </>
+                  )}
+                </button>
+                <span className="vermilion-stamp px-2 py-0.5 text-xs shrink-0">倪师诊法</span>
+              </div>
             </div>
 
             <div className="space-y-4 font-serif text-sm">

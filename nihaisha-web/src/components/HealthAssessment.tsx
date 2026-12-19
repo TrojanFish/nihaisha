@@ -5,6 +5,11 @@ import { PageHeader } from './PageHeader';
 import { ReferenceTarget } from './ReferenceDrawer';
 import { TabId } from '../utils/navigation';
 import {
+  pinFindingToCase,
+  getClinicalCaseDraft,
+  updateClinicalCaseDraft,
+} from '../utils/clinicalCaseSession';
+import {
   HeartPulse,
   RotateCcw,
   ChevronLeft,
@@ -15,6 +20,7 @@ import {
   ArrowUpRight,
   Sparkles,
   Compass,
+  ClipboardPlus,
 } from 'lucide-react';
 
 interface HealthAssessmentProps {
@@ -158,17 +164,17 @@ const HealthRadarChart: React.FC<{
       .join(' ');
 
   return (
-    <div className="bronze-plate border border-[#D8C6A8] p-3 space-y-2">
+    <div className="bronze-plate border border-[var(--card-border)] p-3 space-y-2">
       <div className="flex items-center justify-between text-[11px] font-serif">
-        <span className="font-bold text-[#2A2016]">六维阴阳气化雷达图</span>
-        <div className="flex items-center gap-2.5 text-[10px] text-[#6B5644]">
+        <span className="font-bold text-[var(--text-main)]">六维阴阳气化雷达图</span>
+        <div className="flex items-center gap-2.5 text-[10px] text-[var(--text-muted)]">
           <span className="inline-flex items-center gap-1">
-            <span className="w-2.5 h-0.5 bg-[#A6281D] inline-block" />
+            <span className="w-2.5 h-0.5 bg-[var(--accent-solid)] inline-block" />
             <span>本次</span>
           </span>
           {previousScores && previousScores.length === 6 && (
             <span className="inline-flex items-center gap-1">
-              <span className="w-2.5 h-0.5 border-t border-dashed border-[#2C6A4F] inline-block" />
+              <span className="w-2.5 h-0.5 border-t border-dashed border-[var(--jade)] inline-block" />
               <span>上次</span>
             </span>
           )}
@@ -280,6 +286,8 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
   const [selectedOptions, setSelectedOptions] = useState<{ [qId: number]: number }>({});
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pinnedReport, setPinnedReport] = useState(false);
+  const [pinnedItemId, setPinnedItemId] = useState<number | null>(null);
   const [history, setHistory] = useState<HistoryRecord[]>(() => {
     try {
       const saved = localStorage.getItem('nihaixia_health_history');
@@ -309,21 +317,21 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
       return {
         level: '健康上吉 · 阴阳和合',
         badge: '上池之水 · 气化顺畅',
-        toneClass: 'text-[#2C6A4F] border-[#2C6A4F]/50',
+        toneClass: 'text-[var(--jade)] border-[var(--jade-border)]',
         desc: '恭喜！您的心火与肾水循环顺畅，水火既济，阳密乃固。按照倪师物理医学标准，体内无阴实死血积聚之患，心力充盈，气血畅达。',
       };
     } else if (score >= 6) {
       return {
         level: '中焦虚寒 · 阳气受阻',
         badge: '水寒不化 · 阴阳失和',
-        toneClass: 'text-[#B45309] border-[#B45309]/50',
+        toneClass: 'text-[var(--gold)] border-[var(--gold-border)]',
         desc: '注意！您的身体已出现阳气不足或阴寒初凝之迹象（如手足不温、夜间易醒等）。心火未能充分下行加热小肠，属于亚健康至早期病变临界期，宜早依下方失分项靶向调摄。',
       };
     } else {
       return {
         level: '阴实初萌 · 极度虚寒',
         badge: '阴寒痼结 · 急需温阳',
-        toneClass: 'text-[#A6281D] border-[#A6281D]/50',
+        toneClass: 'text-[var(--accent)] border-[var(--accent-border)]',
         desc: '警惕！下焦冰冷，阳气严重亏虚，水湿废料滞留体内化为阴实之隐患。倪师常言：万病始于下焦寒，请结合下方失分项经络与经方参考尽早调理，重症请及时面诊专业经方中医。',
       };
     }
@@ -370,6 +378,46 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handlePinReportToCase = () => {
+    pinFindingToCase({
+      id: `health-summary-${totalScore}`,
+      category: 'symptom',
+      title: `六大金标准自测：${totalScore}/${maxScore}分 · ${evalResult.level}`,
+      summary: evalResult.desc,
+    });
+    for (const item of deficientItems) {
+      const axisIdx = healthStandardsData.findIndex(q => q.id === item.q.id);
+      const axisName = SHORT_AXIS_LABELS[axisIdx] || item.q.title;
+      pinFindingToCase({
+        id: `health-deficient-${item.q.id}-${item.optIdx}`,
+        category: 'symptom',
+        title: `自测异常 · ${axisName}（${item.opt.score}/2分）`,
+        summary: `${item.opt.label}。${item.opt.analysis}`,
+      });
+    }
+    const currentDraft = getClinicalCaseDraft();
+    if (!currentDraft.chiefComplaint.trim() && deficientItems.length > 0) {
+      updateClinicalCaseDraft({
+        chiefComplaint: deficientItems.map(d => d.opt.label).join('；'),
+      });
+    }
+    setPinnedReport(true);
+    setTimeout(() => setPinnedReport(false), 2000);
+  };
+
+  const handlePinDeficientItem = (qId: number, title: string, optLabel: string, analysis: string, score: number, optIdx: number) => {
+    pinFindingToCase({
+      id: `health-deficient-${qId}-${optIdx}`,
+      category: 'symptom',
+      title: `自测异常 · ${title}（${score}/2分）`,
+      summary: `${optLabel}。${analysis}`,
+    });
+    setPinnedItemId(qId);
+    setTimeout(() => {
+      setPinnedItemId(prev => (prev === qId ? null : prev));
+    }, 1800);
+  };
+
   const previousScores = history.length >= 2 ? history[1].scores : undefined;
 
   return (
@@ -385,15 +433,15 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
       {!submitted ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Hairlined 6-Standard Index */}
-          <aside className="lg:col-span-4 lg:border-r lg:border-[#D8C6A8] lg:pr-6">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#D8C6A8] text-xs text-[#6B5644]">
-              <span className="font-serif font-bold text-[#2A2016]">六大基线目</span>
+          <aside className="lg:col-span-4 lg:border-r lg:border-[var(--card-border)] lg:pr-6">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[var(--card-border)] text-xs text-[var(--text-muted)]">
+              <span className="font-serif font-bold text-[var(--text-main)]">六大基线目</span>
               <span className="font-mono tabular-nums">
                 已填 {answeredCount} / {totalQuestions}
               </span>
             </div>
 
-            <div className="divide-y divide-[#E8DBC5]">
+            <div className="divide-y divide-[var(--card-border-subtle)]">
               {healthStandardsData.map((q, idx) => {
                 const active = idx === currentStep;
                 const answered = selectedOptions[q.id] !== undefined;
@@ -404,18 +452,18 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                     onClick={() => setCurrentStep(idx)}
                     className={`w-full text-left py-3 pl-3 pr-2 transition-colors flex items-center justify-between gap-2 ${
                       active
-                        ? 'border-l-2 border-[#A6281D] bg-[#F4EBD9]/75'
-                        : 'border-l-2 border-transparent hover:bg-[#F4EBD9]/50'
+                        ? 'border-l-2 border-[var(--accent)] bg-[var(--bg-surface-soft)]'
+                        : 'border-l-2 border-transparent hover:bg-[var(--bg-surface-hover)]'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span
                           className={`font-serif text-sm truncate ${
-                            active ? 'font-bold text-[#A6281D]' : 'font-medium text-[#2A2016]'
+                            active ? 'font-bold text-[var(--accent)]' : 'font-medium text-[var(--text-main)]'
                           }`}
                         >
                           {q.title}
@@ -423,7 +471,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                       </div>
                     </div>
                     {answered && (
-                      <span className="shrink-0 w-4 h-4 border border-[#2C6A4F]/50 text-[#2C6A4F] inline-flex items-center justify-center">
+                      <span className="shrink-0 w-4 h-4 border border-[var(--jade-border)] text-[var(--jade)] inline-flex items-center justify-center">
                         <Check className="w-2.5 h-2.5" />
                       </span>
                     )}
@@ -437,34 +485,34 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
           <div className="lg:col-span-8 song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               健康六标准自检笺
             </div>
 
-            <div className="flex items-center justify-between border-b border-[#E8DBC5] pb-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--card-border-subtle)] pb-3.5">
               <div className="flex items-center gap-2.5">
                 <span className="vermilion-stamp px-1.5 py-0.5 text-[11px] font-mono tabular-nums">
                   {String(currentStep + 1).padStart(2, '0')}
                 </span>
-                <span className="text-xs font-serif font-bold text-[#A6281D]">
+                <span className="text-xs font-serif font-bold text-[var(--accent)]">
                   第 {currentStep + 1} / {totalQuestions} 项
                 </span>
               </div>
-              <span className="text-xs text-[#6B5644] font-mono tabular-nums">
+              <span className="text-xs text-[var(--text-muted)] font-mono tabular-nums">
                 进度 {Math.round(((currentStep + 1) / totalQuestions) * 100)}%
               </span>
             </div>
 
             <div className="space-y-4">
-              <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+              <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
                 {currentQ.title}
               </h3>
-              <p className="song-marginalia-note text-xs sm:text-sm font-serif text-[#4A3B2C] leading-relaxed">
+              <p className="song-marginalia-note text-xs sm:text-sm font-serif text-[var(--text-muted)] leading-relaxed">
                 {currentQ.standard}
               </p>
 
-              <div className="divide-y divide-[#E8DBC5] border-y border-[#D8C6A8] pt-1">
+              <div className="divide-y divide-[var(--card-border-subtle)] border-y border-[var(--card-border)] pt-1">
                 {currentQ.options.map((opt, idx) => {
                   const isSelected = selectedOptions[currentQ.id] === idx;
                   return (
@@ -474,8 +522,8 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                       onClick={() => handleSelectOption(currentQ.id, idx)}
                       className={`w-full text-left py-3.5 px-3.5 transition-colors flex items-center justify-between gap-3 ${
                         isSelected
-                          ? 'border-l-2 border-[#A6281D] bg-[#F4EBD9]/75 text-[#2A2016]'
-                          : 'border-l-2 border-transparent hover:bg-[#F4EBD9]/50 text-[#4A3B2C]'
+                          ? 'border-l-2 border-[var(--accent)] bg-[var(--bg-surface-soft)] text-[var(--text-main)]'
+                          : 'border-l-2 border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)]'
                       }`}
                     >
                       <span className="text-xs sm:text-sm font-serif leading-relaxed">
@@ -484,8 +532,8 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                       <span
                         className={`w-4 h-4 shrink-0 border flex items-center justify-center ${
                           isSelected
-                            ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB]'
-                            : 'border-[#D8C6A8]'
+                            ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                            : 'border-[var(--card-border)]'
                         }`}
                       >
                         {isSelected && <Check className="w-3 h-3" />}
@@ -501,7 +549,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                 type="button"
                 onClick={() => setCurrentStep(s => Math.max(0, s - 1))}
                 disabled={currentStep === 0}
-                className="px-4 py-2 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-xs font-serif text-[#2A2016] disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
+                className="px-4 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-xs font-serif text-[var(--text-main)] disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
                 <span>上一项</span>
@@ -512,7 +560,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                   type="button"
                   onClick={() => setCurrentStep(s => s + 1)}
                   disabled={selectedOptions[currentQ.id] === undefined}
-                  className="px-5 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
+                  className="px-5 py-2 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold disabled:opacity-40 inline-flex items-center gap-1 transition-colors"
                 >
                   <span>下一项</span>
                   <ChevronRight className="w-4 h-4" />
@@ -522,7 +570,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                   type="button"
                   onClick={handleSubmit}
                   disabled={answeredCount < totalQuestions}
-                  className="px-6 py-2 bg-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs font-serif font-bold disabled:opacity-40 transition-colors"
+                  className="px-6 py-2 bg-[var(--accent-solid)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs font-serif font-bold disabled:opacity-40 transition-colors"
                 >
                   生成物理医学自检书
                 </button>
@@ -536,12 +584,12 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
           <div className="song-sheet p-6 sm:p-8 sm:pr-12 relative space-y-6">
             <div
               aria-hidden="true"
-              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 select-none pointer-events-none"
+              className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 select-none pointer-events-none"
             >
               倪氏六标准诊断书
             </div>
 
-            <div className="flex items-start justify-between flex-wrap gap-4 border-b border-[#E8DBC5] pb-5">
+            <div className="flex items-start justify-between flex-wrap gap-4 border-b border-[var(--card-border-subtle)] pb-5">
               <div className="space-y-2">
                 <div className="flex items-center gap-2.5 flex-wrap">
                   <span className={`px-2 py-0.5 border text-xs font-serif font-bold ${evalResult.toneClass}`}>
@@ -551,25 +599,42 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                     {totalScore} / {maxScore} 分
                   </span>
                 </div>
-                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+                <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
                   {evalResult.level}
                 </h3>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
-                  onClick={handleCopyReport}
-                  className="px-3.5 py-2 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-xs font-serif text-[#2A2016] hover:border-[#A6281D] inline-flex items-center gap-1.5 transition-colors"
+                  onClick={handlePinReportToCase}
+                  className="px-3.5 py-2 border border-[var(--accent-border)] bg-[var(--accent-light)] hover:bg-[var(--accent-solid)] text-xs font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  {copied ? (
+                  {pinnedReport ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-[#2C6A4F]" />
-                      <span className="text-[#2C6A4F] font-semibold">已复制诊断书</span>
+                      <Check className="w-3.5 h-3.5" />
+                      <span>已收入案笺</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-[#A6281D]" />
+                      <ClipboardPlus className="w-3.5 h-3.5" />
+                      <span>全部体征加入案笺</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyReport}
+                  className="px-3.5 py-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-xs font-serif text-[var(--text-main)] hover:border-[var(--accent)] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)] font-semibold">已复制诊断书</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5 text-[var(--accent)]" />
                       <span>复制诊断书</span>
                     </>
                   )}
@@ -581,7 +646,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                     setCurrentStep(0);
                     setSelectedOptions({});
                   }}
-                  className="p-2 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D] transition-colors"
+                  className="p-2 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors"
                   title="重新自测"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -600,8 +665,8 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
 
               <div className="md:col-span-7 space-y-4">
                 <div className="song-marginalia-note space-y-1.5">
-                  <div className="text-xs font-serif font-bold text-[#A6281D]">倪师物理医学总评</div>
-                  <p className="text-sm font-serif text-[#2A2016] leading-relaxed">{evalResult.desc}</p>
+                  <div className="text-xs font-serif font-bold text-[var(--accent)]">倪师物理医学总评</div>
+                  <p className="text-sm font-serif text-[var(--text-main)] leading-relaxed">{evalResult.desc}</p>
                 </div>
 
                 {/* Six-Item Score Matrix */}
@@ -613,11 +678,11 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                     return (
                       <div
                         key={q.id}
-                        className="pb-2.5 border-b border-[#E8DBC5] space-y-1"
+                        className="pb-2.5 border-b border-[var(--card-border-subtle)] space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2 font-serif">
-                          <span className="font-bold text-[#2A2016]">
-                            <span className="font-mono text-[#8A7662] mr-1.5">
+                          <span className="font-bold text-[var(--text-main)]">
+                            <span className="font-mono text-[var(--text-subtle)] mr-1.5">
                               {String(idx + 1).padStart(2, '0')}
                             </span>
                             {SHORT_AXIS_LABELS[idx]}
@@ -625,16 +690,16 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                           <span
                             className={`font-mono font-bold ${
                               score === 2
-                                ? 'text-[#2C6A4F]'
+                                ? 'text-[var(--jade)]'
                                 : score === 1
-                                ? 'text-[#B45309]'
-                                : 'text-[#A6281D]'
+                                ? 'text-[var(--gold)]'
+                                : 'text-[var(--accent)]'
                             }`}
                           >
                             {score} / 2
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#6B5644] leading-relaxed line-clamp-2">
+                        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed line-clamp-2">
                           {opt?.analysis || '未填选'}
                         </p>
                       </div>
@@ -648,56 +713,84 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
           {/* Targeted Deficient-Item Clinical Action Cards (失分项靶向调理笺) */}
           {deficientItems.length > 0 && (
             <section className="song-sheet p-6 sm:p-8 space-y-5">
-              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#E8DBC5] pb-3.5">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[var(--card-border-subtle)] pb-3.5">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#A6281D]" />
-                  <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016]">
+                  <Sparkles className="w-4 h-4 text-[var(--accent)]" />
+                  <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)]">
                     失分项靶向经络与经方自查笺（共 {deficientItems.length} 项待调摄）
                   </h4>
                 </div>
-                <span className="text-[11px] font-serif text-[#8A7662]">
+                <span className="text-[11px] font-serif text-[var(--text-subtle)]">
                   点击经方或穴位即刻展开朱批浮笺
                 </span>
               </div>
 
               <div className="space-y-4">
-                {deficientItems.map(({ q, opt, guidance }) => {
+                {deficientItems.map(({ q, opt, optIdx, guidance }) => {
                   const linkedFormulas = guidance
                     ? resolveVerifiedFormulas(guidance.formulas)
                     : [];
                   return (
                     <div
                       key={q.id}
-                      className="border border-[#D8C6A8] bg-[#F4EBD9]/55 p-4 sm:p-5 space-y-3"
+                      className="border border-[var(--card-border)] bg-[var(--bg-surface-soft)] p-4 sm:p-5 space-y-3"
                     >
-                      <div className="flex items-start justify-between flex-wrap gap-2 border-b border-[#E8DBC5] pb-2">
+                      <div className="flex items-start justify-between flex-wrap gap-2 border-b border-[var(--card-border-subtle)] pb-2">
                         <div>
-                          <div className="text-sm font-serif font-bold text-[#A6281D]">
+                          <div className="text-sm font-serif font-bold text-[var(--accent)]">
                             {q.title}
                           </div>
-                          <p className="text-xs font-serif text-[#2A2016] mt-0.5">
+                          <p className="text-xs font-serif text-[var(--text-main)] mt-0.5">
                             {opt.analysis}
                           </p>
                         </div>
-                        {guidance && (
-                          <span className="px-2 py-0.5 border border-[#2C6A4F]/45 bg-[#FBF6EB] text-[10px] font-serif font-bold text-[#2C6A4F] inline-flex items-center gap-1 shrink-0">
-                            <Compass className="w-3 h-3" />
-                            <span>{guidance.meridian}</span>
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          {guidance && (
+                            <span className="px-2 py-0.5 border border-[var(--jade-border)] bg-[var(--card-bg)] text-[10px] font-serif font-bold text-[var(--jade)] inline-flex items-center gap-1">
+                              <Compass className="w-3 h-3" />
+                              <span>{guidance.meridian}</span>
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handlePinDeficientItem(
+                                q.id,
+                                q.title,
+                                opt.label,
+                                opt.analysis,
+                                opt.score,
+                                optIdx
+                              )
+                            }
+                            className="px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] text-[11px] font-serif font-bold text-[var(--accent)] hover:text-[var(--accent-on-solid)] inline-flex items-center gap-1 transition-colors"
+                          >
+                            {pinnedItemId === q.id ? (
+                              <>
+                                <Check className="w-3 h-3" />
+                                <span>已入案</span>
+                              </>
+                            ) : (
+                              <>
+                                <ClipboardPlus className="w-3 h-3" />
+                                <span>加入案笺</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
 
                       {guidance && (
                         <>
-                          <p className="text-xs font-serif text-[#2A2016] leading-relaxed">
-                            <strong className="text-[#6B5644]">日常调摄要诀：</strong>
+                          <p className="text-xs font-serif text-[var(--text-main)] leading-relaxed">
+                            <strong className="text-[var(--text-muted)]">日常调摄要诀：</strong>
                             {guidance.actionNote}
                           </p>
 
                           <div className="flex flex-wrap items-center gap-4 pt-1">
                             {linkedFormulas.length > 0 && (
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-[11px] font-serif text-[#6B5644]">
+                                <span className="text-[11px] font-serif text-[var(--text-muted)]">
                                   参看经方：
                                 </span>
                                 {linkedFormulas.map(f => (
@@ -711,7 +804,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                                         onNavigate('matcher', f.id);
                                       }
                                     }}
-                                    className="px-2 py-0.5 border border-[#A6281D]/45 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-[11px] font-serif font-bold text-[#A6281D] inline-flex items-center gap-0.5 transition-colors"
+                                    className="px-2 py-0.5 border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-[11px] font-serif font-bold text-[var(--accent)] inline-flex items-center gap-0.5 transition-colors"
                                   >
                                     <span>{f.name.replace(/\s*\(.*?\)/g, '')}</span>
                                     <ArrowUpRight className="w-3 h-3" />
@@ -721,7 +814,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                             )}
 
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[11px] font-serif text-[#6B5644]">
+                              <span className="text-[11px] font-serif text-[var(--text-muted)]">
                                 调理要穴：
                               </span>
                               {guidance.acupoints.map(pt => (
@@ -735,7 +828,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                                       onNavigate('acupuncture', pt);
                                     }
                                   }}
-                                  className="px-2 py-0.5 border border-[#2C6A4F]/45 bg-[#FBF6EB] hover:bg-[#2C6A4F] hover:text-[#FBF6EB] text-[11px] font-serif font-bold text-[#2C6A4F] inline-flex items-center gap-0.5 transition-colors"
+                                  className="px-2 py-0.5 border border-[var(--jade-border)] bg-[var(--card-bg)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)] text-[11px] font-serif font-bold text-[var(--jade)] inline-flex items-center gap-0.5 transition-colors"
                                 >
                                   <span>{pt}</span>
                                   <ArrowUpRight className="w-3 h-3" />
@@ -750,7 +843,7 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
                 })}
               </div>
 
-              <p className="text-[11px] font-serif text-[#8A7662]">
+              <p className="text-[11px] font-serif text-[var(--text-subtle)]">
                 注：以上经方与穴位仅供《伤寒论》与《针灸大成》研习对照，个体用药须经专业执业医师四诊合参后处方。
               </p>
             </section>
@@ -759,19 +852,19 @@ export const HealthAssessment: React.FC<HealthAssessmentProps> = ({
           {/* Historical Trend Ledger */}
           {history.length > 0 && (
             <div className="song-sheet p-6 space-y-3">
-              <h4 className="font-serif font-bold text-base sm:text-lg text-[#2A2016] leading-snug flex items-center gap-2 pb-2.5 border-b border-[#E8DBC5]">
-                <History className="w-4 h-4 text-[#A6281D]" />
+              <h4 className="font-serif font-bold text-base sm:text-lg text-[var(--text-main)] leading-snug flex items-center gap-2 pb-2.5 border-b border-[var(--card-border-subtle)]">
+                <History className="w-4 h-4 text-[var(--accent)]" />
                 <span>历次自测记录</span>
               </h4>
-              <div className="divide-y divide-[#E8DBC5]">
+              <div className="divide-y divide-[var(--card-border-subtle)]">
                 {history.map((h, idx) => (
                   <div
                     key={idx}
                     className="py-2.5 flex items-center justify-between flex-wrap gap-2 text-xs"
                   >
-                    <span className="text-[#6B5644] font-mono tabular-nums">{h.date}</span>
-                    <span className="font-serif font-bold text-[#A6281D]">{h.level}</span>
-                    <span className="font-mono tabular-nums font-bold text-[#2A2016]">
+                    <span className="text-[var(--text-muted)] font-mono tabular-nums">{h.date}</span>
+                    <span className="font-serif font-bold text-[var(--accent)]">{h.level}</span>
+                    <span className="font-mono tabular-nums font-bold text-[var(--text-main)]">
                       {h.score} / {maxScore} 分
                     </span>
                   </div>

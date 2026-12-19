@@ -91,26 +91,26 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
       {/* Top Split: Herb Selector + Reverse Lookup Results */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left: Single-Herb Index Rail */}
-        <aside className="lg:col-span-4 lg:border-r lg:border-[#D8C6A8] lg:pr-6 space-y-4">
+        <aside className="lg:col-span-4 lg:border-r lg:border-[var(--card-border)] lg:pr-6 space-y-4">
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-serif">
-              <span className="font-bold text-[#2A2016] inline-flex items-center gap-1.5">
+              <span className="font-bold text-[var(--text-main)] inline-flex items-center gap-1.5">
                 <span className="song-kicker-mark" aria-hidden="true" />
                 <span>本草单药反查索引</span>
               </span>
-              <span className="font-mono tabular-nums text-[11px] text-[#8A7662]">
+              <span className="font-mono tabular-nums text-[11px] text-[var(--text-subtle)]">
                 共 {herbIndex.length} 味
               </span>
             </div>
 
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[#8A7662]" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-[var(--text-subtle)]" />
               <input
                 type="text"
                 value={herbSearch}
                 onChange={e => setHerbSearch(e.target.value)}
                 placeholder="检索药味（如：附子、桂枝、半夏、石膏）..."
-                className="w-full pl-8 pr-3 py-2 bg-[#FBF6EB] border border-[#D8C6A8] focus:border-[#A6281D] focus:outline-none text-xs font-serif text-[#2A2016] placeholder-[#8A7662]"
+                className="w-full pl-8 pr-3 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] focus:border-[var(--accent)] focus:outline-none text-xs font-serif text-[var(--text-main)] placeholder-[var(--text-subtle)]"
               />
             </div>
           </div>
@@ -125,8 +125,8 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                   onClick={() => setSelectedHerb(entry.baseName)}
                   className={`px-2.5 py-2 border text-left transition-colors flex items-center justify-between gap-1.5 ${
                     active
-                      ? 'border-[#A6281D] bg-[#A6281D] text-[#FBF6EB]'
-                      : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#2A2016] hover:border-[#A6281D] hover:text-[#A6281D]'
+                      ? 'border-[var(--accent)] bg-[var(--accent-solid)] text-[var(--accent-on-solid)]'
+                      : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-main)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
                   }`}
                 >
                   <span className="font-serif text-xs sm:text-sm font-bold truncate">
@@ -134,7 +134,7 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                   </span>
                   <span
                     className={`font-mono tabular-nums text-[10px] shrink-0 ${
-                      active ? 'text-[#FBF6EB]/85' : 'text-[#8A7662]'
+                      active ? 'text-[var(--accent-on-solid)] opacity-85' : 'text-[var(--text-subtle)]'
                     }`}
                   >
                     {entry.formulaCount}方
@@ -149,17 +149,17 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
         {activeEntry && (
           <div className="lg:col-span-8 space-y-6">
             <article className="song-sheet p-5 sm:p-7 space-y-6">
-              <header className="border-b border-[#D8C6A8] pb-4 flex items-end justify-between flex-wrap gap-3">
+              <header className="border-b border-[var(--card-border)] pb-4 flex items-end justify-between flex-wrap gap-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2">
                     <span className="vermilion-stamp">以药反查</span>
-                    <span className="text-xs font-mono text-[#8A7662] tabular-nums">
+                    <span className="text-xs font-mono text-[var(--text-subtle)] tabular-nums">
                       收载经方 {activeEntry.formulaCount} 首 · 关联汉唐 {relatedHanTang.length} 首 · 关联医案 {relatedCases.length} 例
                     </span>
                   </div>
                   <div className="flex items-center flex-wrap gap-2.5">
-                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] flex items-center gap-2">
-                      <Leaf className="w-5 h-5 text-[#2C6A4F]" />
+                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] flex items-center gap-2">
+                      <Leaf className="w-5 h-5 text-[var(--jade)]" />
                       <span>{activeEntry.baseName}</span>
                     </h3>
                     <HerbPharmacologyTooltip herbName={activeEntry.baseName} />
@@ -170,7 +170,7 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                   <button
                     type="button"
                     onClick={pinTopFromCurrentHerb}
-                    className="px-3 py-1.5 border border-[#A6281D] bg-[#F4EBD9]/70 hover:bg-[#A6281D] hover:text-[#FBF6EB] text-[#A6281D] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
+                    className="px-3 py-1.5 border border-[var(--accent)] bg-[var(--bg-surface-soft)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-[var(--accent)] text-xs font-serif font-bold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Columns2 className="w-3.5 h-3.5" />
                     <span>载入前 {Math.min(3, activeEntry.usages.length)} 方至下方对比矩阵</span>
@@ -220,40 +220,40 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
               {/* 1. Jingfang Formulas Containing This Herb */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-serif">
-                  <span className="font-bold text-[#2A2016] inline-flex items-center gap-1.5">
+                  <span className="font-bold text-[var(--text-main)] inline-flex items-center gap-1.5">
                     <span className="song-kicker-mark" aria-hidden="true" />
                     <span>含「{activeEntry.baseName}」伤寒金匮经方谱</span>
                   </span>
-                  <span className="text-[11px] text-[#8A7662]">勾选最多 3 首可在下方横向比对加减</span>
+                  <span className="text-[11px] text-[var(--text-subtle)]">勾选最多 3 首可在下方横向比对加减</span>
                 </div>
 
-                <div className="border border-[#D8C6A8] divide-y divide-[#E8DBC5]">
+                <div className="border border-[var(--card-border)] divide-y divide-[var(--card-border-subtle)]">
                   {activeEntry.usages.map(u => {
                     const isPinned = pinnedIds.includes(u.formula.id);
                     return (
                       <div
                         key={u.formula.id}
-                        className="p-3 sm:px-4 bg-[#FBF6EB] hover:bg-[#F4EBD9]/55 transition-colors flex items-start justify-between gap-3"
+                        className="p-3 sm:px-4 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] transition-colors flex items-start justify-between gap-3"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => onSelectFormula(u.formula)}
-                              className="font-serif font-bold text-sm sm:text-base text-[#2A2016] hover:text-[#A6281D] transition-colors inline-flex items-center gap-1"
+                              className="font-serif font-bold text-sm sm:text-base text-[var(--text-main)] hover:text-[var(--accent)] transition-colors inline-flex items-center gap-1"
                             >
                               <span>{u.formula.name}</span>
-                              <ArrowUpRight className="w-3.5 h-3.5 text-[#A6281D]" />
+                              <ArrowUpRight className="w-3.5 h-3.5 text-[var(--accent)]" />
                             </button>
-                            <span className="px-1.5 py-0.5 border border-[#D8C6A8] bg-[#F4EBD9]/70 text-[10px] font-serif text-[#6B5644]">
+                            <span className="px-1.5 py-0.5 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[10px] font-serif text-[var(--text-muted)]">
                               {u.formula.meridian}
                             </span>
-                            <span className="px-1.5 py-0.5 border border-[#A6281D]/40 text-[11px] font-mono text-[#A6281D] font-bold">
+                            <span className="px-1.5 py-0.5 border border-[var(--accent-border)] text-[11px] font-mono text-[var(--accent)] font-bold">
                               {u.herbLabel} · {u.dosage}
                             </span>
                           </div>
-                          <p className="text-xs font-serif text-[#6B5644] leading-relaxed">
-                            <span className="text-[#2C6A4F] font-semibold">{u.formula.category}：</span>
+                          <p className="text-xs font-serif text-[var(--text-muted)] leading-relaxed">
+                            <span className="text-[var(--jade)] font-semibold">{u.formula.category}：</span>
                             {u.formula.indications}
                           </p>
                         </div>
@@ -263,7 +263,7 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenReference({ type: 'formula', id: u.formula.name })}
-                              className="px-2 py-1 border border-[#D8C6A8] bg-[#F4EBD9]/50 hover:border-[#A6281D] text-[11px] font-serif text-[#6B5644] hover:text-[#A6281D] transition-colors"
+                              className="px-2 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] text-[11px] font-serif text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
                             >
                               浮笺
                             </button>
@@ -273,8 +273,8 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                             onClick={() => togglePinFormula(u.formula.id)}
                             className={`px-2 py-1 border text-[11px] font-serif inline-flex items-center gap-1 transition-colors ${
                               isPinned
-                                ? 'border-[#2C6A4F] bg-[#2C6A4F] text-[#FBF6EB] font-bold'
-                                : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#2C6A4F] hover:text-[#2C6A4F]'
+                                ? 'border-[var(--jade)] bg-[var(--jade-solid)] text-[var(--accent-on-solid)] font-bold'
+                                : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--jade)] hover:text-[var(--jade)]'
                             }`}
                           >
                             {isPinned && <Check className="w-3 h-3" />}
@@ -289,33 +289,33 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
 
               {/* 2. Related HanTang Formulas & Clinical Cases */}
               {(relatedHanTang.length > 0 || relatedCases.length > 0) && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[#E8DBC5]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[var(--card-border-subtle)]">
                   <div className="space-y-2.5">
-                    <div className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
+                    <div className="text-xs font-serif font-bold text-[var(--text-main)] flex items-center gap-1.5">
                       <span className="song-kicker-mark" aria-hidden="true" />
                       <span>关联汉唐系列 ({relatedHanTang.length})</span>
                     </div>
                     {relatedHanTang.length === 0 ? (
-                      <p className="text-xs font-serif text-[#8A7662]">汉唐百方条目中未直接提及此药名。</p>
+                      <p className="text-xs font-serif text-[var(--text-subtle)]">汉唐百方条目中未直接提及此药名。</p>
                     ) : (
-                      <div className="divide-y divide-[#E8DBC5] border border-[#D8C6A8]">
+                      <div className="divide-y divide-[var(--card-border-subtle)] border border-[var(--card-border)]">
                         {relatedHanTang.slice(0, 5).map(ht => (
                           <button
                             key={ht.code}
                             type="button"
                             onClick={() => onNavigate?.('hantang', ht.code)}
-                            className="w-full text-left p-2.5 bg-[#FBF6EB] hover:bg-[#F4EBD9]/65 transition-colors flex items-start justify-between gap-2"
+                            className="w-full text-left p-2.5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] transition-colors flex items-start justify-between gap-2"
                           >
                             <div className="min-w-0">
-                              <div className="text-xs font-serif font-bold text-[#2A2016]">
-                                <span className="font-mono text-[#A6281D] mr-1.5">{ht.code}</span>
+                              <div className="text-xs font-serif font-bold text-[var(--text-main)]">
+                                <span className="font-mono text-[var(--accent)] mr-1.5">{ht.code}</span>
                                 {ht.name}
                               </div>
-                              <div className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                              <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 mt-0.5">
                                 {ht.prototype}
                               </div>
                             </div>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[#8A7662] shrink-0 mt-0.5" />
+                            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-subtle)] shrink-0 mt-0.5" />
                           </button>
                         ))}
                       </div>
@@ -323,31 +323,31 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                   </div>
 
                   <div className="space-y-2.5">
-                    <div className="text-xs font-serif font-bold text-[#2A2016] flex items-center gap-1.5">
+                    <div className="text-xs font-serif font-bold text-[var(--text-main)] flex items-center gap-1.5">
                       <span className="song-kicker-mark-jade" aria-hidden="true" />
                       <span>关联临证医案 ({relatedCases.length})</span>
                     </div>
                     {relatedCases.length === 0 ? (
-                      <p className="text-xs font-serif text-[#8A7662]">正在索引医案库或暂无直接提及该药的医案。</p>
+                      <p className="text-xs font-serif text-[var(--text-subtle)]">正在索引医案库或暂无直接提及该药的医案。</p>
                     ) : (
-                      <div className="divide-y divide-[#E8DBC5] border border-[#D8C6A8]">
+                      <div className="divide-y divide-[var(--card-border-subtle)] border border-[var(--card-border)]">
                         {relatedCases.slice(0, 5).map(c => (
                           <button
                             key={c.id}
                             type="button"
                             onClick={() => onNavigate?.('cases', String(c.id))}
-                            className="w-full text-left p-2.5 bg-[#FBF6EB] hover:bg-[#F4EBD9]/65 transition-colors flex items-start justify-between gap-2"
+                            className="w-full text-left p-2.5 bg-[var(--card-bg)] hover:bg-[var(--bg-surface-hover)] transition-colors flex items-start justify-between gap-2"
                           >
                             <div className="min-w-0">
-                              <div className="text-xs font-serif font-bold text-[#2A2016] truncate">
-                                <span className="font-mono text-[#2C6A4F] mr-1.5">#{c.id}</span>
+                              <div className="text-xs font-serif font-bold text-[var(--text-main)] truncate">
+                                <span className="font-mono text-[var(--jade)] mr-1.5">#{c.id}</span>
                                 {c.diagnosis || '临证医案'}
                               </div>
-                              <div className="text-[11px] text-[#6B5644] line-clamp-1 mt-0.5">
+                              <div className="text-[11px] text-[var(--text-muted)] line-clamp-1 mt-0.5">
                                 {c.formula || c.pathology}
                               </div>
                             </div>
-                            <ArrowUpRight className="w-3.5 h-3.5 text-[#8A7662] shrink-0 mt-0.5" />
+                            <ArrowUpRight className="w-3.5 h-3.5 text-[var(--text-subtle)] shrink-0 mt-0.5" />
                           </button>
                         ))}
                       </div>
@@ -362,15 +362,15 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
 
       {/* Bottom: 2-3 Formula Side-by-Side Matrix Comparison Table */}
       <section className="song-sheet p-5 sm:p-7 space-y-5">
-        <div className="border-b border-[#D8C6A8] pb-4 flex items-center justify-between flex-wrap gap-3">
+        <div className="border-b border-[var(--card-border)] pb-4 flex items-center justify-between flex-wrap gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="vermilion-stamp">多方对比台</span>
-              <span className="text-xs font-mono text-[#8A7662] tabular-nums">
+              <span className="text-xs font-mono text-[var(--text-subtle)] tabular-nums">
                 已选 {pinnedFormulas.length}/3 首 · 共性药 {compareMatrix.sharedCount} 味 · 加减差异药 {compareMatrix.uniqueCount} 味
               </span>
             </div>
-            <h3 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016]">
+            <h3 className="font-serif font-bold text-lg sm:text-xl text-[var(--text-main)]">
               三方同屏药味加减与病机对照矩阵
             </h3>
           </div>
@@ -380,14 +380,14 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
             {pinnedFormulas.map(f => (
               <span
                 key={f.id}
-                className="px-2.5 py-1 border border-[#A6281D]/50 bg-[#F4EBD9] text-xs font-serif font-bold text-[#2A2016] inline-flex items-center gap-1.5"
+                className="px-2.5 py-1 border border-[var(--accent-border)] bg-[var(--bg-surface-soft)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1.5"
               >
                 <span>{f.name}</span>
                 <button
                   type="button"
                   onClick={() => togglePinFormula(f.id)}
                   aria-label={`移出 ${f.name}`}
-                  className="text-[#8A7662] hover:text-[#A6281D]"
+                  className="text-[var(--text-subtle)] hover:text-[var(--accent)]"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -399,7 +399,7 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                 onChange={e => {
                   if (e.target.value) togglePinFormula(e.target.value);
                 }}
-                className="px-2.5 py-1 bg-[#FBF6EB] border border-[#D8C6A8] text-xs font-serif text-[#6B5644] focus:border-[#A6281D] focus:outline-none"
+                className="px-2.5 py-1 bg-[var(--card-bg)] border border-[var(--card-border)] text-xs font-serif text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
               >
                 <option value="">＋ 增选一首经方...</option>
                 {formulasData
@@ -415,28 +415,28 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
         </div>
 
         {pinnedFormulas.length < 2 ? (
-          <div className="py-8 text-center text-xs font-serif text-[#6B5644]">
+          <div className="py-8 text-center text-xs font-serif text-[var(--text-muted)]">
             请在上方「含药经方谱」中勾选或从右上角下拉框选择至少 2 首经方，即可展开药味加减矩阵。
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse border border-[#D8C6A8] text-xs sm:text-sm font-serif">
+            <table className="w-full border-collapse border border-[var(--card-border)] text-xs sm:text-sm font-serif">
               <thead>
-                <tr className="bg-[#F4EBD9]">
-                  <th className="border border-[#D8C6A8] px-3 py-2.5 text-left w-32 text-[#6B5644]">
+                <tr className="bg-[var(--bg-surface-soft)]">
+                  <th className="border border-[var(--card-border)] px-3 py-2.5 text-left w-32 text-[var(--text-muted)]">
                     比对维度 / 药味
                   </th>
                   {pinnedFormulas.map(f => (
-                    <th key={f.id} className="border border-[#D8C6A8] px-3 py-2.5 text-left">
+                    <th key={f.id} className="border border-[var(--card-border)] px-3 py-2.5 text-left">
                       <button
                         type="button"
                         onClick={() => onSelectFormula(f)}
-                        className="font-bold text-[#A6281D] hover:underline underline-offset-4 inline-flex items-center gap-1"
+                        className="font-bold text-[var(--accent)] hover:underline underline-offset-4 inline-flex items-center gap-1"
                       >
                         <span>{f.name}</span>
                         <ArrowUpRight className="w-3 h-3" />
                       </button>
-                      <div className="text-[11px] font-normal text-[#6B5644] mt-0.5">
+                      <div className="text-[11px] font-normal text-[var(--text-muted)] mt-0.5">
                         {f.meridian} · 脉：{f.pulse}
                       </div>
                     </th>
@@ -445,11 +445,11 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
               </thead>
               <tbody>
                 <tr>
-                  <td className="border border-[#D8C6A8] px-3 py-2.5 bg-[#F4EBD9]/45 font-bold text-[#6B5644]">
+                  <td className="border border-[var(--card-border)] px-3 py-2.5 bg-[var(--bg-surface-soft)] font-bold text-[var(--text-muted)]">
                     主证纲领
                   </td>
                   {pinnedFormulas.map(f => (
-                    <td key={f.id} className="border border-[#D8C6A8] px-3 py-2.5 text-xs text-[#4A3B2C] align-top leading-relaxed">
+                    <td key={f.id} className="border border-[var(--card-border)] px-3 py-2.5 text-xs text-[var(--text-muted)] align-top leading-relaxed">
                       {f.indications}
                     </td>
                   ))}
@@ -458,9 +458,9 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                 {compareMatrix.rows.map(row => (
                   <tr
                     key={row.baseHerb}
-                    className={row.isSharedByAll ? 'bg-[#2C6A4F]/[0.05]' : 'bg-[#FBF6EB]'}
+                    className={row.isSharedByAll ? 'bg-[var(--jade-solid)]/[0.05]' : 'bg-[var(--card-bg)]'}
                   >
-                    <td className="border border-[#D8C6A8] px-3 py-2 font-bold text-[#2A2016] whitespace-nowrap">
+                    <td className="border border-[var(--card-border)] px-3 py-2 font-bold text-[var(--text-main)] whitespace-nowrap">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                           <span
@@ -473,26 +473,26 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                         </div>
                         <HerbPharmacologyTooltip herbName={row.baseHerb} compact />
                       </div>
-                      <div className="text-[10px] font-normal text-[#8A7662] mt-0.5">
+                      <div className="text-[10px] font-normal text-[var(--text-subtle)] mt-0.5">
                         {row.isSharedByAll ? '诸方共药' : '加减差异'}
                       </div>
                     </td>
                     {row.cells.map((cell, idx) => (
                       <td
                         key={`${row.baseHerb}-${idx}`}
-                        className="border border-[#D8C6A8] px-3 py-2 align-top"
+                        className="border border-[var(--card-border)] px-3 py-2 align-top"
                       >
                         {cell ? (
                           <div className="space-y-0.5">
-                            <div className="font-mono text-xs font-bold text-[#A6281D]">
+                            <div className="font-mono text-xs font-bold text-[var(--accent)]">
                               {cell.herbLabel}
                             </div>
-                            <div className="text-[11px] font-mono text-[#6B5644] leading-snug">
+                            <div className="text-[11px] font-mono text-[var(--text-muted)] leading-snug">
                               {cell.dosage}
                             </div>
                           </div>
                         ) : (
-                          <span className="text-[#C4B091] font-mono text-xs">—</span>
+                          <span className="text-[var(--text-subtle)] font-mono text-xs">—</span>
                         )}
                       </td>
                     ))}
@@ -500,11 +500,11 @@ export const HerbMatrixExplorer: React.FC<HerbMatrixExplorerProps> = ({
                 ))}
 
                 <tr>
-                  <td className="border border-[#D8C6A8] px-3 py-2.5 bg-[#F4EBD9]/45 font-bold text-[#A6281D]">
+                  <td className="border border-[var(--card-border)] px-3 py-2.5 bg-[var(--bg-surface-soft)] font-bold text-[var(--accent)]">
                     倪师心法
                   </td>
                   {pinnedFormulas.map(f => (
-                    <td key={f.id} className="border border-[#D8C6A8] px-3 py-2.5 text-xs text-[#2A2016] align-top leading-relaxed">
+                    <td key={f.id} className="border border-[var(--card-border)] px-3 py-2.5 text-xs text-[var(--text-main)] align-top leading-relaxed">
                       {f.niInsights}
                     </td>
                   ))}

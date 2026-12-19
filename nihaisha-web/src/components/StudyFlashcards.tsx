@@ -345,7 +345,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
       />
 
       {/* Song-Edition Hairlined Deck Bar */}
-      <div className="flex items-center justify-between flex-wrap gap-3 mb-6 border-b border-[#D8C6A8]">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-6 border-b border-[var(--card-border)]">
         <div className="flex items-center gap-5 overflow-x-auto no-scrollbar">
           {[
             { id: 'due', label: `今日待复习 (${dueTodayCards.length})`, isDue: true },
@@ -368,8 +368,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 }}
                 className={`relative pb-3 pt-1 text-xs sm:text-sm font-serif whitespace-nowrap transition-colors inline-flex items-center gap-1.5 ${
                   active
-                    ? 'text-[#A6281D] font-bold border-b-2 border-[#A6281D] -mb-[1px]'
-                    : 'text-[#6B5644] hover:text-[#2A2016]'
+                    ? 'text-[var(--accent)] font-bold border-b-2 border-[var(--accent)] -mb-[1px]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
                 }`}
               >
                 {cat.isDue && <Clock className="w-3.5 h-3.5" />}
@@ -391,8 +391,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
             }}
             className={`px-2.5 py-1 border font-serif inline-flex items-center gap-1 transition-colors ${
               shuffleSeed > 0
-                ? 'border-[#A6281D] text-[#A6281D] font-bold bg-[#F4EBD9]'
-                : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold bg-[var(--bg-surface-soft)]'
+                : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
             }`}
           >
             <Shuffle className="w-3 h-3" />
@@ -408,8 +408,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
             }}
             className={`px-2.5 py-1 border font-serif transition-colors ${
               onlyUnmastered
-                ? 'border-[#A6281D] text-[#A6281D] font-bold bg-[#F4EBD9]'
-                : 'border-[#D8C6A8] bg-[#FBF6EB] text-[#6B5644] hover:border-[#A6281D] hover:text-[#2A2016]'
+                ? 'border-[var(--accent)] text-[var(--accent)] font-bold bg-[var(--bg-surface-soft)]'
+                : 'border-[var(--card-border)] bg-[var(--card-bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text-main)]'
             }`}
           >
             {onlyUnmastered ? '仅看未掌握' : '筛选未掌握'}
@@ -418,38 +418,38 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
       </div>
 
       {/* Unified Song-Edition Review Statistics & 12-Week Study Heatmap Ledger */}
-      <section className="border border-[#D8C6A8] bg-[#FBF6EB] mb-8">
-        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[#D8C6A8]">
+      <section className="border border-[var(--card-border)] bg-[var(--card-bg)] mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[var(--card-border)]">
           <div className="px-4 py-3 space-y-0.5">
-            <div className="text-[11px] font-serif text-[#6B5644]">今日待复习</div>
+            <div className="text-[11px] font-serif text-[var(--text-muted)]">今日待复习</div>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-mono tabular-nums text-lg font-bold text-[#A6281D]">
+              <span className="font-mono tabular-nums text-lg font-bold text-[var(--accent)]">
                 {dueTodayCards.length}
               </span>
-              <span className="text-xs font-serif text-[#8A7662]">/ {totalDeckCount} 笺</span>
+              <span className="text-xs font-serif text-[var(--text-subtle)]">/ {totalDeckCount} 笺</span>
             </div>
           </div>
 
           <div className="px-4 py-3 space-y-0.5">
-            <div className="text-[11px] font-serif text-[#6B5644]">今日温习 / 连续打卡</div>
+            <div className="text-[11px] font-serif text-[var(--text-muted)]">今日温习 / 连续打卡</div>
             <div className="flex items-baseline gap-2">
-              <span className="font-mono tabular-nums text-lg font-bold text-[#2C6A4F]">
+              <span className="font-mono tabular-nums text-lg font-bold text-[var(--jade)]">
                 {streakInfo.todayCount}
               </span>
-              <span className="text-xs font-serif text-[#8A7662] inline-flex items-center gap-1">
-                <Flame className="w-3 h-3 text-[#A6281D]" />
+              <span className="text-xs font-serif text-[var(--text-subtle)] inline-flex items-center gap-1">
+                <Flame className="w-3 h-3 text-[var(--accent)]" />
                 连修 {streakInfo.currentStreak} 日
               </span>
             </div>
           </div>
 
           <div className="px-4 py-3 space-y-0.5">
-            <div className="text-[11px] font-serif text-[#6B5644]">全库掌握 / 累计温习</div>
+            <div className="text-[11px] font-serif text-[var(--text-muted)]">全库掌握 / 累计温习</div>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-mono tabular-nums text-lg font-bold text-[#2A2016]">
+              <span className="font-mono tabular-nums text-lg font-bold text-[var(--text-main)]">
                 {masteredIds.length}
               </span>
-              <span className="font-mono tabular-nums text-xs text-[#8A7662]">
+              <span className="font-mono tabular-nums text-xs text-[var(--text-subtle)]">
                 笺 · {streakInfo.totalReviews} 次
               </span>
             </div>
@@ -457,8 +457,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
 
           <div className="px-4 py-3 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] font-serif text-[#6B5644]">本组进度管理</div>
-              <div className="text-xs font-serif text-[#2A2016] truncate mt-0.5">
+              <div className="text-[11px] font-serif text-[var(--text-muted)]">本组进度管理</div>
+              <div className="text-xs font-serif text-[var(--text-main)] truncate mt-0.5">
                 {lastRatedFeedback || (deckMasteredCount === 0 ? 'SM-2 自动排程中' : `本组已掌握 ${deckProgressPct}%`)}
               </div>
             </div>
@@ -468,14 +468,14 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                   <button
                     type="button"
                     onClick={handleResetCurrentDeck}
-                    className="px-2 py-1 bg-[#A6281D] text-[#FBF6EB] text-[11px] font-serif font-bold hover:bg-[#8F2016] transition-colors"
+                    className="px-2 py-1 bg-[var(--accent-solid)] text-[var(--accent-on-solid)] text-[11px] font-serif font-bold hover:bg-[var(--accent-hover)] transition-colors"
                   >
                     确认
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="px-2 py-1 border border-[#D8C6A8] bg-[#F4EBD9] text-[11px] font-serif text-[#6B5644] hover:text-[#2A2016] transition-colors"
+                    className="px-2 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[11px] font-serif text-[var(--text-muted)] hover:text-[var(--text-main)] transition-colors"
                   >
                     取消
                   </button>
@@ -484,7 +484,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 <button
                   type="button"
                   onClick={() => setConfirmReset(true)}
-                  className="px-2.5 py-1 border border-[#D8C6A8] bg-[#F4EBD9]/70 hover:border-[#A6281D] hover:text-[#A6281D] text-[11px] font-serif text-[#6B5644] inline-flex items-center gap-1 shrink-0 transition-colors"
+                  className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--bg-surface-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-[11px] font-serif text-[var(--text-muted)] inline-flex items-center gap-1 shrink-0 transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>重置</span>
@@ -495,11 +495,11 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
         </div>
 
         {/* 12-Week Song-Edition Study Heatmap (近 84 日研习功课热力图) */}
-        <div className="px-4 py-3 border-t border-[#E8DBC5] bg-[#F4EBD9]/35 flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-2 text-[11px] font-serif text-[#6B5644]">
+        <div className="px-4 py-3 border-t border-[var(--card-border-subtle)] bg-[var(--bg-surface-soft)] flex items-center justify-between flex-wrap gap-3">
+          <div className="flex items-center gap-2 text-[11px] font-serif text-[var(--text-muted)]">
             <span className="song-kicker-mark" aria-hidden="true" />
-            <span className="font-bold text-[#2A2016]">近 84 日研习功课图</span>
-            <span className="text-[#8A7662]">（累计活跃 {streakInfo.activeDays} 天）</span>
+            <span className="font-bold text-[var(--text-main)]">近 84 日研习功课图</span>
+            <span className="text-[var(--text-subtle)]">（累计活跃 {streakInfo.activeDays} 天）</span>
           </div>
 
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar py-0.5">
@@ -514,8 +514,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                     : day.count <= 2
                     ? 'bg-[#D99B8C] border border-[#C77E6D]'
                     : day.count <= 5
-                    ? 'bg-[#C4594B] border border-[#A6281D]'
-                    : 'bg-[#A6281D] border border-[#7E1B13]';
+                    ? 'bg-[#C4594B] border border-[var(--accent)]'
+                    : 'bg-[var(--accent-solid)] border border-[#7E1B13]';
                 return (
                   <span
                     key={day.key}
@@ -525,21 +525,21 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 );
               })}
             </div>
-            <div className="hidden sm:flex items-center gap-1 pl-2 text-[10px] font-serif text-[#8A7662]">
+            <div className="hidden sm:flex items-center gap-1 pl-2 text-[10px] font-serif text-[var(--text-subtle)]">
               <span>少</span>
               <span className="w-2.5 h-2.5 bg-[#EAE0CE] border border-[#DFD2BC]" />
               <span className="w-2.5 h-2.5 bg-[#D99B8C] border border-[#C77E6D]" />
-              <span className="w-2.5 h-2.5 bg-[#C4594B] border border-[#A6281D]" />
-              <span className="w-2.5 h-2.5 bg-[#A6281D] border border-[#7E1B13]" />
+              <span className="w-2.5 h-2.5 bg-[#C4594B] border border-[var(--accent)]" />
+              <span className="w-2.5 h-2.5 bg-[var(--accent-solid)] border border-[#7E1B13]" />
               <span>多</span>
             </div>
           </div>
         </div>
 
         {/* Hairline Mastery Progress Bar */}
-        <div className="h-[3px] w-full bg-[#E8DBC5] overflow-hidden">
+        <div className="h-[3px] w-full bg-[var(--card-border-subtle)] overflow-hidden">
           <div
-            className="h-full bg-[#2C6A4F] transition-all duration-300"
+            className="h-full bg-[var(--jade-solid)] transition-all duration-300"
             style={{ width: `${deckProgressPct}%` }}
           />
         </div>
@@ -548,9 +548,9 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
       {/* Empty States */}
       {activeCategory === 'due' && dueTodayCards.length === 0 ? (
         <div className="song-sheet max-w-2xl mx-auto p-10 text-center space-y-3">
-          <CheckCircle2 className="w-6 h-6 text-[#2C6A4F] mx-auto" />
-          <h3 className="font-serif font-bold text-base text-[#2A2016]">今日到期温习队列已全部清空</h3>
-          <p className="text-xs sm:text-sm text-[#6B5644] leading-relaxed">
+          <CheckCircle2 className="w-6 h-6 text-[var(--jade)] mx-auto" />
+          <h3 className="font-serif font-bold text-base text-[var(--text-main)]">今日到期温习队列已全部清空</h3>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
             SM-2 遗忘曲线已为您排好后续复习日程。您也可以切换至「经典题库」「我的收藏」或「我的朱批」提前巩固。
           </p>
           <button
@@ -559,38 +559,38 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
               setActiveCategory('all');
               setCurrentIndex(0);
             }}
-            className="px-3.5 py-1.5 border border-[#A6281D] text-xs font-serif text-[#A6281D] hover:bg-[#F4EBD9] transition-colors"
+            className="px-3.5 py-1.5 border border-[var(--accent)] text-xs font-serif text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] transition-colors"
           >
             浏览全部经典题库
           </button>
         </div>
       ) : activeCategory === 'bookmarks' && bookmarkDeck.length === 0 ? (
         <div className="song-sheet max-w-2xl mx-auto p-10 text-center space-y-2.5">
-          <Bookmark className="w-6 h-6 text-[#A6281D] mx-auto opacity-80" />
-          <h3 className="font-serif font-bold text-base text-[#2A2016]">尚未收藏任何条目</h3>
-          <p className="text-xs sm:text-sm text-[#6B5644] leading-relaxed">
+          <Bookmark className="w-6 h-6 text-[var(--accent)] mx-auto opacity-80" />
+          <h3 className="font-serif font-bold text-base text-[var(--text-main)]">尚未收藏任何条目</h3>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
             在「研经书房」「临证案台」或「天时象数」中点击任意经方、穴位、卦象的「收藏」按钮，此处便会自动生成对应的个人温习卡片。
           </p>
         </div>
       ) : activeCategory === 'notes' && customNoteDeck.length === 0 ? (
         <div className="song-sheet max-w-2xl mx-auto p-10 text-center space-y-2.5">
-          <Edit3 className="w-6 h-6 text-[#A6281D] mx-auto opacity-80" />
-          <h3 className="font-serif font-bold text-base text-[#2A2016]">尚未将分卷朱批转为复习卡</h3>
-          <p className="text-xs sm:text-sm text-[#6B5644] leading-relaxed">
+          <Edit3 className="w-6 h-6 text-[var(--accent)] mx-auto opacity-80" />
+          <h3 className="font-serif font-bold text-base text-[var(--text-main)]">尚未将分卷朱批转为复习卡</h3>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)] leading-relaxed">
             在「典籍经阁」精读《人纪》《天纪》时划选任意经文即可一键制卡，或在「分卷朱批」中点击「转为记忆复习卡」自动归入此卡组。
           </p>
         </div>
       ) : filteredCards.length === 0 ? (
         <div className="song-sheet max-w-2xl mx-auto p-10 text-center space-y-3">
-          <CheckCircle2 className="w-6 h-6 text-[#2C6A4F] mx-auto" />
-          <h3 className="font-serif font-bold text-base text-[#2A2016]">当前卡组已全部掌握</h3>
-          <p className="text-xs sm:text-sm text-[#6B5644]">
+          <CheckCircle2 className="w-6 h-6 text-[var(--jade)] mx-auto" />
+          <h3 className="font-serif font-bold text-base text-[var(--text-main)]">当前卡组已全部掌握</h3>
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
             您已完成此分类下的全部温习条目，可关闭「仅看未掌握」重新复习。
           </p>
           <button
             type="button"
             onClick={() => setOnlyUnmastered(false)}
-            className="px-3.5 py-1.5 border border-[#A6281D] text-xs font-serif text-[#A6281D] hover:bg-[#F4EBD9] transition-colors"
+            className="px-3.5 py-1.5 border border-[var(--accent)] text-xs font-serif text-[var(--accent)] hover:bg-[var(--bg-surface-hover)] transition-colors"
           >
             显示全部条目
           </button>
@@ -598,13 +598,13 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
       ) : currentCard ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Hairlined Card Index Ledger */}
-          <aside className="order-2 lg:order-1 lg:col-span-4 lg:border-r lg:border-[#D8C6A8] lg:pr-6">
-            <div className="flex items-center justify-between pb-2.5 border-b border-[#D8C6A8] text-xs text-[#6B5644]">
-              <span className="font-serif font-bold text-[#2A2016]">温习册目录</span>
+          <aside className="order-2 lg:order-1 lg:col-span-4 lg:border-r lg:border-[var(--card-border)] lg:pr-6">
+            <div className="flex items-center justify-between pb-2.5 border-b border-[var(--card-border)] text-xs text-[var(--text-muted)]">
+              <span className="font-serif font-bold text-[var(--text-main)]">温习册目录</span>
               <span className="font-mono tabular-nums">{filteredCards.length} 笺</span>
             </div>
 
-            <div className="divide-y divide-[#E8DBC5] max-h-[540px] overflow-y-auto pr-1">
+            <div className="divide-y divide-[var(--card-border-subtle)] max-h-[540px] overflow-y-auto pr-1">
               {filteredCards.map((card, idx) => {
                 const active = idx === safeIndex;
                 const done = masteredIds.includes(card.id);
@@ -618,31 +618,31 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                     }}
                     className={`w-full text-left py-2.5 pl-3 pr-2 transition-colors flex items-start justify-between gap-2 ${
                       active
-                        ? 'border-l-2 border-[#A6281D] bg-[#F4EBD9]/75 text-[#2A2016]'
-                        : 'border-l-2 border-transparent hover:bg-[#F4EBD9]/50 text-[#4A3B2C]'
+                        ? 'border-l-2 border-[var(--accent)] bg-[var(--bg-surface-soft)] text-[var(--text-main)]'
+                        : 'border-l-2 border-transparent hover:bg-[var(--bg-surface-hover)] text-[var(--text-muted)]'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono tabular-nums text-[#8A7662] shrink-0">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)] shrink-0">
                           {String(idx + 1).padStart(2, '0')}
                         </span>
                         <span
                           className={`font-serif text-sm truncate ${
-                            active ? 'font-bold text-[#A6281D]' : 'font-medium text-[#2A2016]'
+                            active ? 'font-bold text-[var(--accent)]' : 'font-medium text-[var(--text-main)]'
                           }`}
                         >
                           {card.frontTitle}
                         </span>
                       </div>
-                      <p className="text-[11px] text-[#6B5644] truncate mt-0.5 pl-6">
+                      <p className="text-[11px] text-[var(--text-muted)] truncate mt-0.5 pl-6">
                         {card.frontSubtitle}
                       </p>
                     </div>
                     {done && (
                       <span
                         title="已掌握"
-                        className="mt-0.5 shrink-0 inline-flex items-center justify-center w-4 h-4 border border-[#2C6A4F]/50 text-[#2C6A4F]"
+                        className="mt-0.5 shrink-0 inline-flex items-center justify-center w-4 h-4 border border-[var(--jade-border)] text-[var(--jade)]"
                       >
                         <Check className="w-2.5 h-2.5" />
                       </span>
@@ -664,45 +664,45 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 <div className="flashcard-face song-sheet min-h-[400px] p-6 sm:p-8 sm:pr-12 relative flex flex-col justify-between select-none">
                   <div
                     aria-hidden="true"
-                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#8A7662] opacity-60 pointer-events-none"
+                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--text-subtle)] opacity-60 pointer-events-none"
                   >
                     经方温习笺 · 题面
                   </div>
 
                   {/* Top Hairlined Indicator */}
-                  <div className="flex items-center justify-between border-b border-[#E8DBC5] pb-3.5 gap-2 flex-wrap">
+                  <div className="flex items-center justify-between border-b border-[var(--card-border-subtle)] pb-3.5 gap-2 flex-wrap">
                     <div className="flex items-center gap-2.5">
                       <span className="vermilion-stamp font-mono tabular-nums">
                         {String(safeIndex + 1).padStart(2, '0')}
                       </span>
-                      <span className="text-xs font-serif text-[#6B5644]">
+                      <span className="text-xs font-serif text-[var(--text-muted)]">
                         {currentCard.categoryLabel}
                       </span>
-                      <span className="text-[11px] font-mono tabular-nums text-[#8A7662]">
+                      <span className="text-[11px] font-mono tabular-nums text-[var(--text-subtle)]">
                         / {String(filteredCards.length).padStart(2, '0')}
                       </span>
                       {isMastered && (
-                        <span className="px-1.5 py-0.5 border border-[#2C6A4F]/50 text-[10px] font-serif font-bold text-[#2C6A4F]">
+                        <span className="px-1.5 py-0.5 border border-[var(--jade-border)] text-[10px] font-serif font-bold text-[var(--jade)]">
                           已掌握
                         </span>
                       )}
                     </div>
 
-                    <span className="text-xs text-[#6B5644] inline-flex items-center gap-1.5 font-serif">
-                      <RotateCw className="w-3.5 h-3.5 text-[#A6281D]" />
+                    <span className="text-xs text-[var(--text-muted)] inline-flex items-center gap-1.5 font-serif">
+                      <RotateCw className="w-3.5 h-3.5 text-[var(--accent)]" />
                       <span>题面 · 点击纸面或空格翻看朱批</span>
                     </span>
                   </div>
 
                   {/* Front Body */}
                   <div className="py-8 space-y-5 my-auto">
-                    <div className="text-xs tracking-[0.12em] text-[#8A7662] font-serif">
+                    <div className="text-xs tracking-[0.12em] text-[var(--text-subtle)] font-serif">
                       {currentCard.frontSubtitle}
                     </div>
-                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[#2A2016] tracking-tight leading-snug">
+                    <h3 className="font-serif font-bold text-xl sm:text-2xl text-[var(--text-main)] tracking-tight leading-snug">
                       {currentCard.frontTitle}
                     </h3>
-                    <div className="song-marginalia-note font-serif text-base sm:text-lg text-[#2A2016] leading-loose">
+                    <div className="song-marginalia-note font-serif text-base sm:text-lg text-[var(--text-main)] leading-loose">
                       {onOpenReference ? (
                         <AnnotatedText
                           text={currentCard.frontContent}
@@ -715,8 +715,8 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                   </div>
 
                   {/* Front Footer */}
-                  <div className="pt-4 border-t border-[#E8DBC5] flex items-center justify-between flex-wrap gap-2 text-xs">
-                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-[#6B5644] font-serif">
+                  <div className="pt-4 border-t border-[var(--card-border-subtle)] flex items-center justify-between flex-wrap gap-2 text-xs">
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-1 text-[var(--text-muted)] font-serif">
                       {currentCard.tags.map((t, i) => (
                         <React.Fragment key={t}>
                           {i > 0 && <span className="opacity-45">·</span>}
@@ -724,7 +724,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                         </React.Fragment>
                       ))}
                     </div>
-                    <span className="text-[#A6281D] font-serif font-semibold">
+                    <span className="text-[var(--accent)] font-serif font-semibold">
                       翻看朱批解析 →
                     </span>
                   </div>
@@ -734,22 +734,22 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 <div className="flashcard-face flashcard-face-back song-sheet min-h-[400px] p-6 sm:p-8 sm:pr-12 relative flex flex-col justify-between select-none">
                   <div
                     aria-hidden="true"
-                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[#A6281D] opacity-65 pointer-events-none"
+                    className="hidden sm:block absolute top-8 right-4 vertical-marginalia text-[11px] font-serif text-[var(--accent)] opacity-65 pointer-events-none"
                   >
                     经方温习笺 · 朱批解析
                   </div>
 
                   {/* Top Hairlined Indicator */}
-                  <div className="flex items-center justify-between border-b border-[#E8DBC5] pb-3.5 gap-2 flex-wrap">
+                  <div className="flex items-center justify-between border-b border-[var(--card-border-subtle)] pb-3.5 gap-2 flex-wrap">
                     <div className="flex items-center gap-2.5">
                       <span className="vermilion-stamp px-1.5 py-0.5 text-[11px]">朱批</span>
-                      <span className="text-xs font-serif font-bold text-[#2A2016]">
+                      <span className="text-xs font-serif font-bold text-[var(--text-main)]">
                         {currentCard.frontTitle}
                       </span>
                     </div>
 
-                    <span className="text-xs text-[#6B5644] inline-flex items-center gap-1.5 font-serif">
-                      <RotateCw className="w-3.5 h-3.5 text-[#A6281D]" />
+                    <span className="text-xs text-[var(--text-muted)] inline-flex items-center gap-1.5 font-serif">
+                      <RotateCw className="w-3.5 h-3.5 text-[var(--accent)]" />
                       <span>解析 · 点击纸面或空格翻回题面</span>
                     </span>
                   </div>
@@ -757,13 +757,13 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                   {/* Back Body */}
                   <div className="py-6 space-y-6 my-auto">
                     <div className="space-y-2.5">
-                      <div className="text-xs font-serif font-bold tracking-[0.12em] text-[#6B5644]">
+                      <div className="text-xs font-serif font-bold tracking-[0.12em] text-[var(--text-muted)]">
                         核心义理 · 组成主治
                       </div>
-                      <h4 className="font-serif font-bold text-lg sm:text-xl text-[#2A2016] leading-snug">
+                      <h4 className="font-serif font-bold text-lg sm:text-xl text-[var(--text-main)] leading-snug">
                         {currentCard.backTitle}
                       </h4>
-                      <p className="text-sm sm:text-[15px] font-serif text-[#4A3B2C]">
+                      <p className="text-sm sm:text-[15px] font-serif text-[var(--text-muted)]">
                         {onOpenReference ? (
                           <AnnotatedText
                             text={currentCard.backAnalysis}
@@ -776,11 +776,11 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                     </div>
 
                     <div className="song-marginalia-note">
-                      <div className="text-xs font-serif font-bold text-[#A6281D] tracking-[0.14em] flex items-center gap-2">
+                      <div className="text-xs font-serif font-bold text-[var(--accent)] tracking-[0.14em] flex items-center gap-2">
                         <span className="song-kicker-mark" aria-hidden="true" />
                         <span>倪海厦先生临证心法</span>
                       </div>
-                      <p className="text-sm sm:text-[15px] font-serif text-[#2A2016]">
+                      <p className="text-sm sm:text-[15px] font-serif text-[var(--text-main)]">
                         {onOpenReference ? (
                           <AnnotatedText
                             text={currentCard.niInsights}
@@ -794,11 +794,11 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                   </div>
 
                   {/* Back Footer */}
-                  <div className="pt-4 border-t border-[#E8DBC5] flex items-center justify-between flex-wrap gap-2 text-xs">
-                    <span className="text-[#6B5644] font-serif">
+                  <div className="pt-4 border-t border-[var(--card-border-subtle)] flex items-center justify-between flex-wrap gap-2 text-xs">
+                    <span className="text-[var(--text-muted)] font-serif">
                       点击文内朱砂/青黛虚线词可直开「朱批浮笺」
                     </span>
-                    <span className="text-[#A6281D] font-serif font-semibold">
+                    <span className="text-[var(--accent)] font-serif font-semibold">
                       ← 翻回题面
                     </span>
                   </div>
@@ -808,20 +808,20 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
 
             {/* SM-2 4-Grade Spaced Repetition Recall Bar */}
             {srsPreviews && (
-              <div className="border border-[#D8C6A8] bg-[#FBF6EB] p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-serif text-[#6B5644]">
+              <div className="border border-[var(--card-border)] bg-[var(--card-bg)] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2 text-[11px] font-serif text-[var(--text-muted)]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="song-kicker-mark" aria-hidden="true" />
-                    <span className="font-bold text-[#2A2016]">SM-2 熟练度评分</span>
+                    <span className="font-bold text-[var(--text-main)]">SM-2 熟练度评分</span>
                     <span>（翻面后可按键盘 1–4 快捷评分）</span>
                   </span>
                   {currentSrs ? (
-                    <span className="font-mono tabular-nums text-[#8A7662]">
+                    <span className="font-mono tabular-nums text-[var(--text-subtle)]">
                       已复习 {currentSrs.repetitions} 次 · 易度 {currentSrs.easeFactor} · 下次{' '}
                       {formatIntervalLabel(currentSrs.intervalDays)}
                     </span>
                   ) : (
-                    <span className="text-[#8A7662]">新笺 · 首次背诵</span>
+                    <span className="text-[var(--text-subtle)]">新笺 · 首次背诵</span>
                   )}
                 </div>
 
@@ -832,25 +832,25 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                         grade: 1 as SrsGrade,
                         label: '重来',
                         sub: srsPreviews[1],
-                        cls: 'border-[#A6281D]/60 text-[#A6281D] hover:bg-[#A6281D] hover:text-[#FBF6EB]',
+                        cls: 'border-[var(--accent-border)] text-[var(--accent)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)]',
                       },
                       {
                         grade: 2 as SrsGrade,
                         label: '困难',
                         sub: srsPreviews[2],
-                        cls: 'border-[#B45309]/60 text-[#B45309] hover:bg-[#B45309] hover:text-[#FBF6EB]',
+                        cls: 'border-[var(--gold-border)] text-[var(--gold)] hover:bg-[var(--gold-solid)] hover:text-[var(--accent-on-solid)]',
                       },
                       {
                         grade: 3 as SrsGrade,
                         label: '良好',
                         sub: srsPreviews[3],
-                        cls: 'border-[#2C6A4F]/60 text-[#2C6A4F] hover:bg-[#2C6A4F] hover:text-[#FBF6EB]',
+                        cls: 'border-[var(--jade-border)] text-[var(--jade)] hover:bg-[var(--jade-solid)] hover:text-[var(--accent-on-solid)]',
                       },
                       {
                         grade: 4 as SrsGrade,
                         label: '轻松',
                         sub: srsPreviews[4],
-                        cls: 'border-[#2A2016]/50 text-[#2A2016] hover:bg-[#2A2016] hover:text-[#FBF6EB]',
+                        cls: 'border-[var(--card-border)] text-[var(--text-main)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)]',
                       },
                     ] as const
                   ).map(opt => (
@@ -858,7 +858,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                       key={opt.grade}
                       type="button"
                       onClick={() => handleRateCard(opt.grade)}
-                      className={`px-3 py-2 border bg-[#F4EBD9]/45 transition-colors flex flex-col items-center justify-center gap-0.5 ${opt.cls}`}
+                      className={`px-3 py-2 border bg-[var(--bg-surface-soft)] transition-colors flex flex-col items-center justify-center gap-0.5 ${opt.cls}`}
                     >
                       <span className="text-xs sm:text-sm font-serif font-bold inline-flex items-center gap-1.5">
                         <span className="font-mono text-[10px] opacity-65">[{opt.grade}]</span>
@@ -878,9 +878,9 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
               <button
                 type="button"
                 onClick={handlePrev}
-                className="px-3.5 py-2 bg-[#FBF6EB] border border-[#D8C6A8] hover:border-[#A6281D] hover:bg-[#F4EBD9] text-xs sm:text-sm font-serif text-[#2A2016] inline-flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] text-xs sm:text-sm font-serif text-[var(--text-main)] inline-flex items-center gap-1.5 transition-colors"
               >
-                <ChevronLeft className="w-4 h-4 text-[#6B5644]" />
+                <ChevronLeft className="w-4 h-4 text-[var(--text-muted)]" />
                 <span>上一笺</span>
               </button>
 
@@ -888,9 +888,9 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                 <button
                   type="button"
                   onClick={() => setIsFlipped(f => !f)}
-                  className="px-3.5 py-2 bg-[#FBF6EB] border border-[#D8C6A8] hover:border-[#A6281D] hover:bg-[#F4EBD9] text-xs sm:text-sm font-serif text-[#2A2016] inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 bg-[var(--card-bg)] border border-[var(--card-border)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] text-xs sm:text-sm font-serif text-[var(--text-main)] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <RotateCw className="w-3.5 h-3.5 text-[#A6281D]" />
+                  <RotateCw className="w-3.5 h-3.5 text-[var(--accent)]" />
                   <span>{isFlipped ? '翻回题面' : '翻看朱批'}</span>
                 </button>
 
@@ -903,7 +903,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
                       setCurrentIndex(0);
                     }}
                     title="移除此自定义朱批复习卡"
-                    className="px-2.5 py-2 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] hover:text-[#A6281D] text-xs font-serif text-[#8A7662] inline-flex items-center gap-1 transition-colors"
+                    className="px-2.5 py-2 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] hover:text-[var(--accent)] text-xs font-serif text-[var(--text-subtle)] inline-flex items-center gap-1 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span className="hidden sm:inline">移除</span>
@@ -914,7 +914,7 @@ export const StudyFlashcards: React.FC<StudyFlashcardsProps> = ({ onOpenReferenc
               <button
                 type="button"
                 onClick={handleNext}
-                className="px-4 py-2 bg-[#A6281D] border border-[#A6281D] hover:bg-[#8F2016] text-[#FBF6EB] text-xs sm:text-sm font-serif font-medium inline-flex items-center gap-1.5 transition-colors"
+                className="px-4 py-2 bg-[var(--accent-solid)] border border-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-on-solid)] text-xs sm:text-sm font-serif font-medium inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>跳过 / 下一笺</span>
                 <ChevronRight className="w-4 h-4" />

@@ -9,7 +9,8 @@ import {
 } from '../data/acupointPairing';
 import { acupunctureData } from '../data/acupuncture';
 import { ReferenceTarget } from './ReferenceDrawer';
-import { ArrowUpRight, Compass, Layers, Repeat, Zap, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Compass, Layers, Repeat, Zap, Sparkles, ClipboardPlus, Check } from 'lucide-react';
+import { pinAcupointToCase } from '../utils/clinicalCaseSession';
 
 interface AcupointPairingStudioProps {
   onSelectPointByName: (pointName: string) => void;
@@ -34,11 +35,29 @@ export const AcupointPairingStudio: React.FC<AcupointPairingStudioProps> = ({
   const [selectedMeridian, setSelectedMeridian] = useState<string>(WUSHU_MERIDIANS[0].meridian);
   const [condition, setCondition] = useState<'deficiency' | 'excess'>('deficiency');
   const [yuanLuoHostMode, setYuanLuoHostMode] = useState<'yinHost' | 'yangHost'>('yinHost');
+  const [pinnedNotice, setPinnedNotice] = useState<string | null>(null);
 
   const wushuResult = useMemo(
     () => deduceWuShuMotherChild(selectedMeridian, condition),
     [selectedMeridian, condition]
   );
+
+  const handlePinWushuPoints = () => {
+    const modeLabel = condition === 'deficiency' ? '虚则补母' : '实则泻子';
+    pinAcupointToCase({
+      name: wushuResult.primaryPoint,
+      meridian: wushuResult.meridianRow.shortName,
+      methodNote: `五输${modeLabel}·本经主穴`,
+    });
+    pinAcupointToCase({
+      name: wushuResult.crossMeridianPoint,
+      meridian: wushuResult.crossMeridianName,
+      methodNote: `五输${modeLabel}·他经配穴`,
+    });
+    const key = `${selectedMeridian}-${condition}`;
+    setPinnedNotice(key);
+    window.setTimeout(() => setPinnedNotice(prev => (prev === key ? null : prev)), 2000);
+  };
 
   const handleOpenPoint = (name: string) => {
     const resolved = findAcupointId(name);
@@ -213,13 +232,32 @@ export const AcupointPairingStudio: React.FC<AcupointPairingStudioProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[var(--bg-surface-soft)] p-4 space-y-2">
-                <div className="text-[11px] font-serif font-bold text-[var(--accent)]">
-                  迎随补泻与实操口诀
+              <div className="bg-[var(--bg-surface-soft)] p-4 flex flex-col justify-between gap-3">
+                <div className="space-y-2">
+                  <div className="text-[11px] font-serif font-bold text-[var(--accent)]">
+                    迎随补泻与实操口诀
+                  </div>
+                  <p className="text-xs font-serif text-[var(--text-main)] leading-relaxed">
+                    {wushuResult.needleGuidance}
+                  </p>
                 </div>
-                <p className="text-xs font-serif text-[var(--text-main)] leading-relaxed">
-                  {wushuResult.needleGuidance}
-                </p>
+                <button
+                  type="button"
+                  onClick={handlePinWushuPoints}
+                  className="self-start px-3 py-1.5 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--jade)] hover:text-[var(--jade)] text-xs font-serif font-bold text-[var(--text-main)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  {pinnedNotice === `${selectedMeridian}-${condition}` ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span className="text-[var(--jade)]">主配两穴已入案笺</span>
+                    </>
+                  ) : (
+                    <>
+                      <ClipboardPlus className="w-3.5 h-3.5 text-[var(--jade)]" />
+                      <span>将主配两穴加入案笺</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 

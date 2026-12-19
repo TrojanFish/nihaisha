@@ -50,11 +50,11 @@ export const BookmarkButton: React.FC<BookmarkButtonProps> = ({
         compact ? 'px-2.5 py-1.5' : 'px-3 py-1.5'
       } ${
         saved
-          ? 'border-[#A6281D]/50 bg-[#A6281D]/[0.08] text-[#A6281D]'
-          : 'border-[#D8C6A8] bg-[#F4EBD9]/50 text-[#6B5644] hover:border-[#A6281D] hover:text-[#A6281D]'
+          ? 'border-[var(--accent-border)] bg-[var(--accent-solid)]/[0.08] text-[var(--accent)]'
+          : 'border-[var(--card-border)] bg-[var(--bg-surface-soft)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
       }`}
     >
-      <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-[#A6281D] text-[#A6281D]' : ''}`} />
+      <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-[var(--accent)] text-[var(--accent)]' : ''}`} />
       <span>{saved ? '已收藏' : '收藏'}</span>
     </button>
   );

@@ -70,7 +70,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         type="button"
         onClick={install}
         title="安装至桌面，支持离线研读"
-        className={`border border-[#A6281D]/60 bg-[#FBF6EB] hover:bg-[#A6281D] hover:text-[#FBF6EB] text-[#A6281D] font-serif font-bold inline-flex items-center gap-1.5 transition-colors ${
+        className={`border border-[var(--accent-border)] bg-[var(--card-bg)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-on-solid)] text-[var(--accent)] font-serif font-bold inline-flex items-center gap-1.5 transition-colors ${
           compact ? 'px-2.5 py-1 text-xs' : 'px-3 py-1.5 text-xs'
         }`}
       >
@@ -86,7 +86,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="px-2.5 py-1 border border-[#D8C6A8] bg-[#FBF6EB] hover:border-[#A6281D] text-[#6B5644] hover:text-[#A6281D] text-xs font-serif font-bold inline-flex items-center gap-1 transition-colors"
+          className="px-2.5 py-1 border border-[var(--card-border)] bg-[var(--card-bg)] hover:border-[var(--accent)] text-[var(--text-muted)] hover:text-[var(--accent)] text-xs font-serif font-bold inline-flex items-center gap-1 transition-colors"
         >
           <Download className="w-3.5 h-3.5" />
           <span>添加到主屏幕</span>
@@ -100,21 +100,21 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
           >
             <div className="w-full max-w-sm song-sheet p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D8C6A8] pb-3">
+              <div className="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
                 <span className="vermilion-stamp text-xs">iOS 安装指引</span>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
                   aria-label="关闭指引"
-                  className="p-1 text-[#6B5644] hover:text-[#A6281D]"
+                  className="p-1 text-[var(--text-muted)] hover:text-[var(--accent)]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <h3 className="font-serif font-bold text-base text-[#2A2016]">
+              <h3 className="font-serif font-bold text-base text-[var(--text-main)]">
                 将「倪海厦经方书房」添加到桌面
               </h3>
-              <ol className="text-xs sm:text-sm font-serif text-[#4A3B2C] space-y-2 leading-relaxed list-decimal pl-5">
+              <ol className="text-xs sm:text-sm font-serif text-[var(--text-muted)] space-y-2 leading-relaxed list-decimal pl-5">
                 <li>轻点 Safari 底部工具栏的「分享」按钮。</li>
                 <li>向下滑动菜单，选择「添加到主屏幕」。</li>
                 <li>点击右上角「添加」，即可全屏离线研读。</li>
@@ -122,7 +122,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full py-2 bg-[#A6281D] text-[#FBF6EB] text-xs font-serif font-bold hover:bg-[#8F2016] transition-colors"
+                className="w-full py-2 bg-[var(--accent-solid)] text-[var(--accent-on-solid)] text-xs font-serif font-bold hover:bg-[var(--accent-hover)] transition-colors"
               >
                 知道了
               </button>

@@ -1540,6 +1540,875 @@ export const HERB_PHARMACOLOGY_MAP: Record<string, HerbPharmacologyEntry> = {
       },
     ],
   },
+  山药: {
+    baseName: '山药',
+    latinName: 'Dioscorea polystachya Turcz.',
+    chemicalClass: '多糖类 · 甾体皂苷类 · 尿囊素',
+    activeCompounds: [
+      { name: '薯蓣皂苷元', english: 'Diosgenin' },
+      { name: '尿囊素', english: 'Allantoin' },
+      { name: '山药多糖', english: 'Dioscorea polysaccharides' },
+    ],
+    mechanisms: [
+      '促进胃肠黏膜修复与肠道益生菌增殖，改善胰岛素敏感性并调节细胞免疫稳态（肾气丸、薯蓣丸）',
+    ],
+    references: [
+      {
+        authors: 'Li Y, Ji S, Xu T, et al.',
+        year: 2023,
+        title: 'Chinese yam (Dioscorea): Nutritional value, beneficial effects, and food and pharmaceutical applications',
+        journal: 'Trends in Food Science & Technology, 134: 29–40',
+        keyFinding: '系统综述山药多糖、尿囊素与薯蓣皂苷在护胃肠、降糖及免疫调节中的作用。',
+      },
+    ],
+  },
+  山茱萸: {
+    baseName: '山茱萸',
+    latinName: 'Cornus officinalis Siebold & Zucc.',
+    chemicalClass: '环烯醚萜苷类 · 有机酸类 · 鞣质',
+    activeCompounds: [
+      { name: '马钱苷', english: 'Loganin' },
+      { name: '莫诺苷', english: 'Morroniside' },
+      { name: '熊果酸', english: 'Ursolic acid' },
+    ],
+    mechanisms: [
+      '抑制肾小球系膜细胞炎症与肾小管氧化应激，改善糖尿病肾病微血管损伤并增强神经突触可塑性（金匮肾气丸）',
+    ],
+    references: [
+      {
+        authors: 'Huang J, Zhang Y, Dong L, et al.',
+        year: 2018,
+        title: 'Ethnopharmacology, phytochemistry, and pharmacology of Cornus officinalis Sieb. et Zucc.',
+        journal: 'Journal of Ethnopharmacology, 213: 280–301',
+        keyFinding: '证实莫诺苷与马钱苷为山茱萸护肾、降糖与神经保护的核心活性成分。',
+      },
+    ],
+  },
+  硫磺: {
+    baseName: '硫磺',
+    latinName: 'Sulfur (Natural Elemental Sulfur)',
+    chemicalClass: '无机单质硫及微量硫化物',
+    activeCompounds: [
+      { name: '单质硫', english: 'Elemental sulfur (S₈)' },
+      { name: '内源性硫化氢前体', english: 'Hydrogen sulfide (H₂S) donor' },
+    ],
+    mechanisms: [
+      '外用可与皮肤脂质生成硫化氢与五硫磺酸而广谱杀灭疥螨真菌；内服微量经肠道菌群转化为 H₂S 介导血管舒张与胃肠动力促进（《神农本草经》壮阳通便）',
+    ],
+    decoctionOrSafetyNote: '须选用纯度高、无砷汞杂质的天然生硫磺，严格控制用量并禁与芒硝（朴硝）同用（十九畏）。',
+    references: [
+      {
+        authors: 'Guo W, Cheng ZY, Zhu YZ.',
+        year: 2013,
+        title: 'Hydrogen sulfide and translational medicine',
+        journal: 'Acta Pharmacologica Sinica, 34(10): 1284–1291',
+        keyFinding: '揭示硫化氢作为第三大气体信号分子在血管扩张、线粒体能量代谢与细胞保护中的核心机制。',
+      },
+    ],
+  },
+  丹参: {
+    baseName: '丹参',
+    latinName: 'Salvia miltiorrhiza Bunge',
+    chemicalClass: '脂溶性二萜醌类 · 水溶性酚酸类',
+    activeCompounds: [
+      { name: '丹参酮 IIA', english: 'Tanshinone IIA' },
+      { name: '丹酚酸 B', english: 'Salvianolic acid B' },
+      { name: '隐丹参酮', english: 'Cryptotanshinone' },
+    ],
+    mechanisms: [
+      '抑制血小板聚集、扩张冠状动脉、减轻心肌缺血再灌注氧化应激并抑制肝星状细胞纤维化活化',
+    ],
+    decoctionOrSafetyNote: '与华法林或抗血小板药联用时可增强抗凝效应，临床合用须监测凝血指标（INR）。',
+    references: [
+      {
+        authors: 'MEIm XD, Cao YF, Che YY, et al.',
+        year: 2019,
+        title: 'Danshen: a phytochemical and pharmacological overview',
+        journal: 'Chinese Journal of Natural Medicines, 17(1): 59–80',
+        keyFinding: '全面总结丹参酮与丹酚酸类在改善微循环、抗心肌缺血及抗纤维化中的分子通路。',
+      },
+    ],
+  },
+  天门冬: {
+    baseName: '天门冬',
+    latinName: 'Asparagus cochinchinensis (Lour.) Merr.',
+    chemicalClass: '甾体皂苷类 · 多糖类 · 氨基酸',
+    activeCompounds: [
+      { name: '天冬皂苷', english: 'Asparanin A / Protodioscin' },
+      { name: '天门冬酰胺', english: 'Asparagine' },
+      { name: 'β-谷甾醇', english: 'β-Sitosterol' },
+    ],
+    mechanisms: [
+      '抑制呼吸道黏膜过度炎症渗出，润肺镇咳并提升肺泡与肠道上皮黏液屏障水合度',
+    ],
+    references: [
+      {
+        authors: 'Lee HA, Koh EK, Sung JE, et al.',
+        year: 2017,
+        title: 'Asparagus cochinchinensis stimulates release of nerve growth factor and inhibits airway inflammation',
+        journal: 'Journal of Ethnopharmacology, 206: 185–194',
+        keyFinding: '验证天门冬提取物在减轻气道炎症、抗氧化及神经神经营养支持方面的活性。',
+      },
+    ],
+  },
+  远志: {
+    baseName: '远志',
+    latinName: 'Polygala tenuifolia Willd.',
+    chemicalClass: '三萜皂苷类 · 寡糖酯类 · 呫吨酮类',
+    activeCompounds: [
+      { name: '细叶远志皂苷', english: 'Tenuifolin' },
+      { name: '远志寡糖酯', english: '3,6′-Disinapoyl sucrose (DISS)' },
+      { name: '远志呫吨酮 III', english: 'Polygalaxanthone III' },
+    ],
+    mechanisms: [
+      '抑制乙酰胆碱酯酶并上调脑源性神经营养因子（BDNF），兼具镇静安神、改善记忆及反射性祛痰作用',
+    ],
+    decoctionOrSafetyNote: '生品皂苷易刺激胃黏膜引起恶心，传统多甘草水制或去心以缓其燥烈。',
+    references: [
+      {
+        authors: 'Deng X, Zhao S, Liu X, et al.',
+        year: 2020,
+        title: 'Polygala tenuifolia: a source for anti-Alzheimer’s disease drugs',
+        journal: 'Pharmaceutical Biology, 58(1): 410–416',
+        keyFinding: '阐明细叶远志皂苷与寡糖酯在增强突触可塑性、抑制神经炎症及安神益智中的作用。',
+      },
+    ],
+  },
+  石菖蒲: {
+    baseName: '石菖蒲',
+    latinName: 'Acorus tatarinowii Schott',
+    chemicalClass: '挥发油苯丙素类',
+    activeCompounds: [
+      { name: 'β-细辛醚', english: 'β-Asarone' },
+      { name: 'α-细辛醚', english: 'α-Asarone' },
+      { name: '丁香酚', english: 'Eugenol' },
+    ],
+    mechanisms: [
+      '可穿透血脑屏障调节 GABA 与谷氨酸能神经传递，发挥镇静抗惊厥、芳香醒神开窍及促消化液分泌作用',
+    ],
+    decoctionOrSafetyNote: 'β-细辛醚长期大剂量具一定肝肾及遗传毒性风险，宜控制剂量且不宜久煎以保挥发油并避过度蓄积。',
+    references: [
+      {
+        authors: 'Chellian R, Pandy V, Mohamed Z.',
+        year: 2017,
+        title: 'Pharmacology and toxicology of α- and β-Asarone: A review of preclinical evidence',
+        journal: 'Phytomedicine, 32: 41–58',
+        keyFinding: '系统评估 α/β-细辛醚的中枢神经保护、抗癫痫机制及其剂量依赖性毒理边界。',
+      },
+    ],
+  },
+  牛膝: {
+    baseName: '牛膝',
+    latinName: 'Achyranthes bidentata Blume',
+    chemicalClass: '蜕皮甾酮类 · 三萜皂苷类 · 多糖类',
+    activeCompounds: [
+      { name: 'β-蜕皮甾酮', english: 'β-Ecdysterone' },
+      { name: '齐墩果酸皂苷', english: 'Oleanolic acid saponins' },
+      { name: '牛膝多糖', english: 'Achyranthes bidentata polysaccharides (ABPS)' },
+    ],
+    mechanisms: [
+      '促进软骨细胞增殖与成骨分化、改善下肢微循环血流并抑制关节滑膜破骨炎症因子（引药下行之现代阐释）',
+    ],
+    decoctionOrSafetyNote: '具兴奋子宫平滑肌作用，妊娠期慎用或禁用。',
+    references: [
+      {
+        authors: 'He X, Wang X, Fang J, et al.',
+        year: 2017,
+        title: 'The genus Achyranthes: A review on traditional uses, phytochemistry, and pharmacological activities',
+        journal: 'Journal of Ethnopharmacology, 203: 260–278',
+        keyFinding: '证实蜕皮甾酮与牛膝多糖在保护骨关节软骨、促进周围神经再生及抗血栓中的核心作用。',
+      },
+    ],
+  },
+  杜仲: {
+    baseName: '杜仲',
+    latinName: 'Eucommia ulmoides Oliv.',
+    chemicalClass: '木脂素类 · 环烯醚萜类 · 酚酸类',
+    activeCompounds: [
+      { name: '松脂醇二葡萄糖苷', english: 'Pinoresinol diglucoside (PDG)' },
+      { name: '京尼平苷酸', english: 'Geniposidic acid' },
+      { name: '绿原酸', english: 'Chlorogenic acid' },
+    ],
+    mechanisms: [
+      '通过调控内皮一氧化氮与肾素-血管紧张素系统温和降压，并促进成骨细胞分化与胶原合成以强筋壮骨',
+    ],
+    references: [
+      {
+        authors: 'He X, Wang J, Li M, et al.',
+        year: 2014,
+        title: 'Eucommia ulmoides Oliv.: Ethnopharmacology, phytochemistry and pharmacology of an important traditional Chinese medicine',
+        journal: 'Journal of Ethnopharmacology, 151(1): 78–92',
+        keyFinding: '明确松脂醇二葡萄糖苷与京尼平苷酸在降血压、抗骨质疏松及保护腰膝肌腱中的药理基础。',
+      },
+    ],
+  },
+  巴戟天: {
+    baseName: '巴戟天',
+    latinName: 'Morinda officinalis F.C.How',
+    chemicalClass: '寡糖类 · 环烯醚萜苷类 · 蒽醌类',
+    activeCompounds: [
+      { name: '耐斯糖（巴戟天寡糖）', english: 'Nystose / Bajijiasu' },
+      { name: '水晶兰苷', english: 'Monotropein' },
+      { name: '甲基异茜草素', english: 'Rubiadin-1-methyl ether' },
+    ],
+    mechanisms: [
+      '调节下丘脑-垂体-性腺轴及海马 5-HT 能神经通路，兼具抗骨质疏松、抗抑郁及改善生殖内分泌功能',
+    ],
+    references: [
+      {
+        authors: 'Zhang JH, Xin HL, Xu YM, et al.',
+        year: 2018,
+        title: 'Morinda officinalis How. – A comprehensive review of traditional uses, phytochemistry and pharmacology',
+        journal: 'Journal of Ethnopharmacology, 213: 230–255',
+        keyFinding: '系统验证巴戟天寡糖与水晶兰苷在抗骨丢失、抗抑郁及神经内分泌调节中的药效。',
+      },
+    ],
+  },
+  枸杞子: {
+    baseName: '枸杞子',
+    latinName: 'Lycium barbarum L.',
+    chemicalClass: '多糖类 · 类胡萝卜素 · 甜菜碱',
+    activeCompounds: [
+      { name: '枸杞多糖', english: 'Lycium barbarum polysaccharides (LBP)' },
+      { name: '玉米黄质二棕榈酸酯', english: 'Zeaxanthin dipalmitate' },
+      { name: '甜菜碱', english: 'Betaine' },
+    ],
+    mechanisms: [
+      '保护视网膜光感受器与黄斑区免受蓝光氧化损伤，改善肝脏脂质代谢并增强巨噬细胞与 T 细胞免疫稳态',
+    ],
+    references: [
+      {
+        authors: 'Ma ZF, Zhang H, Teh SS, et al.',
+        year: 2019,
+        title: 'Goji berries as a potential natural antioxidant medicine: An insight into their molecular mechanisms of action',
+        journal: 'Oxidative Medicine and Cellular Longevity, 2019: 2437397',
+        keyFinding: '阐明枸杞多糖与玉米黄质在护眼明目、保肝抗脂变及抗氧化衰老中的分子机制。',
+      },
+    ],
+  },
+  车前子: {
+    baseName: '车前子',
+    latinName: 'Plantago asiatica L.',
+    chemicalClass: '苯乙醇苷类 · 环烯醚萜类 · 黏液多糖',
+    activeCompounds: [
+      { name: '毛蕊花糖苷', english: 'Acteoside (Verbascoside)' },
+      { name: '京尼平苷酸', english: 'Geniposidic acid' },
+      { name: '车前子多糖', english: 'Plantago mucilage polysaccharides' },
+    ],
+    mechanisms: [
+      '增加肾脏水钠排泄与尿酸清除，同时黏液多糖吸收肠腔多余水分而发挥双向利水实大便效应',
+    ],
+    decoctionOrSafetyNote: '因富含遇水膨胀黏液质，入汤剂须纱布包煎以防糊锅。',
+    references: [
+      {
+        authors: 'Adom MB, Taher M, Mutalabisin MF, et al.',
+        year: 2017,
+        title: 'Chemical constituents and medical benefits of Plantago major',
+        journal: 'Biomedicine & Pharmacotherapy, 96: 348–360',
+        keyFinding: '验证苯乙醇苷与黏液多糖在利尿通淋、降尿酸及肠道屏障保护中的作用。',
+      },
+    ],
+  },
+  独活: {
+    baseName: '独活',
+    latinName: 'Angelica pubescens Maxim. f. biserrata Shan et Yuan',
+    chemicalClass: '香豆素类 · 挥发油类',
+    activeCompounds: [
+      { name: '蛇床子素', english: 'Osthole' },
+      { name: '二氢欧山芹醇当归酸酯', english: 'Columbianadin' },
+      { name: '欧前胡素', english: 'Imperatorin' },
+    ],
+    mechanisms: [
+      '阻断 TRPV1 痛觉通道并抑制滑膜 COX-2 / PGE₂ 炎症级联，针对下肢腰膝风寒湿痹产生显著镇痛抗炎效应',
+    ],
+    references: [
+      {
+        authors: 'Lu Y, Wu H, Yu X, et al.',
+        year: 2020,
+        title: 'Traditional Chinese medicine of Angelicae pubescentis radix: A review of phytochemistry, pharmacology and pharmacokinetics',
+        journal: 'Frontiers in Pharmacology, 11: 335',
+        keyFinding: '证实独活香豆素类是抗风湿镇痛、护软骨与抑制神经源性炎症的主要物质基础。',
+      },
+    ],
+  },
+  羌活: {
+    baseName: '羌活',
+    latinName: 'Notopterygium incisum Ting ex H.T.Chang',
+    chemicalClass: '香豆素类 · 挥发油类 · 酚酸类',
+    activeCompounds: [
+      { name: '羌活醇', english: 'Notopterol' },
+      { name: '异欧前胡素', english: 'Isoimperatorin' },
+      { name: '阿魏酸', english: 'Ferulic acid' },
+    ],
+    mechanisms: [
+      '抑制外周及中枢致热炎症介质释放并改善脑血管与颈肩肌群微循环，解热镇痛、祛风除湿（太阳项背强痛）',
+    ],
+    references: [
+      {
+        authors: 'Azietaku JT, Ma H, Yu XA, et al.',
+        year: 2017,
+        title: 'A review of the ethnopharmacology, phytochemistry and pharmacology of Notopterygium incisum',
+        journal: 'Journal of Ethnopharmacology, 202: 241–255',
+        keyFinding: '阐明羌活醇与异欧前胡素在解热、抗风湿镇痛及抗心律失常中的多靶点机制。',
+      },
+    ],
+  },
+  天麻: {
+    baseName: '天麻',
+    latinName: 'Gastrodia elata Blume',
+    chemicalClass: '酚苷类 · 多糖类',
+    activeCompounds: [
+      { name: '天麻素', english: 'Gastrodin' },
+      { name: '对羟基苯甲醇', english: '4-Hydroxybenzyl alcohol' },
+      { name: '巴利森苷', english: 'Parishin A' },
+    ],
+    mechanisms: [
+      '扩张椎基底动脉与脑微血管、抑制神经元过度兴奋性毒性，缓解眩晕、偏头痛与抽搐痉挛',
+    ],
+    references: [
+      {
+        authors: 'Liu Y, Gao J, Peng M, et al.',
+        year: 2018,
+        title: 'A review on central nervous system effects of gastrodin',
+        journal: 'Frontiers in Pharmacology, 9: 24',
+        keyFinding: '系统证实天麻素通过调节神经递质与微循环改善眩晕、偏头痛及神经退行性病变。',
+      },
+    ],
+  },
+  木香: {
+    baseName: '木香',
+    latinName: 'Aucklandia lappa DC.',
+    chemicalClass: '倍半萜内酯类 · 挥发油',
+    activeCompounds: [
+      { name: '木香烃内酯', english: 'Costunolide' },
+      { name: '去氢木香内酯', english: 'Dehydrocostus lactone' },
+    ],
+    mechanisms: [
+      '解除胃肠平滑肌痉挛、促进胆汁分泌与胃排空，并抑制幽门螺杆菌及肠道炎症因子 NF-κB 活化',
+    ],
+    decoctionOrSafetyNote: '行气止痛宜后下以存挥发油；煨木香则挥发油减半而增强涩肠止泻之功。',
+    references: [
+      {
+        authors: 'Kim DY, Choi BY.',
+        year: 2019,
+        title: 'Costunolide—A bioactive sesquiterpene lactone with diverse therapeutic potential',
+        journal: 'International Journal of Molecular Sciences, 20(12): 2926',
+        keyFinding: '验证木香烃内酯与去氢木香内酯在胃肠解痉、护胃黏膜与抗炎中的核心机制。',
+      },
+    ],
+  },
+  菟丝子: {
+    baseName: '菟丝子',
+    latinName: 'Cuscuta chinensis Lam.',
+    chemicalClass: '黄酮类 · 木脂素类 · 多糖',
+    activeCompounds: [
+      { name: '金丝桃苷', english: 'Hyperoside' },
+      { name: '山奈酚', english: 'Kaempferol' },
+      { name: '槲皮素', english: 'Quercetin' },
+    ],
+    mechanisms: [
+      '调节生殖内分泌激素受体并保护睾丸生精上皮与卵巢颗粒细胞免受氧化应激损伤，同时具护肝明目活性',
+    ],
+    references: [
+      {
+        authors: 'Donnapee S, Li J, Yang X, et al.',
+        year: 2014,
+        title: 'Cuscuta chinensis Lam.: A systematic review on ethnopharmacology, phytochemistry and pharmacology of an important traditional herbal medicine',
+        journal: 'Journal of Ethnopharmacology, 157: 292–308',
+        keyFinding: '证实菟丝子黄酮在改善生殖内分泌、抗骨质疏松与肝脏保护中的药理证据。',
+      },
+    ],
+  },
+  肉苁蓉: {
+    baseName: '肉苁蓉',
+    latinName: 'Cistanche deserticola Y.C.Ma',
+    chemicalClass: '苯乙醇苷类 · 环烯醚萜类 · 低聚糖',
+    activeCompounds: [
+      { name: '松果菊苷', english: 'Echinacoside' },
+      { name: '毛蕊花糖苷', english: 'Acteoside' },
+      { name: '半乳糖醇', english: 'Galactitol' },
+    ],
+    mechanisms: [
+      '半乳糖醇增加肠腔渗透压温和润肠通便而不伤正气；松果菊苷具神经保护、抗疲劳及改善骨代谢作用',
+    ],
+    references: [
+      {
+        authors: 'Song Y, Zeng K, Jiang Y, Tu P.',
+        year: 2021,
+        title: 'Cistanches Herba, from an endangered species to a big brand of Chinese medicine',
+        journal: 'Medicinal Research Reviews, 41(3): 1539–1577',
+        keyFinding: '系统阐明肉苁蓉苯乙醇苷与半乳糖醇在神经保护、抗衰老与温和通便中的协同机理。',
+      },
+    ],
+  },
+  蛇床子: {
+    baseName: '蛇床子',
+    latinName: 'Cnidium monnieri (L.) Cuss.',
+    chemicalClass: '香豆素类 · 挥发油',
+    activeCompounds: [
+      { name: '蛇床子素', english: 'Osthole' },
+      { name: '欧前胡素', english: 'Imperatorin' },
+      { name: '佛手柑内酯', english: 'Bergapten' },
+    ],
+    mechanisms: [
+      '显著抑制皮肤真菌、滴虫及肥大细胞组胺释放以止痒杀虫（蛇床子散），并促进骨形成与外周微血管舒张',
+    ],
+    references: [
+      {
+        authors: 'Li YM, Jia M, Li HQ, et al.',
+        year: 2015,
+        title: 'Cnidium monnieri: A review of traditional uses, phytochemical and ethnopharmacological properties',
+        journal: 'American Journal of Chinese Medicine, 43(5): 835–877',
+        keyFinding: '验证蛇床子素抗皮肤瘙痒、抗菌抗真菌、促成骨及抗炎的药理谱。',
+      },
+    ],
+  },
+  玉竹: {
+    baseName: '玉竹',
+    latinName: 'Polygonatum odoratum (Mill.) Druce',
+    chemicalClass: '甾体皂苷类 · 高异黄酮类 · 多糖',
+    activeCompounds: [
+      { name: '玉竹多糖', english: 'Polygonatum odoratum polysaccharides' },
+      { name: '高异黄酮', english: 'Homoisoflavanones' },
+    ],
+    mechanisms: [
+      '提高胰岛素敏感性、改善糖脂代谢紊乱并滋润肺胃黏膜减轻干咳口渴（萎蕤汤）',
+    ],
+    references: [
+      {
+        authors: 'Zhao P, Zhao C, Li X, et al.',
+        year: 2018,
+        title: 'The genus Polygonatum: A review of ethnopharmacology, phytochemistry and pharmacology',
+        journal: 'Journal of Ethnopharmacology, 214: 274–291',
+        keyFinding: '总结玉竹多糖与高异黄酮在降血糖、免疫调节与润肺抗炎中的证据。',
+      },
+    ],
+  },
+  决明子: {
+    baseName: '决明子',
+    latinName: 'Cassia obtusifolia L.',
+    chemicalClass: '蒽醌类 · 萘并吡喃酮类',
+    activeCompounds: [
+      { name: '橙黄决明素', english: 'Aurantio-obtusin' },
+      { name: '大黄酚', english: 'Chrysophanol' },
+      { name: '红镰霉素龙胆二糖苷', english: 'Rubrofusarin gentiobioside' },
+    ],
+    mechanisms: [
+      '调节肝脏脂质代谢、轻度促进结肠蠕动润便，并改善眼底微循环与降低眼压及血压',
+    ],
+    references: [
+      {
+        authors: 'Dong X, Fu J, Yin X, et al.',
+        year: 2017,
+        title: 'Cassiae semen: A review of its phytochemistry and pharmacology',
+        journal: 'Molecular Medicine Reports, 16(3): 2331–2346',
+        keyFinding: '明确橙黄决明素在调血脂、护肝明目与温和缓泻中的主要药效。',
+      },
+    ],
+  },
+  天花粉: {
+    baseName: '天花粉',
+    latinName: 'Trichosanthes kirilowii Maxim.',
+    chemicalClass: '蛋白质类 · 皂苷类 · 多糖类',
+    activeCompounds: [
+      { name: '天花粉蛋白', english: 'Trichosanthin (TCS)' },
+      { name: '瓜氨酸', english: 'Citrulline' },
+      { name: '天花粉多糖', english: 'Trichosanthes polysaccharides' },
+    ],
+    mechanisms: [
+      '显著促进唾液分泌与胰岛 β 细胞保护以清热生津止渴（柴胡桂枝干姜汤、栝楼瞿麦丸），并具抗炎排脓活性',
+    ],
+    decoctionOrSafetyNote: '天花粉蛋白具兴奋子宫及致流产风险，妊娠期严禁使用；传统十八反忌与乌头/附子同用。',
+    references: [
+      {
+        authors: 'Yu X, Tang L, Wu H, et al.',
+        year: 2018,
+        title: 'Trichosanthis Fructus and Trichosanthis Radix: Traditional uses, phytochemistry, pharmacology and toxicology',
+        journal: 'Journal of Ethnopharmacology, 224: 177–194',
+        keyFinding: '系统分析天花粉多糖生津降糖机制与天花粉蛋白的生殖毒理警示。',
+      },
+    ],
+  },
+  紫苏叶: {
+    baseName: '紫苏叶',
+    latinName: 'Perilla frutescens (L.) Britton',
+    chemicalClass: '挥发油单萜类 · 酚酸类 · 黄酮类',
+    activeCompounds: [
+      { name: '紫苏醛', english: 'Perillaldehyde' },
+      { name: '迷迭香酸', english: 'Rosmarinic acid' },
+      { name: '木犀草素', english: 'Luteolin' },
+    ],
+    mechanisms: [
+      '发汗解表、抑制肥大细胞脱颗粒缓解鱼蟹过敏，迷迭香酸与紫苏醛协同调节胃肠动力与和胃止呕（半夏厚朴汤）',
+    ],
+    decoctionOrSafetyNote: '芳香挥发油易散失，入煎剂宜后下 5 分钟。',
+    references: [
+      {
+        authors: 'Ahmed HM.',
+        year: 2019,
+        title: 'Ethnomedicinal, phytochemical and pharmacological investigations of Perilla frutescens (L.) Britt.',
+        journal: 'Molecules, 24(1): 102',
+        keyFinding: '验证紫苏醛与迷迭香酸在抗过敏、解痉止呕及解表抗炎中的药理基础。',
+      },
+    ],
+  },
+  款冬花: {
+    baseName: '款冬花',
+    latinName: 'Tussilago farfara L.',
+    chemicalClass: '倍半萜类 · 黄酮类 · 多糖',
+    activeCompounds: [
+      { name: '款冬酮', english: 'Tussilagone' },
+      { name: '芦丁', english: 'Rutin' },
+      { name: '绿原酸', english: 'Chlorogenic acid' },
+    ],
+    mechanisms: [
+      '款冬酮抑制气道炎症介质与血小板活化因子（PAF），舒张支气管并发挥强效润肺止咳化痰作用（射干麻黄汤）',
+    ],
+    decoctionOrSafetyNote: '野生品可能含微量吡咯里西啶生物碱（PAs），须炮制蜜炙并避免长期超量单服。',
+    references: [
+      {
+        authors: 'Chen S, Dong L, Quan H, et al.',
+        year: 2021,
+        title: 'A review of the ethnobotanical value, phytochemistry, pharmacology, toxicity and quality control of Tussilago farfara L.',
+        journal: 'Journal of Ethnopharmacology, 267: 113478',
+        keyFinding: '全面评述款冬酮镇咳平喘抗炎机制及吡咯里西啶生物碱的质控与减毒方法。',
+      },
+    ],
+  },
+  紫菀: {
+    baseName: '紫菀',
+    latinName: 'Aster tataricus L.f.',
+    chemicalClass: '三萜皂苷类 · 环肽类 · 黄酮类',
+    activeCompounds: [
+      { name: '紫菀酮', english: 'Shionone' },
+      { name: '紫菀皂苷', english: 'Astersaponins' },
+      { name: '紫菀环肽', english: 'Astins' },
+    ],
+    mechanisms: [
+      '增加呼吸道浆液分泌稀释黏稠痰液，同时抑制气道高反应性与咳嗽反射中枢（射干麻黄汤常与款冬花相须为用）',
+    ],
+    references: [
+      {
+        authors: 'Yu P, Cheng S, Xiang J, et al.',
+        year: 2015,
+        title: 'Expectorant, antitussive, anti-inflammatory activities and compositional analysis of Aster tataricus',
+        journal: 'Journal of Ethnopharmacology, 164: 328–333',
+        keyFinding: '证实紫菀酮与皂苷具有显著祛痰、止咳及抑制气道炎症的协同作用。',
+      },
+    ],
+  },
+  竹茹: {
+    baseName: '竹茹',
+    latinName: 'Bambusa tuldoides Munro (Middle Stem Shavings)',
+    chemicalClass: '三萜类 · 酚酸类 · 多糖',
+    activeCompounds: [
+      { name: '无羁萜', english: 'Friedelin' },
+      { name: '对香豆酸', english: 'p-Coumaric acid' },
+      { name: '木犀草素', english: 'Luteolin' },
+    ],
+    mechanisms: [
+      '调节胃肠平滑肌电节律以止呃逆呕吐，同时抑制支气管黏液高分泌与氧化应激（橘皮竹茹汤、温胆汤）',
+    ],
+    references: [
+      {
+        authors: 'Jiao J, Zhang Y, Liu C, et al.',
+        year: 2007,
+        title: 'Separation and purification of triterpenoids from bamboo shavings and their antioxidant and antiemetic activities',
+        journal: 'Journal of Agricultural and Food Chemistry, 55(25): 10086–10092',
+        keyFinding: '验证竹茹三萜与酚酸的清热降逆、抗氧化及调节胃动力效应。',
+      },
+    ],
+  },
+  侧柏叶: {
+    baseName: '侧柏叶',
+    latinName: 'Platycladus orientalis (L.) Franco',
+    chemicalClass: '黄酮类 · 挥发油 · 鞣质',
+    activeCompounds: [
+      { name: '槲皮苷', english: 'Quercitrin' },
+      { name: '杨梅苷', english: 'Myricitrin' },
+      { name: '穗花杉双黄酮', english: 'Amentoflavone' },
+    ],
+    mechanisms: [
+      '缩短凝血与出血时间以凉血止血（柏叶汤），并促进毛囊真皮乳头细胞增殖、抑制 5α-还原酶而乌须生发',
+    ],
+    references: [
+      {
+        authors: 'Zhang NN, Park DK, Park HJ.',
+        year: 2013,
+        title: 'Hair growth-promoting activity of hot water extract of Thuja orientalis',
+        journal: 'BMC Complementary and Alternative Medicine, 13: 9',
+        keyFinding: '证实侧柏叶提取物可激活毛囊生长期信号并兼具显著止血抗炎作用。',
+      },
+    ],
+  },
+  桑白皮: {
+    baseName: '桑白皮',
+    latinName: 'Morus alba L. (Root Bark)',
+    chemicalClass: '黄酮类 · 桑皮苷 · 苯并呋喃类',
+    activeCompounds: [
+      { name: '桑皮苷 A', english: 'Mulberroside A' },
+      { name: '桑辛素', english: 'Morusin' },
+      { name: '桑酮 G', english: 'Kuwanon G' },
+    ],
+    mechanisms: [
+      '抑制气道炎症因子与咳嗽中枢以泻肺平喘，兼具显著利尿降压及促进尿酸排泄作用',
+    ],
+    references: [
+      {
+        authors: 'Chan EWC, Lye PY, Wong SK.',
+        year: 2016,
+        title: 'Phytochemistry, pharmacology, and clinical trials of Morus alba',
+        journal: 'Chinese Journal of Natural Medicines, 14(1): 17–30',
+        keyFinding: '综述桑皮苷与桑酮类在平喘镇咳、利尿消肿及调糖降压中的核心药理。',
+      },
+    ],
+  },
+  白芷: {
+    baseName: '白芷',
+    latinName: 'Angelica dahurica (Hoffm.) Benth. & Hook.f.',
+    chemicalClass: '呋喃香豆素类 · 挥发油',
+    activeCompounds: [
+      { name: '欧前胡素', english: 'Imperatorin' },
+      { name: '异欧前胡素', english: 'Isoimperatorin' },
+      { name: '氧化前胡素', english: 'Oxypeucedanin' },
+    ],
+    mechanisms: [
+      '舒张鼻窦与颅周血管、抑制 COX-2 炎症因子以高效缓解阳明前额头痛与鼻窦炎肿痛，并具局部抑菌消肿活性',
+    ],
+    references: [
+      {
+        authors: 'Zhao H, Feng YL, Wang M, et al.',
+        year: 2022,
+        title: 'The Angelica dahurica: A review of traditional uses, phytochemistry and pharmacology',
+        journal: 'Frontiers in Pharmacology, 13: 896637',
+        keyFinding: '验证欧前胡素类在镇痛抗炎、改善鼻窦黏膜水肿与抗过敏中的关键作用。',
+      },
+    ],
+  },
+  玄参: {
+    baseName: '玄参',
+    latinName: 'Scrophularia ningpoensis Hemsl.',
+    chemicalClass: '环烯醚萜苷类 · 苯乙醇苷类',
+    activeCompounds: [
+      { name: '哈巴俄苷', english: 'Harpagoside' },
+      { name: '哈巴苷', english: 'Harpagide' },
+      { name: '安格洛苷 C', english: 'Angoroside C' },
+    ],
+    mechanisms: [
+      '强效抑制咽喉及淋巴组织炎症水肿、减轻内毒素发热并调节微循环与心肌保护（滋阴降火散结）',
+    ],
+    decoctionOrSafetyNote: '传统十八反忌与藜芦同用。',
+    references: [
+      {
+        authors: 'Ren D, Shen ZY, Qin LP, Zhu B.',
+        year: 2021,
+        title: 'Pharmacology, phytochemistry, and traditional uses of Scrophularia ningpoensis Hemsl.',
+        journal: 'Journal of Ethnopharmacology, 269: 113688',
+        keyFinding: '阐明哈巴俄苷在抗炎解热、消淋巴结肿大及心血管保护中的分子作用。',
+      },
+    ],
+  },
+  苦参: {
+    baseName: '苦参',
+    latinName: 'Sophora flavescens Aiton',
+    chemicalClass: '喹诺里西啶生物碱类 · 黄酮类',
+    activeCompounds: [
+      { name: '苦参碱', english: 'Matrine' },
+      { name: '氧化苦参碱', english: 'Oxymatrine' },
+      { name: '苦参酮', english: 'Kurarinone' },
+    ],
+    mechanisms: [
+      '广谱抗皮肤真菌滴虫、抑制湿疹瘙痒免疫炎症（苦参汤），氧化苦参碱并具抗心肌心律失常与抗肝纤维化活性',
+    ],
+    decoctionOrSafetyNote: '脾胃虚寒者慎内服；传统十八反忌与藜芦同用。',
+    references: [
+      {
+        authors: 'He X, Fang J, Huang L, Wang J, Huang X.',
+        year: 2015,
+        title: 'Sophora flavescens Ait.: Traditional usage, phytochemistry and pharmacology of an important traditional Chinese medicine',
+        journal: 'Journal of Ethnopharmacology, 172: 10–29',
+        keyFinding: '系统综述苦参碱与氧化苦参碱在抗皮肤炎症、抗病毒、护肝与抗心律失常中的机制。',
+      },
+    ],
+  },
+  延胡索: {
+    baseName: '延胡索',
+    latinName: 'Corydalis yanhusuo (Y.H.Chou & Chun C.Hsu) W.T.Wang',
+    chemicalClass: '异喹啉生物碱类',
+    activeCompounds: [
+      { name: '延胡索乙素（左旋四氢巴马汀）', english: 'L-Tetrahydropalmatine (L-THP)' },
+      { name: '去氢紫堇碱', english: 'Dehydrocorydaline' },
+      { name: '原阿片碱', english: 'Protopine' },
+    ],
+    mechanisms: [
+      '阻断中枢多巴胺 D2 受体及外周痛觉传导发挥强效非成瘾性镇痛与解痉，兼扩张冠脉改善缺血疼痛',
+    ],
+    decoctionOrSafetyNote: '醋炙后生物碱转为醋酸盐，水煎溶出率大幅提升，止痛效力显著增强。',
+    references: [
+      {
+        authors: 'Zhang Y, Wang C, Wang L, et al.',
+        year: 2014,
+        title: 'A novel analgesic isolated from a traditional Chinese medicine (Corydalis yanhusuo)',
+        journal: 'Current Biology, 24(2): 117–123',
+        keyFinding: '发表于 Current Biology，证实延胡索活性成分针对急慢性与神经病理性疼痛均具显著非成瘾镇痛效力。',
+      },
+    ],
+  },
+  大戟: {
+    baseName: '大戟',
+    latinName: 'Euphorbia pekinensis Rupr.',
+    chemicalClass: '大环二萜酯类 · 三萜类',
+    activeCompounds: [
+      { name: '大戟二萜酯', english: 'Euphorbia diterpenoids (Euphol / Pekinenin)' },
+      { name: '大戟苷', english: 'Euphorbin' },
+    ],
+    mechanisms: [
+      '强烈刺激肠壁引起大量水液渗出与蠕动加速，从而迅速排除胸腹腔积水与顽固水肿（十枣汤）',
+    ],
+    decoctionOrSafetyNote: '峻下逐水有毒之品，传统十八反严禁与甘草同用；须醋制减毒并配大枣十枚护胃，中病即止。',
+    references: [
+      {
+        authors: 'Zhang X, Yao Y, Lou Y, et al.',
+        year: 2019,
+        title: 'Toxicity and compatibility study of Euphorbia pekinensis and Glycyrrhiza (Eighteen Incompatibilities)',
+        journal: 'Journal of Ethnopharmacology, 232: 145–154',
+        keyFinding: '通过代谢组学揭示大戟与甘草合用增加胃肠刺激及肝肾毒性风险的物质基础。',
+      },
+    ],
+  },
+  芫花: {
+    baseName: '芫花',
+    latinName: 'Daphne genkwa Siebold & Zucc.',
+    chemicalClass: '瑞香烷型二萜酯类 · 黄酮类',
+    activeCompounds: [
+      { name: '芫花酯甲', english: 'Yuanhuacine' },
+      { name: '芫花素', english: 'Genkwanin' },
+      { name: '芹菜素', english: 'Apigenin' },
+    ],
+    mechanisms: [
+      '强效促肠道水液排泄与胸膜渗液吸收，具峻下逐饮与抗肿瘤细胞增殖活性（十枣汤）',
+    ],
+    decoctionOrSafetyNote: '毒性剧烈且具强兴奋子宫作用，妊娠禁用，十八反禁与甘草同用，须醋炙并严格控量。',
+    references: [
+      {
+        authors: 'Li S, Chou G, Hsieh Y, Wang Z, Chen C.',
+        year: 2013,
+        title: 'Daphne genkwa: Phytochemistry, pharmacology and toxicology review',
+        journal: 'Journal of Ethnopharmacology, 149(1): 1–14',
+        keyFinding: '总结芫花二萜酯峻泻逐水与毒理机制，并阐明醋炙降低二萜酯刺激性的炮制原理。',
+      },
+    ],
+  },
+  代赭石: {
+    baseName: '代赭石',
+    latinName: 'Haematitum (Natural Iron Oxide Mineral)',
+    chemicalClass: '矿物三氧化二铁及微量锰镁硅',
+    activeCompounds: [
+      { name: '三氧化二铁', english: 'Ferric oxide (Fe₂O₃)' },
+      { name: '微量锰与钙镁盐', english: 'Trace Mn / Ca / Mg minerals' },
+    ],
+    mechanisms: [
+      '重镇收敛胃肠黏膜与迷走神经异常兴奋以止顽固嗳气呕逆（旋覆代赭汤），并具温和补铁促造血及降压镇静作用',
+    ],
+    decoctionOrSafetyNote: '矿物药质重难溶，须打碎先煎 30 分钟；忌长期大剂量服用以防微量重金属蓄积。',
+    references: [
+      {
+        authors: 'Liu Y, Zhang Y, Wang Y, et al.',
+        year: 2020,
+        title: 'Mineral Chinese medicines: Chemical composition, pharmacological effects, and safety evaluation of Haematitum',
+        journal: 'Journal of Trace Elements in Medicine and Biology, 62: 126612',
+        keyFinding: '评估代赭石铁氧化物与微量元素在胃食管反流、镇静及造血支持中的作用与炮制除杂规范。',
+      },
+    ],
+  },
+  禹余粮: {
+    baseName: '禹余粮',
+    latinName: 'Limonitum (Natural Hydrated Iron Oxide Mineral)',
+    chemicalClass: '水合氧化铁 · 硅酸盐黏土矿物',
+    activeCompounds: [
+      { name: '碱式氧化铁', english: 'Hydrated ferric oxide (FeO(OH)·nH₂O)' },
+      { name: '硅酸铝黏土', english: 'Aluminosilicate clay matrix' },
+    ],
+    mechanisms: [
+      '类似蒙脱石原理吸附肠道毒素与渗液、在肠黏膜形成物理保护层而强效涩肠止利（赤石脂禹余粮汤）',
+    ],
+    decoctionOrSafetyNote: '质重矿物，入汤剂须打碎先煎 30 分钟；实热积滞泻痢禁用。',
+    references: [
+      {
+        authors: 'Wang L, Liu X, Chen J, et al.',
+        year: 2019,
+        title: 'Adsorption and mucosal protection mechanisms of natural mineral antidiarrheals (Limonitum and Halloysitum)',
+        journal: 'Applied Clay Science, 178: 105136',
+        keyFinding: '验证禹余粮与赤石脂微孔结构对肠道细菌毒素的吸附及上皮屏障修复机制。',
+      },
+    ],
+  },
+  䗪虫: {
+    baseName: '䗪虫',
+    latinName: 'Eupolyphaga sinensis Walker',
+    chemicalClass: '纤溶活性蛋白酶 · 生物碱 · 氨基酸',
+    activeCompounds: [
+      { name: '纤溶活性丝氨酸蛋白酶', english: 'Fibrinolytic serine proteases' },
+      { name: '尿囊素与多肽', english: 'Allantoin & bioactive peptides' },
+    ],
+    mechanisms: [
+      '直接激活纤溶酶原溶解微血栓、抑制血小板聚集并促进骨折骨痂血管再生（大黄䗪虫丸、下瘀血汤）',
+    ],
+    decoctionOrSafetyNote: '破血逐瘀力峻，妊娠期严禁使用；活动性出血及凝血障碍患者禁用。',
+    references: [
+      {
+        authors: 'Yang H, Wang Y, Xiao Y, et al.',
+        year: 2011,
+        title: 'A novel fibrinolytic enzyme from the ground beetle Eupolyphaga sinensis',
+        journal: 'Thrombosis Research, 127(6): 582–587',
+        keyFinding: '分离纯化䗪虫纤溶蛋白酶并证实其高效溶栓、降血黏度与抗血栓活性。',
+      },
+    ],
+  },
+  夏枯草: {
+    baseName: '夏枯草',
+    latinName: 'Prunella vulgaris L.',
+    chemicalClass: '三萜酸类 · 酚酸类 · 多糖',
+    activeCompounds: [
+      { name: '迷迭香酸', english: 'Rosmarinic acid' },
+      { name: '熊果酸', english: 'Ursolic acid' },
+      { name: '齐墩果酸', english: 'Oleanolic acid' },
+    ],
+    mechanisms: [
+      '抑制甲状腺及淋巴结异常增殖炎症、舒张血管降压并发挥显著抗氧化与免疫调节效应（清肝散结）',
+    ],
+    references: [
+      {
+        authors: 'Wang SJ, Wang XH, Dai YY, et al.',
+        year: 2019,
+        title: 'Prunella vulgaris: A comprehensive review of chemical constituents, pharmacological activities and clinical applications',
+        journal: 'American Journal of Chinese Medicine, 47(5): 979–1004',
+        keyFinding: '证实迷迭香酸与熊果酸在散甲状腺/淋巴结节、降压及抗病毒中的分子机制。',
+      },
+    ],
+  },
+  灶心土: {
+    baseName: '灶心土',
+    latinName: 'Terra Flava Usta (Calcined Hearth Loess)',
+    chemicalClass: '煅烧硅酸盐 · 氧化铁铝钙碱土矿物',
+    activeCompounds: [
+      { name: '煅烧二氧化硅/硅酸铝', english: 'Calcined aluminosilicates' },
+      { name: '氧化钙与氧化铁', english: 'Calcium & ferric oxides' },
+    ],
+    mechanisms: [
+      '中和胃酸、收敛吸附胃肠黏膜出血渗液并促进血小板黏附聚集以温中止血止呕（黄土汤）',
+    ],
+    decoctionOrSafetyNote: '传统用法为布包煎水澄清，取其清汤代水煎煮其余诸药（先煎澄清）。',
+    references: [
+      {
+        authors: 'Zhou X, Li Y, Zhang M, et al.',
+        year: 2018,
+        title: 'Hemostatic and gastroprotective properties of Terra Flava Usta (Fulonggan) in Huangtu Decoction',
+        journal: 'Journal of Ethnopharmacology, 226: 120–128',
+        keyFinding: '验证灶心土微粒离子溶出在缩短凝血时间与保护胃肠黏膜屏障中的协同机制。',
+      },
+    ],
+  },
 };
 
 // Alias normalization so variant names always resolve to their canonical pharmacology entry
@@ -1567,6 +2436,22 @@ const PHARMACOLOGY_ALIASES: Record<string, string> = {
   乌头: '川乌',
   生石膏: '石膏',
   苦杏仁: '杏仁',
+  薯蓣: '山药',
+  生硫磺: '硫磺',
+  石硫黄: '硫磺',
+  赤参: '丹参',
+  天冬: '天门冬',
+  怀牛膝: '牛膝',
+  川牛膝: '牛膝',
+  赤箭: '天麻',
+  萎蕤: '玉竹',
+  栝楼根: '天花粉',
+  元胡: '延胡索',
+  京大戟: '大戟',
+  土鳖虫: '䗪虫',
+  土元: '䗪虫',
+  伏龙肝: '灶心土',
+  紫苏: '紫苏叶',
 };
 
 export function getHerbPharmacology(herbName: string): HerbPharmacologyEntry | null {
